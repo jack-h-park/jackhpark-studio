@@ -17,6 +17,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { resolveChatErrorNotice } from "@/lib/chat/chat-error";
 import { formatMessageTime } from "@/lib/chat/format-message-time";
 import { retryImageThroughProxy } from "@/lib/next-image-proxy";
 import {
@@ -223,7 +224,26 @@ function ChatMessageItemImpl({
   const isAbortedAssistant =
     m.role === "assistant" && m.metrics?.aborted === true && !isStreamingAssistant;
 
-  const bubble = (
+  const errorNotice =
+    m.role === "assistant" && m.isError === true
+      ? resolveChatErrorNotice(m)
+      : null;
+
+  const bubble = errorNotice ? (
+    <div
+      role="alert"
+      className={`${styles.message} ${styles.assistant} ${styles.errorNotice}`}
+    >
+      <p className={styles.errorTitle}>{errorNotice.title}</p>
+      <p className={styles.errorHint}>{errorNotice.hint}</p>
+      {errorNotice.detail && (
+        <details className={styles.errorDetails}>
+          <summary>Details</summary>
+          <code>{errorNotice.detail}</code>
+        </details>
+      )}
+    </div>
+  ) : (
     <div
       className={`${styles.message} ${styles[m.role]} ${
         isStreamingAssistant ? styles.isLoading : ""
@@ -238,10 +258,12 @@ function ChatMessageItemImpl({
         m.content
       )}
       {isStreamingAssistant && (
-        <div className={styles.assistantLoadingIndicator}>
-          <span />
-          <span />
-          <span />
+        <div className={styles.assistantLoadingIndicator} role="status">
+          <span aria-hidden="true" />
+          <span aria-hidden="true" />
+          <span aria-hidden="true" />
+          {/* Not a span: the module styles every span here as a dot. */}
+          <p className="sr-only">JackGPT is writing a reply…</p>
         </div>
       )}
       {isAbortedAssistant && (
