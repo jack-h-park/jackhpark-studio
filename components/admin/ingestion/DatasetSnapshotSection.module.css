@@ -179,8 +179,8 @@
 }
 
 .copyButton:focus-visible {
-  outline: 2px solid var(--ai-accent-strong);
-  outline-offset: 2px;
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: var(--focus-ring-offset);
 }
 
 /* Recent Snapshots */
@@ -208,8 +208,8 @@
 }
 
 .recentRowButton:focus-visible {
-  outline: 2px solid var(--ai-accent-strong);
-  outline-offset: 2px;
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: var(--focus-ring-offset);
 }
 
 .recentRowSelected {

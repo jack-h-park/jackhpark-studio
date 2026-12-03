@@ -327,15 +327,33 @@
 /* ------------------------------------------------ */
 /* Focus Styles                                     */
 /* ------------------------------------------------ */
-.focus-ring {
-  @apply focus-visible:outline-none;
+/* Every interactive element shows the kit's ring on keyboard focus. :where()
+   keeps specificity at zero, so a component may restyle its ring but must
+   never remove it without a replacement (guidelines § 8). */
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: var(--focus-ring-offset);
 }
 
 .focus-ring:focus-visible {
-  box-shadow:
-    0 0 0 2px var(--ai-role-surface-1),
-    0 0 0 4px var(--ai-role-interaction-focus),
-    0 0 8px 1px var(--ai-role-interaction-focus);
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: var(--focus-ring-offset);
+}
+
+/* ------------------------------------------------ */
+/* Reduced motion                                   */
+/* ------------------------------------------------ */
+/* Near-zero rather than none, so animationend and transitionend still fire
+   for components that clean up on them (the route progress bar). */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
 
 /* ------------------------------------------------ */

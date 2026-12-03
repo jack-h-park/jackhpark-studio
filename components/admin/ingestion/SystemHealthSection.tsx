@@ -42,7 +42,7 @@ function SystemHealthStatTile({
       <TooltipTrigger asChild>
         <button
           type="button"
-          className="flex h-6 w-6 items-center justify-center rounded-full text-[color:var(--ai-text-muted)] transition-colors hover:text-[color:var(--ai-text-strong)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--ai-role-border-subtle)] focus-visible:ring-offset-2"
+          className="flex h-6 w-6 items-center justify-center rounded-full text-[color:var(--ai-text-muted)] transition-colors hover:text-[color:var(--ai-text-strong)]"
           aria-label="View details"
         >
           <FiInfo className="h-3.5 w-3.5" aria-hidden="true" />
@@ -235,7 +235,7 @@ export function SystemHealthSection({
             <TooltipTrigger asChild>
               <button
                 type="button"
-                className="flex h-6 w-6 items-center justify-center rounded-full text-[color:var(--ai-text-muted)] transition-colors hover:text-[color:var(--ai-text-strong)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--ai-role-border-subtle)] focus-visible:ring-offset-2"
+                className="flex h-6 w-6 items-center justify-center rounded-full text-[color:var(--ai-text-muted)] transition-colors hover:text-[color:var(--ai-text-strong)]"
                 aria-label="System health overview info"
               >
                 <FiInfo className="h-3.5 w-3.5" aria-hidden="true" />

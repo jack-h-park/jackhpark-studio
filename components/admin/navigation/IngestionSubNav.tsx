@@ -34,7 +34,7 @@ export function IngestionSubNav() {
               aria-current={active ? "page" : undefined}
               aria-selected={active}
               className={cn(
-                "inline-flex items-center rounded-full px-4 py-1.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--ai-ring)] focus-visible:ring-offset-2",
+                "inline-flex items-center rounded-full px-4 py-1.5 text-sm font-medium transition-colors",
                 active
                   ? "border border-[color:var(--ai-role-border-muted)] bg-[var(--ai-role-surface-1)] text-[color:var(--ai-text-strong)]"
                   : "text-[color:var(--ai-text-muted)] hover:bg-[var(--ai-role-surface-hover)] hover:text-[color:var(--ai-text-strong)]",
