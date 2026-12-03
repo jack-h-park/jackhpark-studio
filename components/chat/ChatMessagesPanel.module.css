@@ -85,6 +85,45 @@
   font-style: italic;
 }
 
+/* Failed turn: danger tone (border + tint), text stays the body colour so it
+   keeps its contrast on the tint; the title carries the tone. */
+.errorNotice {
+  background: var(--ai-error-muted);
+  border: 1px solid var(--ai-error);
+}
+
+.errorTitle {
+  margin: 0;
+  font-weight: 500;
+  color: var(--ai-error);
+}
+
+.errorHint {
+  margin: 2px 0 0;
+}
+
+.errorHint:empty {
+  display: none;
+}
+
+.errorDetails {
+  margin-top: 6px;
+  font-size: 0.75rem;
+  color: hsl(var(--ai-fg-muted));
+}
+
+.errorDetails summary {
+  cursor: pointer;
+  width: fit-content;
+}
+
+.errorDetails code {
+  display: block;
+  margin-top: 4px;
+  font-family: var(--font-mono, ui-monospace, monospace);
+  word-break: break-word;
+}
+
 .assistantLoadingIndicator {
   position: absolute;
   inset: 0;

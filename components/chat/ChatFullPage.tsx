@@ -372,7 +372,7 @@ function ChatShellContent() {
               className="gap-2"
             >
               <FiSliders aria-hidden="true" />
-              Chat Settings
+              Chat settings
             </Button>
           </div>
         </header>

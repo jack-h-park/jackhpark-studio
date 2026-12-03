@@ -136,7 +136,7 @@ export function ChatAdvancedSettingsDrawer({
                   icon={<FiSettings aria-hidden="true" />}
                   className={styles.drawerTitle}
                 >
-                  Chat Settings
+                  Chat settings
                 </HeadingWithIcon>
                 <StatusPill variant="muted">SESSION-WIDE</StatusPill>
               </div>
