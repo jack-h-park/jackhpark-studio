@@ -17,6 +17,7 @@ import {
   createPublicChatPageLoader,
   type PublicChatPageProps,
 } from "@/lib/server/public-chat-page";
+import { publicTabTitle } from "@/lib/tab-title";
 
 export default function ChatPage({
   adminConfig,
@@ -27,7 +28,7 @@ export default function ChatPage({
   return (
     <>
       <Head>
-        <title>Ask JackGPT</title>
+        <title>{publicTabTitle("Ask JackGPT")}</title>
         <meta
           name="description"
           content="Ask JackGPT everything about Jack H. Park — his work, experience, and more."

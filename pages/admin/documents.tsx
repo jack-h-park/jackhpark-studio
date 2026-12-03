@@ -28,12 +28,13 @@ import { parseRagDocumentMetadata } from "@/lib/rag/metadata";
 import { deriveTitleFromUrl } from "@/lib/rag/url-title";
 import { loadNotionNavigationHeader } from "@/lib/server/notion-header";
 import { getSupabaseAdminClient } from "@/lib/supabase-admin";
+import { adminTabTitle } from "@/lib/tab-title";
 import { cn } from "@/lib/utils";
 
 import styles from "./documents.module.css";
 
 const PAGE_TITLE = "RAG Documents";
-const PAGE_TAB_TITLE = "Admin · Ingestion · RAG Documents — Jack H. Park";
+const PAGE_TAB_TITLE = adminTabTitle("Documents");
 
 type PageProps = {
   documents: DocumentRow[];
