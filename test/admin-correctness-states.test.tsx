@@ -138,7 +138,6 @@ void test("a partial failure renders as an alert naming what did not load", asyn
     "ingestion data",
   );
   assert.equal(summary.kind, "partial");
-  assert.ok(summary.kind !== "ok");
   const view = await render(
     <AdminLoadAlert
       title={summary.title}
@@ -202,7 +201,7 @@ void test("a stale latest run shows its age in the warning tone", async () => {
   const tile = tileByLabel(view.container, "Last Run");
   const pills = [...tile.querySelectorAll("[data-tone]")].map((pill) => [
     text(pill),
-    pill.dataset.tone,
+    (pill as HTMLElement).dataset.tone,
   ]);
   assert.deepEqual(pills, [
     ["Success", "success"],
@@ -245,7 +244,7 @@ void test("unknown is a hollow, labelled state rather than a filled pill", async
   const tile = tileByLabel(view.container, "Last Run");
   const pill = tile.querySelector("[data-tone]");
   assert.ok(pill);
-  assert.equal(pill.dataset.hollow, "true");
+  assert.equal((pill as HTMLElement).dataset.hollow, "true");
   assert.equal(text(pill), "Unknown");
   assert.match(pill.className, /bg-transparent/);
   assert.doesNotMatch(pill.className, /--ai-pill-bg/);
@@ -377,7 +376,10 @@ void test("Escape closes the Reset prompt without discarding", async () => {
   await act(async () => button(view.container, "Reset")?.click());
   await act(async () => {
     dom.window.document.dispatchEvent(
-      new dom.window.KeyboardEvent("keydown", { key: "Escape" }),
+      new (dom.window as unknown as typeof globalThis).KeyboardEvent(
+        "keydown",
+        { key: "Escape" },
+      ),
     );
   });
   assert.equal(

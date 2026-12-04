@@ -52,7 +52,6 @@ void test("some failed reads are a partial state that names what did not load", 
     "ingestion data",
   );
   assert.equal(summary.kind, "partial");
-  assert.ok(summary.kind !== "ok");
   assert.equal(summary.title, "Some ingestion data couldn't be loaded");
   assert.match(summary.hint, /Not loaded: Run history and Lifecycle counts\./);
   assert.deepEqual(summary.details, [
@@ -67,7 +66,6 @@ void test("every read failing is an error state, not a partial one", () => {
   );
   const summary = summarizeReadFailures(failures, 2, "ingestion data");
   assert.equal(summary.kind, "error");
-  assert.ok(summary.kind !== "ok");
   assert.equal(summary.title, "Couldn't load ingestion data");
 });
 
