@@ -39,8 +39,8 @@
 }
 
 .control:focus-visible {
-  outline: 2px solid color-mix(in srgb, var(--ai-accent) 45%, transparent);
-  outline-offset: 2px;
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: var(--focus-ring-offset);
 }
 
 .controlActive {

@@ -58,7 +58,7 @@ Notion-rendered content. The floating Chat widget on public pages carries
 
 **Gradient usage rules (§3.2 of brand guide):**
 - `--gradient-full` — **at most once per screen**, at first contact: logo, page header stripe, **or one** primary CTA button. Never on a card (background or border), never animated.
-- `--gradient-mini` — inside interactions only: eyebrow text, active nav pill border, link hover underline, focus rings. May repeat as long as each instance is contained. It appears on hover or focus without a transition.
+- `--gradient-mini` — inside interactions only: eyebrow text, active nav pill border, link hover underline. (Focus rings are solid `--brand-blue`, § 0-H.) May repeat as long as each instance is contained. It appears on hover or focus without a transition.
 
 Where each screen spends its one full gradient:
 
@@ -196,6 +196,8 @@ The Chat UI is J·P as well.
 - `--gradient-full` must not appear on card backgrounds. Cards use `--bg-card` (#FFF / #252525).
 - The gradient never animates (per brand guide §2.8).
 - No bounce, spring, or parallax animations. Motion tokens: `--ease-std`, `--dur-1..4`.
+- `prefers-reduced-motion: reduce` is honoured globally (`styles/primitives/ai-controls-content.css`): every animation and transition runs for 0.01ms, once. Components do not need their own reduced-motion block unless they want a different reduced state.
+- Every interactive element shows the shared app kit's focus ring on `:focus-visible`: a 2px page-coloured gap and a 2px `--brand-blue` ring (tokens `--focus-ring-color`, `--focus-ring-width`, `--focus-ring-offset`). It is drawn as an outline with an offset so a component's own `box-shadow` cannot hide it and forced-colors mode keeps it. A component may restyle the ring but never removes an outline without a replacement; react-notion-x's `.notion *:focus { outline: 0 }` is overridden in `styles/notion.css`.
 
 ### 0-I. Favicons and Product App Icons
 
@@ -311,7 +313,7 @@ Always use tokens instead of hardcoded values.
 ### B. Global CSS Primitives
 
 - **Typography**: `.ai-label-overline` (metadata), `.ai-helper-text` (desc), `.ai-text-muted`.
-- **Interactivity**: `.focus-ring`, `.ai-selectable--active`.
+- **Interactivity**: `.focus-ring` (the shared ring; elements without the class get the same ring from the global `:focus-visible` rule), `.ai-selectable--active`.
 
 ---
 
@@ -461,7 +463,7 @@ This section captures the **surface**, **border**, **divider**, and **interactio
 - **Base and accent borders**: `--ai-border` is the default stroke, with `--ai-border-soft`, `--ai-border-muted`, and `--ai-border-strong` spacing the visual hierarchy.
 - **DO**
   - Apply `border-[color:var(--ai-border)]`, `border-ai`, `border-[color-mix(in srgb,var(--ai-border) 70%, transparent)]`, etc.
-  - For focus/hover outlines, use `focus-visible:ring-[color:var(--ai-ring)]` and keep `border` widths consistent with the Tailwind tokens.
+  - Leave keyboard focus to the global `:focus-visible` ring (§ 0-H); do not add `focus-visible:outline-none` with a fainter Tailwind ring. Keep `border` widths consistent with the Tailwind tokens.
   - Favor subtle divider strokes (`--ai-divider`) for lists and sheet separators.
 - **DON’T**
   - Mix custom border colors per component; we want one portable set so global themes can shift.
@@ -481,9 +483,9 @@ This section captures the **surface**, **border**, **divider**, and **interactio
 - **Accent colors**: `--ai-accent`, `--ai-accent-strong`, `--ai-accent-soft`, `--ai-accent-bg` power links, primary buttons, and badges.
 - **Status colors**: `--ai-info`, `--ai-success`, `--ai-warning`, `--ai-error` plus their `*-muted` variants drive the info/success/warning/danger states. Text in the warning tone uses `--ai-warning-text`; `--ai-warning` is for fills, dots and borders only.
 - **Tone names**: `StatusPill` takes the guideline tone names `neutral`, `info`, `success`, `warning`, `danger`. `muted` (= `neutral`) and `error` (= `danger`) remain as aliases for existing call sites; new code uses the guideline names.
-- **Focus/hover rings**: `--ai-ring` and `--ai-pill-*` tokens describe outlines and pill backgrounds.
+- **Focus/hover rings**: keyboard focus uses `--focus-ring-*` (§ 0-H); `--ai-ring` and `--ai-pill-*` describe hover outlines and pill backgrounds.
 - **DO**
-  - Tie `hover:bg`, `active:bg`, `focus:ring`, and `text` variants to the tokens above (e.g., `hover:bg-[color-mix(in srgb,var(--ai-accent),var(--ai-bg),15%)]`).
+  - Tie `hover:bg`, `active:bg`, and `text` variants to the tokens above (e.g., `hover:bg-[color-mix(in srgb,var(--ai-accent),var(--ai-bg),15%)]`).
   - Use semantic tokens like `bg-[var(--ai-error-muted)]` or `text-[var(--ai-success)]` for feedback messaging.
   - When necessary, use `color-mix` to adjust opacity while staying anchored to a base token.
 - **DON’T**

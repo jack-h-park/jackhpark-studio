@@ -43,6 +43,11 @@
   border-color: var(--ai-accent);
 }
 
+.chatInput:focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: var(--focus-ring-offset);
+}
+
 .chatSubmitButton {
   width: 40px;
   height: 40px;
