@@ -326,7 +326,7 @@ function ChatShellContent() {
     <div data-theme="jp" className={styles.shell}>
       <Card className={styles.panel}>
         <header className={styles.header}>
-          <div className="space-y-1">
+          <div className={`space-y-1 ${styles.titleBlock}`}>
             <CardTitle icon={<FiMessageCircle aria-hidden="true" size={18} />}>
               Ask JackGPT
             </CardTitle>
@@ -338,7 +338,7 @@ function ChatShellContent() {
               </CardDescription>
             )}
           </div>
-          <div className="flex items-center gap-2">
+          <div className={styles.actions}>
             {hasMessages && (
               <Button
                 variant="outline"
@@ -349,7 +349,7 @@ function ChatShellContent() {
                 title="Download this conversation as Markdown"
               >
                 <FiDownload aria-hidden="true" />
-                Export
+                <span className={styles.actionLabel}>Export</span>
               </Button>
             )}
             {hasMessages && (
@@ -359,9 +359,10 @@ function ChatShellContent() {
                 onClick={handleNewChat}
                 type="button"
                 className="gap-2"
+                title="Start a new chat"
               >
                 <FiPlus aria-hidden="true" />
-                New chat
+                <span className={styles.actionLabel}>New chat</span>
               </Button>
             )}
             <Button
@@ -370,9 +371,10 @@ function ChatShellContent() {
               onClick={() => setDrawerOpen(true)}
               type="button"
               className="gap-2"
+              title="Chat settings"
             >
               <FiSliders aria-hidden="true" />
-              Chat settings
+              <span className={styles.actionLabel}>Chat settings</span>
             </Button>
           </div>
         </header>
