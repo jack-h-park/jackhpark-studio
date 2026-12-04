@@ -66,13 +66,18 @@
 }
 
 .option:has(.radio:focus-visible) {
-  outline: 2px solid var(--brand-blue);
-  outline-offset: 1px;
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: var(--focus-ring-offset);
 }
 
 .radio {
   margin: 0;
   accent-color: var(--brand-blue);
+}
+
+/* The whole option carries the ring; one ring, not two. */
+.radio:focus-visible {
+  outline: none;
 }
 
 .optionIcon {

@@ -1353,3 +1353,12 @@ svg[data-processed-mermaid] .section-root tspan {
 .notion-collection-view-tabs-content-item-active {
   font-weight: 500;
 }
+
+/* react-notion-x clears every outline inside .notion (`.notion *:focus`) and
+   on toggle summaries. Restore the shared focus ring for keyboard focus; the
+   selector outranks both upstream rules. */
+.notion
+  :is(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: var(--focus-ring-offset);
+}

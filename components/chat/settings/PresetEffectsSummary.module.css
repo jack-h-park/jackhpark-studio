@@ -74,8 +74,8 @@
 }
 
 .copyIconButton:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 1px var(--ai-role-border-subtle);
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: var(--focus-ring-offset);
   color: var(--ai-text);
 }
 
