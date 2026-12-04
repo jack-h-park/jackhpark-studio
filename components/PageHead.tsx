@@ -15,11 +15,13 @@ export function PageHead({
   title,
   description,
   pageId,
+  cardVersion,
   image,
   coverImage,
   url,
   isBlogPost,
 }: types.PageProps & {
+  cardVersion?: number;
   title?: string;
   description?: string;
   image?: string;
@@ -46,7 +48,7 @@ export function PageHead({
   title = title ?? site?.name;
   description = description ?? site?.description;
 
-  const socialImageUrl = getSocialImageUrl(pageId) || image;
+  const socialImageUrl = getSocialImageUrl(pageId, cardVersion) || image;
 
   return (
     <Head>

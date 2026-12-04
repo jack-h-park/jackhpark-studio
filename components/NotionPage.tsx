@@ -867,6 +867,10 @@ export function NotionPage({
     return mapImageUrl(cover, value) ?? undefined;
   }, [recordMap, pageId]);
 
+  const cardVersion = pageId
+    ? getBlockValue(recordMap?.block?.[pageId])?.version
+    : undefined;
+
   const socialDescription =
     (block &&
       recordMap &&
@@ -876,6 +880,7 @@ export function NotionPage({
   const header = React.useMemo(
     () => (
       <PageHead
+        cardVersion={cardVersion}
         pageId={pageId}
         site={site}
         title={title}
@@ -890,6 +895,7 @@ export function NotionPage({
       pageId,
       site,
       title,
+      cardVersion,
       socialDescription,
       socialImage,
       pageCoverImage,
