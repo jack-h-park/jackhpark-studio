@@ -464,7 +464,6 @@ a.sourcePreviewCard:hover {
 .citationDetails summary {
   font-weight: 500;
   cursor: pointer;
-  outline: none;
   color: hsl(var(--ai-fg));
 }
 
@@ -628,6 +627,11 @@ a.sourcePreviewCard:hover {
   outline: none;
 }
 
+.userEditTextarea:focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: var(--focus-ring-offset);
+}
+
 .userEditActions {
   display: flex;
   justify-content: flex-end;
@@ -731,6 +735,11 @@ a.sourcePreviewCard:hover {
 .feedbackCommentInput:focus {
   outline: none;
   border-color: var(--ai-accent);
+}
+
+.feedbackCommentInput:focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: var(--focus-ring-offset);
 }
 
 .feedbackCommentSend,

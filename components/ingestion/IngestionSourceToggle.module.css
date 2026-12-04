@@ -96,13 +96,9 @@
 }
 
 .segment:focus-visible {
-  outline: none;
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: var(--focus-ring-offset);
   z-index: 1;
-  box-shadow: 0 0 0 2px color-mix(
-      in srgb,
-      var(--ai-role-border-base) 70%,
-      var(--ai-role-surface-1) 30%
-    );
 }
 
 .segment[data-disabled="true"] {

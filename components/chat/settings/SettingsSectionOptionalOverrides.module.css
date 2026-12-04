@@ -44,8 +44,8 @@
 }
 
 .inlineUtilityAction:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 1px var(--ai-role-border-subtle);
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: var(--focus-ring-offset);
 }
 
 .summaryGrid {
@@ -74,12 +74,9 @@
 }
 
 .promptPreviewSurface:focus-visible {
-  outline: none;
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: var(--focus-ring-offset);
   border-color: var(--ai-accent);
-  box-shadow:
-    0 0 0 2px var(--ai-role-surface-1),
-    0 0 0 4px var(--ai-ring),
-    0 0 8px 1px var(--ai-ring);
 }
 
 .promptPreviewText {

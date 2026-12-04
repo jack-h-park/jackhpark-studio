@@ -41,6 +41,14 @@
   --dur-3: 250ms;
   --dur-4: 400ms;
 
+  /* Focus ring — the shared app kit's ring (2px page-colour gap, 2px brand
+     blue). Drawn as an outline with an offset rather than the kit's
+     box-shadow: the offset gap shows the page behind it, a component's own
+     box-shadow cannot hide it, and forced-colors mode keeps it. */
+  --focus-ring-color: var(--brand-blue);
+  --focus-ring-width: 2px;
+  --focus-ring-offset: 2px;
+
   /* ── Existing ai-* tokens follow ─────────────────────────────────── */
   --ai-bg: 0 0% 100%;
   --ai-bg-muted: 45 20% 96%;
