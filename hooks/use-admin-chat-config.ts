@@ -5,6 +5,7 @@ import type {
   DOC_TYPE_OPTIONS,
   PERSONA_TYPE_OPTIONS,
 } from "@/lib/rag/metadata";
+import { listChangedConfigSections } from "@/lib/admin/chat-config-changes";
 import { normalizeLlmModelId } from "@/lib/core/llm-registry";
 import { PRESET_DISPLAY_ORDER, PRESET_LABELS } from "@/lib/shared/chat-labels";
 import { type ModelProvider } from "@/lib/shared/model-provider";
@@ -148,6 +149,11 @@ export function useAdminChatConfig({
   const isFormBusy = saveStatus === "saving";
   const isSaveDisabled = hasNumericErrors || isFormBusy;
   const hasUnsavedChanges = savedSnapshot !== config;
+  const changedSections = useMemo(
+    () =>
+      hasUnsavedChanges ? listChangedConfigSections(savedSnapshot, config) : [],
+    [hasUnsavedChanges, savedSnapshot, config],
+  );
 
   const handleSave = async () => {
     if (isSaveDisabled) {
@@ -384,6 +390,7 @@ export function useAdminChatConfig({
     isFormBusy,
     isSaveDisabled,
     hasUnsavedChanges,
+    changedSections,
     handleReset,
     llmModelOptions,
     updateNumericLimit,

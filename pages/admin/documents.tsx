@@ -12,6 +12,7 @@ import { AdminPageShell } from "@/components/admin/layout/AdminPageShell";
 import { IngestionSubNav } from "@/components/admin/navigation/IngestionSubNav";
 import { DocumentsFilterPanel } from "@/components/admin/rag/documents-filter-panel";
 import { DocumentsTable } from "@/components/admin/rag/documents-table";
+import { AdminLoadAlert } from "@/components/admin/states/AdminLoadAlert";
 import { AiPageChrome } from "@/components/AiPageChrome";
 import { Button } from "@/components/ui/button";
 import {
@@ -24,6 +25,7 @@ import {
   normalizeRagDocument,
   type RagDocumentRecord,
 } from "@/lib/admin/rag-documents";
+import { describeReadError } from "@/lib/admin/read-failures";
 import { parseRagDocumentMetadata } from "@/lib/rag/metadata";
 import { deriveTitleFromUrl } from "@/lib/rag/url-title";
 import { loadNotionNavigationHeader } from "@/lib/server/notion-header";
@@ -49,6 +51,8 @@ type PageProps = {
     isPublic: string;
     status: string[];
   };
+  /** Set when the documents read failed; the list is then unknown, not empty. */
+  loadError: string | null;
   headerRecordMap: ExtendedRecordMap | null;
   headerBlockId: string;
 };
@@ -77,6 +81,7 @@ export default function AdminDocumentsPage({
   pageSize,
   search,
   filters,
+  loadError,
   headerRecordMap,
   headerBlockId,
 }: PageProps) {
@@ -108,7 +113,7 @@ export default function AdminDocumentsPage({
     };
     const handleError = () => {
       setIsNavigating(false);
-      setNavigationError("Unable to load documents. Please try again.");
+      setNavigationError("The next page of documents didn't load.");
     };
 
     router.events.on("routeChangeStart", handleStart);
@@ -307,19 +312,19 @@ export default function AdminDocumentsPage({
                 </CardDescription>
               </CardHeader>
               <CardContent className="px-5 pb-5 pt-4">
-                {navigationError ? (
-                  <div className={styles.errorState}>
-                    <p className={styles.errorStateText}>{navigationError}</p>
-                    <div className="mt-3 flex justify-center">
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => router.reload()}
-                      >
-                        Retry
-                      </Button>
-                    </div>
-                  </div>
+                {loadError ? (
+                  <AdminLoadAlert
+                    title="Couldn't load documents"
+                    hint="The documents table didn't answer, so this list is unknown, not empty. Your filters are kept; retry to read it again."
+                    details={[loadError]}
+                    onRetry={() => router.reload()}
+                  />
+                ) : navigationError ? (
+                  <AdminLoadAlert
+                    title="Couldn't load documents"
+                    hint={`${navigationError} Retry to read it again.`}
+                    onRetry={() => router.reload()}
+                  />
                 ) : hasDocuments ? (
                   <DocumentsTable
                     documents={documents}
@@ -415,6 +420,7 @@ export const getServerSideProps: GetServerSideProps<PageProps> = async (
   query = query.range(from, to);
 
   const { data, count, error } = await query;
+  const loadError = error ? describeReadError(error) : null;
 
   const documents: DocumentRow[] =
     error || !data
@@ -446,6 +452,7 @@ export const getServerSideProps: GetServerSideProps<PageProps> = async (
         isPublic,
         status,
       },
+      loadError,
       headerRecordMap,
       headerBlockId,
     },

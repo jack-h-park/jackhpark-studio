@@ -46,12 +46,21 @@ const toneStyles: Record<StatusPillTone, string> = {
 
 export type StatusPillProps = {
   variant?: StatusPillVariant;
+  /**
+   * Hollow is the `unknown` service state (guidelines § 5): no fill, a ring
+   * marker and a text label, so it never reads as a muted result.
+   */
+  hollow?: boolean;
   className?: string;
   children: React.ReactNode;
 };
 
+const HOLLOW_STYLES =
+  "bg-transparent border-dashed border-[color:var(--ai-border-strong)] text-[color:var(--ai-text-muted)]";
+
 export function StatusPill({
   variant = "neutral",
+  hollow = false,
   className,
   children,
 }: StatusPillProps) {
@@ -59,12 +68,20 @@ export function StatusPill({
   return (
     <span
       data-tone={tone}
+      data-hollow={hollow ? "true" : undefined}
       className={cn(
         "inline-flex items-center justify-center px-[0.65rem] py-[0.2rem] rounded-[var(--ai-radius-pill)] border border-transparent bg-[var(--ai-border-soft)] ai-label-overline ai-label-overline--small",
-        toneStyles[tone],
+        hollow ? HOLLOW_STYLES : toneStyles[tone],
+        hollow && "gap-[0.4rem]",
         className,
       )}
     >
+      {hollow ? (
+        <span
+          aria-hidden="true"
+          className="inline-block h-[0.55rem] w-[0.55rem] rounded-full border-[1.5px] border-current"
+        />
+      ) : null}
       {children}
     </span>
   );

@@ -4,9 +4,10 @@ import { FiClock } from "@react-icons/all-files/fi/FiClock";
 import { FiCopy } from "@react-icons/all-files/fi/FiCopy";
 import { FiDatabase } from "@react-icons/all-files/fi/FiDatabase";
 import { FiInfo } from "@react-icons/all-files/fi/FiInfo";
-import { type JSX, type ReactNode,useState } from "react";
+import { type JSX, type ReactNode, useState } from "react";
 
 import type { DatasetSnapshotOverview } from "@/lib/admin/ingestion-types";
+import { AdminUnavailableNote } from "@/components/admin/states/AdminLoadAlert";
 import { CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ClientSideDate } from "@/components/ui/client-side-date";
 import {
@@ -205,18 +206,27 @@ export function DatasetSnapshotSection({
           <CardTitle icon={<FiDatabase aria-hidden="true" />}>
             Dataset Snapshot
           </CardTitle>
-          <p className="ai-card-description">
-            Snapshot history will appear after the next successful ingestion
-            run.
-          </p>
+          {overview.loadFailed ? null : (
+            <p className="ai-card-description">
+              Snapshot history will appear after the next successful ingestion
+              run.
+            </p>
+          )}
         </CardHeader>
         <CardContent>
-          <div className="ai-meta-text pl-4 text-center">
-            <p>
-              No snapshot records found. Run an ingestion job to capture the
-              initial dataset state.
-            </p>
-          </div>
+          {overview.loadFailed ? (
+            <AdminUnavailableNote>
+              Snapshot history couldn't be read, so the dataset state is
+              unknown.
+            </AdminUnavailableNote>
+          ) : (
+            <div className="ai-meta-text pl-4 text-center">
+              <p>
+                No snapshot records found. Run an ingestion job to capture the
+                initial dataset state.
+              </p>
+            </div>
+          )}
         </CardContent>
       </section>
     );
@@ -387,8 +397,7 @@ export function DatasetSnapshotSection({
                   </div>
                   <div className={styles.trendSummary}>
                     <span className={styles.kpiMetricLabel}>
-                      Range:{" "}
-                      {numberFormatter.format(sparklineData.min)}–
+                      Range: {numberFormatter.format(sparklineData.min)}–
                       {numberFormatter.format(sparklineData.max)} docs
                     </span>
                     {percentChange ? (

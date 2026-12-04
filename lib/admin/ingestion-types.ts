@@ -1,5 +1,6 @@
 import type { ModelProvider } from "../shared/model-provider";
 import type { IngestionType, RunRecord, RunStatus } from "./ingestion-runs";
+import type { RunFreshness } from "./run-freshness";
 
 export type SnapshotSummary = {
   id: string;
@@ -22,6 +23,15 @@ export type SnapshotSummary = {
 export type DatasetSnapshotOverview = {
   latest: SnapshotSummary | null;
   history: SnapshotSummary[];
+  /** True when the snapshot read failed: history is unknown, not empty. */
+  loadFailed?: boolean;
+};
+
+export type LifecycleSummary = {
+  recentMissingCount: number;
+  softDeletedCount: number;
+  recentAuthErrorCount: number;
+  recentWindowLabel: string;
 };
 
 export type RecentRunsSnapshot = {
@@ -30,6 +40,8 @@ export type RecentRunsSnapshot = {
   pageSize: number;
   totalCount: number;
   totalPages: number;
+  /** Owner-facing reason when the server-side runs read failed. */
+  error?: string | null;
 };
 
 export type SystemHealthOverview = {
@@ -47,6 +59,8 @@ export type SystemHealthOverview = {
   lastFailureAt: string | null;
   lastFailureStatus: RunStatus | null;
   snapshotCapturedAt: string | null;
+  /** Assessed on the server at request time so SSR and hydration agree. */
+  freshness: RunFreshness;
 };
 
 export type ManualRunStats = {

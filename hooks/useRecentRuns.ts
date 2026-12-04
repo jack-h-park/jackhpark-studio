@@ -128,7 +128,9 @@ export function useRecentRuns(initial: RecentRunsSnapshot): RecentRunsState {
     string[]
   >(() => collectEmbeddingModels(initial.runs));
   const [isLoading, setIsLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  // A failed server-side read arrives as initial.error, so the table opens
+  // in its error state instead of reading as "no runs".
+  const [error, setError] = useState<string | null>(initial.error ?? null);
   const [deletingRunIds, setDeletingRunIds] = useState<Record<string, boolean>>(
     {},
   );

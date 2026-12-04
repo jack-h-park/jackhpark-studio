@@ -89,8 +89,9 @@ export function RecentRunsTable({
   const totalPagesSafe = Math.max(totalPages, 1);
   const startIndex = totalCount === 0 ? 0 : (page - 1) * pageSize + 1;
   const endIndex = totalCount === 0 ? 0 : Math.min(page * pageSize, totalCount);
-  const summaryText =
-    totalCount === 0
+  const summaryText = error
+    ? "Runs not loaded."
+    : totalCount === 0
       ? "No runs to display yet."
       : `Showing ${numberFormatter.format(startIndex)}-${numberFormatter.format(endIndex)} of ${numberFormatter.format(totalCount)} run${totalCount === 1 ? "" : "s"}.`;
 
@@ -396,25 +397,31 @@ export function RecentRunsTable({
             data={runs}
             className={recentStyles.dataTable}
             emptyMessage={
-              <div className={recentStyles.emptyState}>
-                <span className={recentStyles.emptyStateIcon}>
-                  <FiLayers aria-hidden="true" />
-                </span>
-                <p className="font-semibold">No runs match your filters.</p>
-                {hasFiltersApplied ? (
-                  <button
-                    type="button"
-                    className="ai-button ai-button-ghost ai-button-size-sm"
-                    onClick={onResetFilters}
-                  >
-                    Clear filters ({activeFilterCount})
-                  </button>
-                ) : (
-                  <p className="ai-meta-text">
-                    No ingestion runs recorded yet.
-                  </p>
-                )}
-              </div>
+              error ? (
+                <p className="ai-meta-text">
+                  Run history is unknown until the read succeeds.
+                </p>
+              ) : (
+                <div className={recentStyles.emptyState}>
+                  <span className={recentStyles.emptyStateIcon}>
+                    <FiLayers aria-hidden="true" />
+                  </span>
+                  <p className="font-semibold">No runs match your filters.</p>
+                  {hasFiltersApplied ? (
+                    <button
+                      type="button"
+                      className="ai-button ai-button-ghost ai-button-size-sm"
+                      onClick={onResetFilters}
+                    >
+                      Clear filters ({activeFilterCount})
+                    </button>
+                  ) : (
+                    <p className="ai-meta-text">
+                      No ingestion runs recorded yet.
+                    </p>
+                  )}
+                </div>
+              )
             }
             errorMessage={error}
             isLoading={isLoading}

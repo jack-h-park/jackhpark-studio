@@ -3,9 +3,13 @@ import { FiCpu } from "@react-icons/all-files/fi/FiCpu";
 import { FiInfo } from "@react-icons/all-files/fi/FiInfo";
 
 import type { SystemHealthOverview } from "@/lib/admin/ingestion-types";
+import { FaultCountValue } from "@/components/admin/states/FaultCountValue";
 import { CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ClientSideDate } from "@/components/ui/client-side-date";
-import { DashboardStatTile } from "@/components/ui/dashboard-stat-tile";
+import {
+  DashboardStatTile,
+  type DashboardStatTileProps,
+} from "@/components/ui/dashboard-stat-tile";
 import { GridPanel } from "@/components/ui/grid-panel";
 import { StatusPill } from "@/components/ui/status-pill";
 import {
@@ -15,10 +19,17 @@ import {
 } from "@/components/ui/tooltip";
 import {
   formatDuration,
+  formatFaultCount,
   formatKpiValue,
+  MISSING_VALUE,
   runStatusVariantMap,
 } from "@/lib/admin/ingestion-formatters";
 import { getStatusLabel } from "@/lib/admin/recent-runs-filters";
+import {
+  formatAge,
+  formatExpectedInterval,
+  type RunFreshness,
+} from "@/lib/admin/run-freshness";
 
 import styles from "./SystemHealthSection.module.css";
 
@@ -28,7 +39,26 @@ type SystemHealthStatTileProps = {
   tooltip?: ReactNode;
   isValueMuted?: boolean;
   valueClassName?: string;
+  delta?: DashboardStatTileProps["delta"];
 };
+
+/** The age line under Last Run: stale is warning, never danger or success. */
+export function describeRunFreshness(
+  freshness: RunFreshness,
+): NonNullable<DashboardStatTileProps["delta"]> {
+  const expected = formatExpectedInterval(freshness.expectedIntervalMs);
+  switch (freshness.state) {
+    case "unknown":
+      return { text: "No result recorded yet", tone: "muted" };
+    case "stale":
+      return {
+        text: `Stale: last result ${formatAge(freshness.ageMs)} ago, runs are expected ${expected}`,
+        tone: "warning",
+      };
+    case "fresh":
+      return { text: `${formatAge(freshness.ageMs)} ago`, tone: "muted" };
+  }
+}
 
 function SystemHealthStatTile({
   label,
@@ -36,6 +66,7 @@ function SystemHealthStatTile({
   tooltip,
   isValueMuted,
   valueClassName,
+  delta,
 }: SystemHealthStatTileProps): JSX.Element {
   const headerAction = tooltip ? (
     <Tooltip>
@@ -60,6 +91,7 @@ function SystemHealthStatTile({
       headerAction={headerAction}
       valueTone={isValueMuted ? "muted" : "strong"}
       valueClassName={valueClassName}
+      delta={delta}
       sectionHint="System Health"
     />
   );
@@ -147,23 +179,33 @@ export function SystemHealthSection({
     ? styles.kpiValuePillWrap
     : styles.kpiValueFallback;
 
-  const errorsValue = formatKpiValue(health.errorCount);
+  const errorsDisplay = formatFaultCount(health.errorCount);
   const skippedDocsValue = formatKpiValue(health.documentsSkipped);
   const queueDepthValue = formatKpiValue(health.queueDepth);
   const pendingRunsValue = formatKpiValue(health.pendingRuns);
   const retryCountValue = formatKpiValue(health.retryCount);
 
+  const isStale = health.freshness.state === "stale";
+  const lastRunValue =
+    health.status === "unknown" ? (
+      <StatusPill hollow>{statusLabel}</StatusPill>
+    ) : (
+      <>
+        <StatusPill variant={runStatusVariantMap[health.status] ?? "muted"}>
+          {statusLabel}
+        </StatusPill>
+        {isStale ? <StatusPill variant="warning">Stale</StatusPill> : null}
+      </>
+    );
+
   const coreKpis = [
     {
       key: "lastRun",
       label: "Last Run",
-      value: (
-        <StatusPill variant={runStatusVariantMap[health.status] ?? "muted"}>
-          {statusLabel}
-        </StatusPill>
-      ),
+      value: lastRunValue,
       tooltip: runTooltip,
       valueClassName: styles.kpiValuePillWrap,
+      delta: describeRunFreshness(health.freshness),
     },
     {
       key: "duration",
@@ -174,16 +216,16 @@ export function SystemHealthSection({
     {
       key: "errors",
       label: "Errors",
-      value: errorsValue,
+      value: <FaultCountValue display={errorsDisplay} />,
       tooltip: dataQualityTooltip,
-      isValueMuted: errorsValue === "—",
+      isValueMuted: errorsDisplay.state === "missing",
     },
     {
       key: "skipped",
       label: "Docs Skipped",
       value: skippedDocsValue,
       tooltip: dataQualityTooltip,
-      isValueMuted: skippedDocsValue === "—",
+      isValueMuted: skippedDocsValue === MISSING_VALUE,
     },
   ];
 
@@ -193,21 +235,21 @@ export function SystemHealthSection({
       label: "Queue Depth",
       value: queueDepthValue,
       tooltip: queueTooltip,
-      isValueMuted: queueDepthValue === "—",
+      isValueMuted: queueDepthValue === MISSING_VALUE,
     },
     {
       key: "pendingRuns",
       label: "Pending Runs",
       value: pendingRunsValue,
       tooltip: queueTooltip,
-      isValueMuted: pendingRunsValue === "—",
+      isValueMuted: pendingRunsValue === MISSING_VALUE,
     },
     {
       key: "retryCount",
       label: "Retry Count",
       value: retryCountValue,
       tooltip: queueTooltip,
-      isValueMuted: retryCountValue === "—",
+      isValueMuted: retryCountValue === MISSING_VALUE,
     },
     {
       key: "lastFailure",
@@ -257,6 +299,7 @@ export function SystemHealthSection({
               tooltip={tile.tooltip}
               isValueMuted={tile.isValueMuted}
               valueClassName={tile.valueClassName}
+              delta={tile.delta}
             />
           ))}
         </GridPanel>

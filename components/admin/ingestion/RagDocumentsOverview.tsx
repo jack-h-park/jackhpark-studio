@@ -2,6 +2,7 @@ import { FiGrid } from "@react-icons/all-files/fi/FiGrid";
 import { type ReactNode, useMemo } from "react";
 
 import type { RagDocumentStats } from "@/lib/admin/rag-documents";
+import { AdminUnavailableNote } from "@/components/admin/states/AdminLoadAlert";
 import { CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { GridPanel } from "@/components/ui/grid-panel";
 import { LinkButton } from "@/components/ui/link-button";
@@ -63,8 +64,11 @@ function RagDocumentsStatTile({
 
 export function RagDocumentsOverview({
   stats,
+  loadFailed = false,
 }: {
   stats: RagDocumentStats | null;
+  /** True when the read behind `stats` failed (null then means unknown). */
+  loadFailed?: boolean;
 }) {
   const docTypeEntries = useMemo(() => {
     if (!stats) {
@@ -234,6 +238,11 @@ export function RagDocumentsOverview({
         </p>
       </CardHeader>
       <CardContent className="space-y-4 p-3">
+        {loadFailed ? (
+          <AdminUnavailableNote>
+            Document counts couldn't be read, so this breakdown is unknown.
+          </AdminUnavailableNote>
+        ) : null}
         {stats ? (
           <>
             <GridPanel className={styles.kpiGrid}>
