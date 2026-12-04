@@ -64,6 +64,9 @@ function StudioLogoMark({ size = 72 }: { size?: number }) {
 
 export const runtime = "edge";
 
+// Concentrate sparse card requests where the renderer is most often warm.
+export const config = { regions: ["iad1"] };
+
 export default async function OGImage(
   req: NextApiRequest,
   res: NextApiResponse,
