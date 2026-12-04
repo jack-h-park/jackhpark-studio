@@ -141,14 +141,40 @@ export function buildSparklineData(
   return { path, min, max };
 }
 
+/**
+ * `—` is reserved for data that is truly missing (null/undefined). A zero is
+ * a real observation and renders as "0"; counts of faults use
+ * `formatFaultCount` so zero reads as an explicit all-clear.
+ */
 export function formatKpiValue(
   value: number | null | undefined,
   format: (value: number) => string = (val) => numberFormatter.format(val),
 ): string {
-  if (value === null || value === undefined || value === 0) {
-    return "—";
+  if (value === null || value === undefined) {
+    return MISSING_VALUE;
   }
   return format(value);
+}
+
+export const MISSING_VALUE = "—";
+export const ALL_CLEAR_LABEL = "None";
+
+export type FaultCountDisplay =
+  | { state: "missing"; text: typeof MISSING_VALUE }
+  | { state: "all-clear"; text: typeof ALL_CLEAR_LABEL }
+  | { state: "fault"; text: string };
+
+/** Errors, auth failures and the like: zero is an all-clear, not a blank. */
+export function formatFaultCount(
+  value: number | null | undefined,
+): FaultCountDisplay {
+  if (value === null || value === undefined || !Number.isFinite(value)) {
+    return { state: "missing", text: MISSING_VALUE };
+  }
+  if (value <= 0) {
+    return { state: "all-clear", text: ALL_CLEAR_LABEL };
+  }
+  return { state: "fault", text: numberFormatter.format(value) };
 }
 
 export function toSnapshotSummary(snapshot: SnapshotRecord): SnapshotSummary {

@@ -13,6 +13,7 @@ import { GuardrailCard } from "@/components/admin/chat-config/GuardrailCard";
 import { NumericLimitsCard } from "@/components/admin/chat-config/NumericLimitsCard";
 import { RagRankingCard } from "@/components/admin/chat-config/RagRankingCard";
 import { RawConfigJsonModal } from "@/components/admin/chat-config/RawConfigJsonModal";
+import { ResetChangesControl } from "@/components/admin/chat-config/ResetChangesControl";
 import { SessionPresetsCard } from "@/components/admin/chat-config/SessionPresetsCard";
 import { SummaryPresetsCard } from "@/components/admin/chat-config/SummaryPresetsCard";
 import { TelemetryCard } from "@/components/admin/chat-config/TelemetryCard";
@@ -53,6 +54,7 @@ export function ChatConfigPage({
     isFormBusy,
     isSaveDisabled,
     hasUnsavedChanges,
+    changedSections,
     handleReset,
     llmModelOptions,
     updateNumericLimit,
@@ -225,14 +227,11 @@ export function ChatConfigPage({
               </span>
             </div>
             <div className="flex items-center gap-2">
-              <Button
-                variant="ghost"
-                type="button"
-                onClick={handleReset}
+              <ResetChangesControl
+                changedSections={changedSections}
                 disabled={!hasUnsavedChanges || isFormBusy}
-              >
-                Reset
-              </Button>
+                onReset={handleReset}
+              />
               <Button
                 type="button"
                 onClick={handleSave}
