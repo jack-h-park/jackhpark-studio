@@ -3,99 +3,9 @@ import type { StatusPillVariant } from "@/components/ui/status-pill";
 import type { RunStatus } from "./ingestion-runs";
 import type { SnapshotSummary } from "./ingestion-types";
 import type { SnapshotRecord } from "./rag-snapshot";
+import { ADMIN_LOCALE, EMPTY_VALUE } from "./format";
 
-export const numberFormatter = new Intl.NumberFormat("en-US");
-
-export const dateFormatter = new Intl.DateTimeFormat("en-US", {
-  dateStyle: "medium",
-  timeStyle: "short",
-});
-
-export const logTimeFormatter = new Intl.DateTimeFormat("en-US", {
-  hour: "2-digit",
-  minute: "2-digit",
-  second: "2-digit",
-  hour12: false,
-});
-
-export function formatDate(value: string | null | undefined): string {
-  if (!value) {
-    return "--";
-  }
-
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) {
-    return value;
-  }
-
-  return dateFormatter.format(date);
-}
-
-export function formatDuration(durationMs: number | null | undefined): string {
-  if (!durationMs || durationMs < 0) {
-    return "--";
-  }
-
-  const seconds = Math.floor(durationMs / 1000);
-  const minutes = Math.floor(seconds / 60);
-  const remainingSeconds = seconds % 60;
-
-  if (minutes === 0) {
-    return `${seconds}s`;
-  }
-
-  return `${minutes}m ${remainingSeconds}s`;
-}
-
-export function formatCharacters(
-  characters: number | null | undefined,
-): string {
-  if (!characters || characters <= 0) {
-    return "0 chars";
-  }
-
-  const approxBytes = characters;
-  const units = ["B", "KB", "MB", "GB"];
-  let size = approxBytes;
-  let unitIndex = 0;
-
-  while (size >= 1024 && unitIndex < units.length - 1) {
-    size /= 1024;
-    unitIndex += 1;
-  }
-
-  return `${numberFormatter.format(characters)} chars (${size.toFixed(1)} ${
-    units[unitIndex]
-  })`;
-}
-
-export function formatBytesFromCharacters(
-  characters: number | null | undefined,
-): string {
-  if (!characters || characters <= 0) {
-    return "—";
-  }
-
-  const units = ["B", "KB", "MB", "GB"];
-  let size = characters;
-  let unitIndex = 0;
-
-  while (size >= 1024 && unitIndex < units.length - 1) {
-    size /= 1024;
-    unitIndex += 1;
-  }
-
-  return `${size.toFixed(1)} ${units[unitIndex]}`;
-}
-
-export function formatCharacterCountLabel(
-  characters: number | null | undefined,
-): string {
-  if (!characters || characters <= 0) {
-    return "0 chars";
-  }
-  return `${numberFormatter.format(characters)} chars`;
-}
+export const numberFormatter = new Intl.NumberFormat(ADMIN_LOCALE);
 
 export function formatDeltaLabel(delta: number | null): string | null {
   if (delta === null || delta === 0) {
@@ -156,7 +66,7 @@ export function formatKpiValue(
   return format(value);
 }
 
-export const MISSING_VALUE = "—";
+export const MISSING_VALUE = EMPTY_VALUE;
 export const ALL_CLEAR_LABEL = "None";
 
 export type FaultCountDisplay =
@@ -222,6 +132,6 @@ export function formatIngestionModeLabel(
     case "incremental":
       return "Incremental";
     default:
-      return mode ?? "—";
+      return mode ?? EMPTY_VALUE;
   }
 }

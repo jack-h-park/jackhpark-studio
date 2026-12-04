@@ -3,10 +3,8 @@ import type { JSX } from "react";
 import type { RunRecord } from "@/lib/admin/ingestion-runs";
 import { ClientSideDate } from "@/components/ui/client-side-date";
 import { cn } from "@/components/ui/utils";
-import {
-  formatCharacters,
-  numberFormatter,
-} from "@/lib/admin/ingestion-formatters";
+import { formatCharacterCount } from "@/lib/admin/format";
+import { numberFormatter } from "@/lib/admin/ingestion-formatters";
 import { getStringMetadata } from "@/lib/admin/ingestion-metadata";
 
 import recentStyles from "./RecentRunsPanel.module.css";
@@ -133,12 +131,12 @@ export function RunDetailRow({ run, pageUrl }: RunDetailRowProps): JSX.Element {
     {
       label: "Added",
       value: run.characters_added ?? 0,
-      format: formatCharacters,
+      format: formatCharacterCount,
     },
     {
       label: "Updated",
       value: run.characters_updated ?? 0,
-      format: formatCharacters,
+      format: formatCharacterCount,
     },
   ];
   detailSections.push(renderDetailStatField("Data", dataStats));

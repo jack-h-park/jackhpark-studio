@@ -9,7 +9,7 @@ import { WorkflowStep } from "@/components/admin/workflow";
 import { CheckboxChoice } from "@/components/ui/checkbox";
 import { ManualLogEntry } from "@/components/ui/manual-log-entry";
 import { cn } from "@/components/ui/utils";
-import { logTimeFormatter } from "@/lib/admin/ingestion-formatters";
+import { formatClockTime } from "@/lib/admin/format";
 
 import manualStyles from "./ManualIngestionPanel.module.css";
 
@@ -81,9 +81,7 @@ export function ManualRunLog({ ingestion }: ManualRunLogProps): JSX.Element {
                       key={log.id}
                       level={log.level}
                       icon={<Icon aria-hidden={true} />}
-                      timestamp={logTimeFormatter.format(
-                        new Date(log.timestamp),
-                      )}
+                      timestamp={formatClockTime(log.timestamp)}
                       message={log.message}
                     />
                   );

@@ -1,7 +1,6 @@
 import "@/styles/admin-doc-preview.css";
 
 import type { GetServerSideProps } from "next";
-import type { ExtendedRecordMap } from "notion-types";
 import { FiDatabase } from "@react-icons/all-files/fi/FiDatabase";
 import Head from "next/head";
 import { useRouter } from "next/router";
@@ -9,11 +8,9 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 
 import type { DocumentRow } from "@/lib/admin/rag-document-display";
 import { AdminPageShell } from "@/components/admin/layout/AdminPageShell";
-import { IngestionSubNav } from "@/components/admin/navigation/IngestionSubNav";
 import { DocumentsFilterPanel } from "@/components/admin/rag/documents-filter-panel";
 import { DocumentsTable } from "@/components/admin/rag/documents-table";
 import { AdminLoadAlert } from "@/components/admin/states/AdminLoadAlert";
-import { AiPageChrome } from "@/components/AiPageChrome";
 import { Button } from "@/components/ui/button";
 import {
   CardContent,
@@ -28,15 +25,16 @@ import {
 import { describeReadError } from "@/lib/admin/read-failures";
 import { parseRagDocumentMetadata } from "@/lib/rag/metadata";
 import { deriveTitleFromUrl } from "@/lib/rag/url-title";
-import { loadNotionNavigationHeader } from "@/lib/server/notion-header";
 import { getSupabaseAdminClient } from "@/lib/supabase-admin";
 import { adminTabTitle } from "@/lib/tab-title";
 import { cn } from "@/lib/utils";
 
 import styles from "./documents.module.css";
 
-const PAGE_TITLE = "RAG Documents";
-const PAGE_TAB_TITLE = adminTabTitle("Documents");
+const PAGE_NAME = "Documents";
+const PAGE_TAB_TITLE = adminTabTitle(PAGE_NAME);
+const PAGE_QUESTION =
+  "Which documents are in the RAG corpus, and which failed to sync or went missing?";
 
 type PageProps = {
   documents: DocumentRow[];
@@ -53,8 +51,6 @@ type PageProps = {
   };
   /** Set when the documents read failed; the list is then unknown, not empty. */
   loadError: string | null;
-  headerRecordMap: ExtendedRecordMap | null;
-  headerBlockId: string;
 };
 
 const PAGE_SIZE = 20;
@@ -82,8 +78,6 @@ export default function AdminDocumentsPage({
   search,
   filters,
   loadError,
-  headerRecordMap,
-  headerBlockId,
 }: PageProps) {
   const router = useRouter();
   const [query, setQuery] = useState(search);
@@ -266,82 +260,69 @@ export default function AdminDocumentsPage({
       <Head>
         <title>{PAGE_TAB_TITLE}</title>
       </Head>
-      <AiPageChrome
-        headerRecordMap={headerRecordMap}
-        headerBlockId={headerBlockId}
-        bodyClassName="ai-body"
+      <AdminPageShell
+        section="documents"
+        page={PAGE_NAME}
+        header={{ title: PAGE_NAME, subtitle: PAGE_QUESTION }}
       >
-        <AdminPageShell
-          section="ingestion"
-          header={{
-            overline: "ADMIN · INGESTION",
-            title: PAGE_TITLE,
-            description:
-              "Browse and manage ingested documents and their metadata.",
-            contentClassName: styles.headerContentTight,
-            descriptionClassName: styles.headerDescriptionTight,
-          }}
-        >
-          <div className={cn("mb-6", styles.pageFlow)}>
-            <IngestionSubNav />
-            <DocumentsFilterPanel
-              query={query}
-              onQueryChange={setQuery}
-              docType={docType}
-              onDocTypeChange={setDocType}
-              personaType={personaType}
-              onPersonaTypeChange={setPersonaType}
-              sourceType={sourceType}
-              onSourceTypeChange={setSourceType}
-              isPublic={isPublic}
-              onIsPublicChange={setIsPublic}
-              statusFilter={statusFilter}
-              onStatusFilterChange={setStatusFilter}
-              isFilterDirty={isFilterDirty}
-              onSubmit={handleSearchSubmit}
-              onReset={resetFilters}
-            />
+        <div className={cn("mb-6", styles.pageFlow)}>
+          <DocumentsFilterPanel
+            query={query}
+            onQueryChange={setQuery}
+            docType={docType}
+            onDocTypeChange={setDocType}
+            personaType={personaType}
+            onPersonaTypeChange={setPersonaType}
+            sourceType={sourceType}
+            onSourceTypeChange={setSourceType}
+            isPublic={isPublic}
+            onIsPublicChange={setIsPublic}
+            statusFilter={statusFilter}
+            onStatusFilterChange={setStatusFilter}
+            isFilterDirty={isFilterDirty}
+            onSubmit={handleSearchSubmit}
+            onReset={resetFilters}
+          />
 
-            <section className="ai-card space-y-4 p-5">
-              <CardHeader className="gap-1">
-                <CardTitle icon={<FiDatabase aria-hidden="true" />}>
-                  Documents
-                </CardTitle>
-                <CardDescription>
-                  Browse all ingested documents and their associated metadata.
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="px-5 pb-5 pt-4">
-                {loadError ? (
-                  <AdminLoadAlert
-                    title="Couldn't load documents"
-                    hint="The documents table didn't answer, so this list is unknown, not empty. Your filters are kept; retry to read it again."
-                    details={[loadError]}
-                    onRetry={() => router.reload()}
-                  />
-                ) : navigationError ? (
-                  <AdminLoadAlert
-                    title="Couldn't load documents"
-                    hint={`${navigationError} Retry to read it again.`}
-                    onRetry={() => router.reload()}
-                  />
-                ) : hasDocuments ? (
-                  <DocumentsTable
-                    documents={documents}
-                    page={page}
-                    totalPages={totalPages}
-                    summaryText={summaryText}
-                    isLoading={isNavigating}
-                    onPageChange={handlePageChange}
-                  />
-                ) : (
-                  emptyStatePanel
-                )}
-              </CardContent>
-            </section>
-          </div>
-        </AdminPageShell>
-      </AiPageChrome>
+          <section className="ai-card space-y-4 p-5">
+            <CardHeader className="gap-1">
+              <CardTitle icon={<FiDatabase aria-hidden="true" />}>
+                Documents
+              </CardTitle>
+              <CardDescription>
+                Browse all ingested documents and their associated metadata.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="px-5 pb-5 pt-4">
+              {loadError ? (
+                <AdminLoadAlert
+                  title="Couldn't load documents"
+                  hint="The documents table didn't answer, so this list is unknown, not empty. Your filters are kept; retry to read it again."
+                  details={[loadError]}
+                  onRetry={() => router.reload()}
+                />
+              ) : navigationError ? (
+                <AdminLoadAlert
+                  title="Couldn't load documents"
+                  hint={`${navigationError} Retry to read it again.`}
+                  onRetry={() => router.reload()}
+                />
+              ) : hasDocuments ? (
+                <DocumentsTable
+                  documents={documents}
+                  page={page}
+                  totalPages={totalPages}
+                  summaryText={summaryText}
+                  isLoading={isNavigating}
+                  onPageChange={handlePageChange}
+                />
+              ) : (
+                emptyStatePanel
+              )}
+            </CardContent>
+          </section>
+        </div>
+      </AdminPageShell>
     </>
   );
 }
@@ -350,7 +331,6 @@ export const getServerSideProps: GetServerSideProps<PageProps> = async (
   context,
 ) => {
   const supabase = getSupabaseAdminClient();
-  const headerPromise = loadNotionNavigationHeader();
 
   const pageParam = Array.isArray(context.query.page)
     ? context.query.page[0]
@@ -436,8 +416,6 @@ export const getServerSideProps: GetServerSideProps<PageProps> = async (
             displayTitle: toDisplayTitle(doc),
           }));
 
-  const { headerRecordMap, headerBlockId } = await headerPromise;
-
   return {
     props: {
       documents,
@@ -453,8 +431,6 @@ export const getServerSideProps: GetServerSideProps<PageProps> = async (
         status,
       },
       loadError,
-      headerRecordMap,
-      headerBlockId,
     },
   };
 };

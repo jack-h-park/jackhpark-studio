@@ -1,5 +1,3 @@
-import { FiSettings } from "@react-icons/all-files/fi/FiSettings";
-
 import { AllowlistCard } from "@/components/admin/chat-config/AllowlistCard";
 import { CachingCard } from "@/components/admin/chat-config/CachingCard";
 import styles from "@/components/admin/chat-config/chat-config.module.css";
@@ -20,6 +18,7 @@ import { TelemetryCard } from "@/components/admin/chat-config/TelemetryCard";
 import { AdminPageShell } from "@/components/admin/layout/AdminPageShell";
 import { Button } from "@/components/ui/button";
 import { CardContent } from "@/components/ui/card";
+import { ClientSideDate } from "@/components/ui/client-side-date";
 import { useAdminChatConfig } from "@/hooks/use-admin-chat-config";
 import { cn } from "@/lib/utils";
 import {
@@ -71,20 +70,17 @@ export function ChatConfigPage({
     presetResolutions,
   } = runtimeMeta;
 
-  const formattedSavedAt = lastSavedAt
-    ? new Date(lastSavedAt).toLocaleString()
-    : null;
   const headerActions = (
-    <div className="flex flex-col items-end gap-1.5">
-      {formattedSavedAt && (
-        <span className="text-[0.7rem] leading-none text-[color:var(--ai-text-soft)] opacity-60">
-          Last saved {formattedSavedAt}
+    <div className="flex flex-col items-end gap-1.5 text-xs text-[color:var(--text-secondary)]">
+      {lastSavedAt && (
+        <span>
+          Last saved <ClientSideDate value={lastSavedAt} />
         </span>
       )}
       <button
         type="button"
         onClick={() => setIsRawModalOpen(true)}
-        className="text-[0.7rem] leading-none text-[color:var(--ai-text-soft)] opacity-60 underline underline-offset-2 hover:opacity-90 transition-opacity cursor-pointer bg-transparent border-0 p-0"
+        className="inline-flex min-h-6 cursor-pointer items-center border-0 bg-transparent p-0 underline underline-offset-2 hover:text-[color:var(--text-primary)] focus-ring"
       >
         View raw JSON
       </button>
@@ -98,15 +94,13 @@ export function ChatConfigPage({
 
   return (
     <AdminPageShell
-      section="chat"
+      section="chat-config"
+      page={pageTitle}
       header={{
-        icon: <FiSettings aria-hidden="true" />,
-        overline: "ADMIN",
         title: pageTitle,
-        description:
-          "Configure chat behavior, guardrails, and session presets.",
+        subtitle:
+          "Which models, guardrails, retrieval settings and session presets does JackGPT answer with?",
         actions: headerActions,
-        headerClassName: "px-6 py-4 sm:px-8 sm:py-4",
       }}
       headerExtension={
         <CollapsibleSection label="Model &amp; ranker constraints">

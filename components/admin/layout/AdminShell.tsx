@@ -1,0 +1,148 @@
+"use client";
+
+import type { ReactNode } from "react";
+import Link from "next/link";
+import { signOut } from "next-auth/react";
+
+import { ThemeControl } from "@/components/ThemeControl";
+import { useRouteLoading } from "@/hooks/use-route-loading";
+import { cn } from "@/lib/utils";
+
+import styles from "./admin-shell.module.css";
+
+export type AdminSectionId =
+  | "ingestion"
+  | "documents"
+  | "interview-bank"
+  | "chat-config";
+
+/** Admin's own sections, in one product-header row (shared guidelines D18). */
+export const ADMIN_SECTIONS: ReadonlyArray<{
+  id: AdminSectionId;
+  href: string;
+  label: string;
+}> = [
+  { id: "ingestion", href: "/admin/ingestion", label: "Ingestion" },
+  { id: "documents", href: "/admin/documents", label: "Documents" },
+  {
+    id: "interview-bank",
+    href: "/admin/interview-bank",
+    label: "Interview bank",
+  },
+  { id: "chat-config", href: "/admin/chat-config", label: "Chat config" },
+];
+
+export const ADMIN_HOME_HREF = "/admin/ingestion";
+const MARK_SRC = "/favicon-32x32.png";
+
+export type AdminShellProps = {
+  section: AdminSectionId;
+  /** The page part of the tab title (`<Page> · Admin`), shown as the last crumb. */
+  page: string;
+  /**
+   * False on a page below a section's index (a document's detail page): the
+   * section link is then marked as the current location, not the current page.
+   */
+  sectionIndex?: boolean;
+  children: ReactNode;
+};
+
+/**
+ * The Admin Console shell (D18): the JHP mark, "Admin" and the current page as
+ * a breadcrumb, the display settings button and Sign out. There is no Apps
+ * disclosure: the private apps are tailnet-only and are never listed on the
+ * public domain.
+ */
+export function AdminShell({
+  section,
+  page,
+  sectionIndex = true,
+  children,
+}: AdminShellProps) {
+  const isLoading = useRouteLoading(180);
+
+  return (
+    <div data-theme="jp" data-admin-console="" className={styles.shell}>
+      <header className={styles.bar}>
+        <div className={cn(styles.column, styles.barInner)}>
+          <nav aria-label="Breadcrumb" className={styles.crumbs}>
+            <ol className={styles.crumbList}>
+              <li className={styles.crumbItem}>
+                <Link
+                  href="/"
+                  className={cn(styles.crumbLink, "focus-ring")}
+                  aria-label="Jack H. Park Studio home"
+                  prefetch={false}
+                >
+                  {/* A 24 px brand mark; the image optimizer adds nothing here. */}
+                  <img
+                    src={MARK_SRC}
+                    alt=""
+                    width={24}
+                    height={24}
+                    className={styles.mark}
+                  />
+                </Link>
+              </li>
+              <li className={styles.crumbItem}>
+                <Link
+                  href={ADMIN_HOME_HREF}
+                  className={cn(styles.crumbLink, styles.appName, "focus-ring")}
+                >
+                  Admin
+                </Link>
+              </li>
+              <li className={cn(styles.crumbItem, styles.pageItem)}>
+                <span aria-current="page" className={styles.pageCrumb}>
+                  {page}
+                </span>
+              </li>
+            </ol>
+          </nav>
+          <div className={styles.barActions}>
+            <ThemeControl className={styles.theme} />
+            <button
+              type="button"
+              className={cn(styles.barButton, "focus-ring")}
+              onClick={() => {
+                void signOut({ callbackUrl: "/admin/sign-in" });
+              }}
+            >
+              Sign out
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <nav aria-label="Admin sections" className={styles.sections}>
+        <div className={cn(styles.column, styles.sectionsInner)}>
+          <ul className={styles.sectionList}>
+            {ADMIN_SECTIONS.map((item) => {
+              const current = item.id === section;
+              return (
+                <li key={item.id}>
+                  <Link
+                    href={item.href}
+                    aria-current={
+                      current ? (sectionIndex ? "page" : "true") : undefined
+                    }
+                    className={cn(styles.sectionLink, "focus-ring")}
+                  >
+                    {item.label}
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+          {isLoading && (
+            <span role="status" className={styles.loading}>
+              <span className="sr-only">Loading page</span>
+            </span>
+          )}
+        </div>
+      </nav>
+
+      <main className={cn(styles.column, styles.main)}>{children}</main>
+    </div>
+  );
+}

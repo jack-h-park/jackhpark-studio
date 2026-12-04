@@ -12,7 +12,7 @@ import type {
   RecentRunsSnapshot,
   RunsApiResponse,
 } from "@/lib/admin/ingestion-types";
-import { formatDate } from "@/lib/admin/ingestion-formatters";
+import { formatTimestamp } from "@/lib/admin/format";
 import {
   collectEmbeddingModels,
   collectSources,
@@ -679,7 +679,7 @@ export function useRecentRuns(initial: RecentRunsSnapshot): RecentRunsState {
       if (
         typeof window !== "undefined" &&
         !window.confirm(
-          `Delete run ${run.id} from ${formatDate(run.started_at)}? This action cannot be undone.`,
+          `Delete run ${run.id} from ${formatTimestamp(run.started_at)}? This action cannot be undone.`,
         )
       ) {
         return;

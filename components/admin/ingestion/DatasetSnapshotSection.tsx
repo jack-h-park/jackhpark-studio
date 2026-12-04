@@ -3,12 +3,16 @@
 import { FiClock } from "@react-icons/all-files/fi/FiClock";
 import { FiCopy } from "@react-icons/all-files/fi/FiCopy";
 import { FiDatabase } from "@react-icons/all-files/fi/FiDatabase";
-import { FiInfo } from "@react-icons/all-files/fi/FiInfo";
 import { type JSX, type ReactNode, useState } from "react";
 
 import type { DatasetSnapshotOverview } from "@/lib/admin/ingestion-types";
 import { AdminUnavailableNote } from "@/components/admin/states/AdminLoadAlert";
-import { CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { ClientSideDate } from "@/components/ui/client-side-date";
 import {
   DashboardStatTile,
@@ -16,16 +20,10 @@ import {
 } from "@/components/ui/dashboard-stat-tile";
 import { GridPanel } from "@/components/ui/grid-panel";
 import { HeadingWithIcon } from "@/components/ui/heading-with-icon";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
 import { cn } from "@/components/ui/utils";
+import { formatCharacterCount, formatCharacterSize } from "@/lib/admin/format";
 import {
   buildSparklineData,
-  formatBytesFromCharacters,
-  formatCharacterCountLabel,
   formatDeltaLabel,
   formatIngestionModeLabel,
   formatKpiValue,
@@ -36,16 +34,6 @@ import {
 import { formatEmbeddingSpaceLabel } from "@/lib/admin/recent-runs-filters";
 
 import styles from "./DatasetSnapshotSection.module.css";
-
-const shortenId = (value?: string | null, prefix = 6, suffix = 4) => {
-  if (!value) {
-    return "—";
-  }
-  if (value.length <= prefix + suffix) {
-    return value;
-  }
-  return `${value.slice(0, prefix)}…${value.slice(-suffix)}`;
-};
 
 const formatEmbeddingDisplayLabel = (label?: string | null) => {
   if (!label) {
@@ -70,11 +58,11 @@ const formatDeltaOrDash = (value: number | null | undefined) => {
   return formatted ?? "—";
 };
 
-const formatSignedBytesDelta = (value: number | null | undefined) => {
+const formatSignedCharacterDelta = (value: number | null | undefined) => {
   if (!value) {
     return "—";
   }
-  const formatted = formatBytesFromCharacters(Math.abs(value));
+  const formatted = formatCharacterSize(Math.abs(value));
   return `${value > 0 ? "+" : "-"}${formatted}`;
 };
 
@@ -83,8 +71,8 @@ export type SnapshotEntry = DatasetSnapshotOverview["history"][number];
 const formatSnapshotRowSummary = (entry: SnapshotEntry) => {
   const docs = numberFormatter.format(entry.totalDocuments);
   const chunks = numberFormatter.format(entry.totalChunks);
-  const size = formatBytesFromCharacters(entry.totalCharacters);
-  return `Docs ${docs} · Chunks ${chunks} · Size ${size}`;
+  const size = formatCharacterSize(entry.totalCharacters);
+  return `Docs ${docs} · Chunks ${chunks} · Characters ${size}`;
 };
 
 const formatDeltaTitleValue = (value: number | null | undefined) => {
@@ -94,21 +82,21 @@ const formatDeltaTitleValue = (value: number | null | undefined) => {
   return value >= 0 ? `+${value}` : `${value}`;
 };
 
-const formatBytesDeltaTitleValue = (value: number | null | undefined) => {
+const formatCharacterDeltaTitleValue = (value: number | null | undefined) => {
   if (!value) {
-    return "0KB";
+    return "0 chars";
   }
-  return `${value > 0 ? "+" : "-"}${formatBytesFromCharacters(Math.abs(value))}`;
+  return `${value > 0 ? "+" : "-"}${formatCharacterSize(Math.abs(value))}`;
 };
 
 const formatSnapshotRowTitle = (entry: SnapshotEntry) => {
   const docs = numberFormatter.format(entry.totalDocuments);
   const chunks = numberFormatter.format(entry.totalChunks);
-  const size = formatBytesFromCharacters(entry.totalCharacters);
+  const size = formatCharacterSize(entry.totalCharacters);
   const docDelta = formatDeltaTitleValue(entry.deltaDocuments);
   const chunkDelta = formatDeltaTitleValue(entry.deltaChunks);
-  const sizeDelta = formatBytesDeltaTitleValue(entry.deltaCharacters ?? 0);
-  return `Docs ${docs} (Δ ${docDelta}) · Chunks ${chunks} (Δ ${chunkDelta}) · Size ${size} (Δ ${sizeDelta})`;
+  const sizeDelta = formatCharacterDeltaTitleValue(entry.deltaCharacters ?? 0);
+  return `Docs ${docs} (Δ ${docDelta}) · Chunks ${chunks} (Δ ${chunkDelta}) · Characters ${size} (Δ ${sizeDelta})`;
 };
 
 const combineDeltaAndPct = (
@@ -234,15 +222,11 @@ export function DatasetSnapshotSection({
 
   const documentValue = formatKpiValue(latest.totalDocuments);
   const chunkValue = formatKpiValue(latest.totalChunks);
-  const characterPrimaryValue = formatBytesFromCharacters(
-    latest.totalCharacters,
-  );
-  const characterDetailLabel = formatCharacterCountLabel(
-    latest.totalCharacters,
-  );
+  const characterPrimaryValue = formatCharacterSize(latest.totalCharacters);
+  const characterDetailLabel = formatCharacterCount(latest.totalCharacters);
   const displayEmbeddingLabel = formatEmbeddingDisplayLabel(embeddingLabel);
 
-  const rawCharDelta = formatSignedBytesDelta(latest.deltaCharacters);
+  const rawCharDelta = formatSignedCharacterDelta(latest.deltaCharacters);
   const docDeltaText = combineDeltaAndPct(
     formatDeltaLabel(latest.deltaDocuments),
     previous
@@ -279,14 +263,13 @@ export function DatasetSnapshotSection({
     },
     {
       key: "characters",
-      label: "Content Size",
+      label: "Characters",
       value: characterPrimaryValue,
       deltaText: charDeltaText,
       delta: latest.deltaCharacters,
     },
   ];
 
-  const shortSourceRun = shortenId(latest.runId);
   const ingestionModeLabel = formatIngestionModeLabel(latest.ingestionMode);
 
   const primaryMetaItems = [
@@ -318,21 +301,10 @@ export function DatasetSnapshotSection({
           <CardTitle icon={<FiDatabase aria-hidden="true" />}>
             Dataset Snapshot
           </CardTitle>
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <button
-                type="button"
-                className="flex h-6 w-6 items-center justify-center rounded-full text-[color:var(--ai-text-muted)] transition-colors hover:text-[color:var(--ai-text-strong)]"
-                aria-label="Snapshot detail"
-              >
-                <FiInfo className="h-4 w-4" aria-hidden="true" />
-              </button>
-            </TooltipTrigger>
-            <TooltipContent>
-              Latest captured totals from the most recent dataset snapshot.
-            </TooltipContent>
-          </Tooltip>
         </div>
+        <CardDescription>
+          Latest captured totals from the most recent dataset snapshot.
+        </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4 p-3">
         {/* KPI tiles + trend sparkline */}
@@ -346,7 +318,12 @@ export function DatasetSnapshotSection({
                   : "error";
             const valueNode =
               metric.key === "characters" ? (
-                <span title={characterDetailLabel}>{metric.value}</span>
+                <span>
+                  {metric.value}
+                  <span className={styles.kpiExactValue}>
+                    {characterDetailLabel}
+                  </span>
+                </span>
               ) : (
                 metric.value
               );
@@ -457,7 +434,7 @@ export function DatasetSnapshotSection({
           <div className={styles.secondaryMetaItem}>
             <dt className={styles.kpiTileTitle}>Source Run</dt>
             <dd className={cn(styles.secondaryMetaValue, "font-mono")}>
-              <span title={latest.runId ?? undefined}>{shortSourceRun}</span>
+              <span className={styles.runIdValue}>{latest.runId ?? "—"}</span>
               {latest.runId ? <CopyButton text={latest.runId} /> : null}
             </dd>
           </div>
@@ -584,10 +561,9 @@ export function DatasetSnapshotSection({
 }
 
 export {
-  formatBytesDeltaTitleValue,
+  formatCharacterDeltaTitleValue,
   formatDeltaOrDash,
   formatDeltaTitleValue,
   formatEmbeddingDisplayLabel,
-  formatSignedBytesDelta,
-  shortenId,
+  formatSignedCharacterDelta,
 };

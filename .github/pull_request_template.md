@@ -63,7 +63,7 @@ Notes:
 - [ ] Uses primitives from `components/ui/` (Card, Section, HeadingWithIcon, MetaCard, Field)
 - [ ] Uses `cn(...)` for class merging
 - [ ] Uses `InteractionScope` for disabled/loading/readOnly flows
-- [ ] Admin screens use `AdminPageShell` + `PageHeaderCard` where applicable
+- [ ] Admin screens use `AdminPageShell` (Console shell + plain `PageHeader`) where applicable
 - [ ] No hardcoded colors (use `--ai-*` tokens / `color-mix`)
 - [ ] Light/dark verified
 

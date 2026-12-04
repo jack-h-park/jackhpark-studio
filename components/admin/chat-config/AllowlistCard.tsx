@@ -26,7 +26,6 @@ import {
   type RankerId,
 } from "@/lib/shared/models";
 
-
 const EMBEDDING_MODEL_OPTIONS = listEmbeddingModelOptions();
 
 type AllowedAllowlistKey = "llmModels" | "embeddingModels" | "rankers";
@@ -147,12 +146,12 @@ export function AllowlistCard({
             subtitle={option.subtitle ?? option.id}
             description={
               option.deprecated
-                ? (tooltip ?? `${option.id} is a legacy model — prefer a newer model.`)
+                ? (tooltip ??
+                  `${option.id} is a legacy model — prefer a newer model.`)
                 : tooltip
             }
             selected={isSelected}
             disabled={disabledByEnv}
-            className={option.deprecated ? "opacity-70" : undefined}
             onClick={() =>
               toggleAllowlistValue("llmModels", option.id, !isSelected)
             }

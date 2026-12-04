@@ -109,28 +109,6 @@
 /* ------------------------------------------------ */
 /* Cards & Surfaces                                 */
 /* ------------------------------------------------ */
-.ai-page-header-card {
-  padding: 0;
-  border-width: 1.5px;
-  border-color: var(--ai-role-border-muted);
-  background: linear-gradient(
-    180deg,
-    color-mix(
-      in srgb,
-      var(--ai-role-surface-1) 94%,
-      var(--ai-role-surface-muted) 6%
-    ),
-    color-mix(
-      in srgb,
-      var(--ai-role-surface-1) 88%,
-      var(--ai-role-surface-muted) 12%
-    )
-  );
-  box-shadow:
-    var(--ai-shadow-soft),
-    inset 0 1px 0 color-mix(in srgb, var(--ai-tooltip-bg) 58%, transparent 42%);
-}
-
 .ai-card {
   background-color: var(--ai-card-surface, var(--ai-role-surface-1));
   border: 1px solid var(--ai-role-border-subtle);
@@ -205,26 +183,6 @@
   border-top-left-radius: 0;
   border-top-right-radius: 0;
   border-top: none;
-}
-
-.dark .ai-page-header-card {
-  border-color: var(--ai-role-border-muted);
-  background: linear-gradient(
-    180deg,
-    color-mix(
-      in srgb,
-      var(--ai-role-surface-1) 100%,
-      var(--ai-role-surface-muted) 0%
-    ),
-    color-mix(
-      in srgb,
-      var(--ai-role-surface-1) 95%,
-      var(--ai-role-surface-muted) 5%
-    )
-  );
-  box-shadow:
-    var(--ai-shadow-elevated),
-    inset 0 1px 0 color-mix(in srgb, var(--ai-tooltip-bg) 18%, transparent 82%);
 }
 
 /* Managed via tokens */

@@ -1,12 +1,9 @@
 import type { GetServerSideProps } from "next";
 import { FiChevronDown } from "@react-icons/all-files/fi/FiChevronDown";
-import { FiMessageSquare } from "@react-icons/all-files/fi/FiMessageSquare";
 import Head from "next/head";
 import { type JSX, useMemo, useState } from "react";
 
 import { AdminPageShell } from "@/components/admin/layout/AdminPageShell";
-import { IngestionSubNav } from "@/components/admin/navigation/IngestionSubNav";
-import { AiPageChrome } from "@/components/AiPageChrome";
 import { InlineAlert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
@@ -22,12 +19,13 @@ import {
   type InterviewBankPreviewEntry,
   previewInterviewBank,
 } from "@/lib/rag/sources/interview-bank";
-import { loadNotionNavigationHeader } from "@/lib/server/notion-header";
 import { adminTabTitle } from "@/lib/tab-title";
 import { cn } from "@/lib/utils";
 
-const PAGE_TITLE = "Interview Q&A Bank";
-const PAGE_TAB_TITLE = adminTabTitle("Interview bank");
+const PAGE_NAME = "Interview bank";
+const PAGE_TAB_TITLE = adminTabTitle(PAGE_NAME);
+const PAGE_QUESTION =
+  "What would the next ingest publish to JackGPT from the interview Q&A bank, and what would it hold back?";
 
 // Phrased as what to do about it, not as an error code.
 const REASON_LABEL: Record<string, string> = {
@@ -62,12 +60,6 @@ type PageProps = {
   total: number;
   eligible: number;
   error: string | null;
-  headerRecordMap: Awaited<
-    ReturnType<typeof loadNotionNavigationHeader>
-  >["headerRecordMap"];
-  headerBlockId: Awaited<
-    ReturnType<typeof loadNotionNavigationHeader>
-  >["headerBlockId"];
 };
 
 export default function InterviewBankPage({
@@ -75,8 +67,6 @@ export default function InterviewBankPage({
   total,
   eligible,
   error,
-  headerRecordMap,
-  headerBlockId,
 }: PageProps): JSX.Element {
   const [expanded, setExpanded] = useState<string | null>(null);
 
@@ -196,101 +186,89 @@ export default function InterviewBankPage({
       <Head>
         <title>{PAGE_TAB_TITLE}</title>
       </Head>
-      <AiPageChrome
-        headerRecordMap={headerRecordMap}
-        headerBlockId={headerBlockId}
-        bodyClassName="ai-body"
+      <AdminPageShell
+        section="interview-bank"
+        page={PAGE_NAME}
+        header={{ title: PAGE_NAME, subtitle: PAGE_QUESTION }}
       >
-        <AdminPageShell
-          section="ingestion"
-          header={{
-            icon: <FiMessageSquare aria-hidden />,
-            overline: "ADMIN · INGESTION",
-            title: PAGE_TITLE,
-            description:
-              "What the next ingest would publish to JackGPT, before it publishes it.",
-          }}
-          headerExtension={<IngestionSubNav />}
-        >
-          {error ? (
-            <InlineAlert severity="warning" title="Could not read the bank">
-              {error}
-              <br />
-              The usual cause is a missing or expired{" "}
-              <code>INTERVIEW_BANK_GITHUB_TOKEN</code>, or the wiki&apos;s{" "}
-              <code>confidential-names.yaml</code> missing or malformed —
-              nothing is published unchecked, so either one stops the ingest.
-            </InlineAlert>
-          ) : null}
+        {error ? (
+          <InlineAlert severity="warning" title="Could not read the bank">
+            {error}
+            <br />
+            The usual cause is a missing or expired{" "}
+            <code>INTERVIEW_BANK_GITHUB_TOKEN</code>, or the wiki&apos;s{" "}
+            <code>confidential-names.yaml</code> missing or malformed — nothing
+            is published unchecked, so either one stops the ingest.
+          </InlineAlert>
+        ) : null}
 
-          {withheld.length > 0 ? (
-            <InlineAlert
-              severity="warning"
-              title={`${withheld.length} question(s) withheld: the published text names an unannounced product`}
-            >
-              {withheld.map((entry) => entry.slug).join(", ")}. The ingest
-              refuses these and withdraws any copy an earlier run published.{" "}
-              {REASON_HINT["confidential-name"]}
-            </InlineAlert>
-          ) : null}
+        {withheld.length > 0 ? (
+          <InlineAlert
+            severity="warning"
+            title={`${withheld.length} question(s) withheld: the published text names an unannounced product`}
+          >
+            {withheld.map((entry) => entry.slug).join(", ")}. The ingest refuses
+            these and withdraws any copy an earlier run published.{" "}
+            {REASON_HINT["confidential-name"]}
+          </InlineAlert>
+        ) : null}
 
-          <div className="grid gap-4 sm:grid-cols-3">
-            <DashboardStatTile label="Questions" value={total} />
-            <DashboardStatTile
-              label="Published to JackGPT"
-              value={eligible}
-              valueTone={eligible > 0 ? "strong" : "muted"}
-            />
-            <DashboardStatTile label="Held back" value={heldBack} />
-          </div>
+        <div className="grid gap-4 sm:grid-cols-3">
+          <DashboardStatTile label="Questions" value={total} />
+          <DashboardStatTile
+            label="Published to JackGPT"
+            value={eligible}
+            valueTone={eligible > 0 ? "strong" : "muted"}
+          />
+          <DashboardStatTile label="Held back" value={heldBack} />
+        </div>
 
-          <CardHeader>
-            <CardTitle>Publication gate</CardTitle>
-            <CardDescription>
-              A question is published only when its status is{" "}
-              <code>drafted</code>, <code>reviewed</code>, or{" "}
-              <code>delivery_ready</code> <strong>and</strong> its frontmatter
-              carries <code>publish_to_jackgpt: true</code>. Only{" "}
-              <code>## Short Version</code> and <code>## Answer Draft</code> are
-              embedded — <code>## Evidence Notes</code>, <code>## Gaps</code>,{" "}
-              <code>## Improvement Notes</code> and anything added later stay
-              private. The embedded text must also carry no name from the
-              wiki&apos;s list of unannounced products.
-              {byReason.length > 0 ? (
-                <>
-                  {" "}
-                  Held back:{" "}
-                  {byReason
-                    .map(
-                      ([reason, count]) =>
-                        `${count} ${REASON_HINT[reason] ? REASON_LABEL[reason]?.toLowerCase() : reason}`,
-                    )
-                    .join(", ")}
-                  .
-                </>
-              ) : null}
-            </CardDescription>
-          </CardHeader>
+        <CardHeader>
+          <CardTitle>Publication gate</CardTitle>
+          <CardDescription>
+            A question is published only when its status is <code>drafted</code>
+            , <code>reviewed</code>, or <code>delivery_ready</code>{" "}
+            <strong>and</strong> its frontmatter carries{" "}
+            <code>publish_to_jackgpt: true</code>. Only{" "}
+            <code>## Short Version</code> and <code>## Answer Draft</code> are
+            embedded — <code>## Evidence Notes</code>, <code>## Gaps</code>,{" "}
+            <code>## Improvement Notes</code> and anything added later stay
+            private. The embedded text must also carry no name from the
+            wiki&apos;s list of unannounced products.
+            {byReason.length > 0 ? (
+              <>
+                {" "}
+                Held back:{" "}
+                {byReason
+                  .map(
+                    ([reason, count]) =>
+                      `${count} ${REASON_HINT[reason] ? REASON_LABEL[reason]?.toLowerCase() : reason}`,
+                  )
+                  .join(", ")}
+                .
+              </>
+            ) : null}
+          </CardDescription>
+        </CardHeader>
 
-          <CardContent>
-            <DataTable
-              columns={columns}
-              data={entries}
-              rowKey={(entry) => entry.slug}
-              emptyMessage="No questions found in the bank."
-              renderRowDetails={(entry) =>
-                expanded === entry.slug && entry.text ? (
-                  // Verbatim, not rendered: the point is to read what is embedded, and
-                  // markdown rendering would hide whitespace and stray headings.
-                  <pre className="max-h-[28rem] overflow-auto whitespace-pre-wrap break-words text-sm leading-relaxed">
-                    {entry.text}
-                  </pre>
-                ) : null
-              }
-            />
-          </CardContent>
-        </AdminPageShell>
-      </AiPageChrome>
+        <CardContent>
+          <DataTable
+            columns={columns}
+            data={entries}
+            rowKey={(entry) => entry.slug}
+            emptyMessage="No questions found in the bank."
+            renderRowDetails={(entry) =>
+              expanded === entry.slug && entry.text ? (
+                // Verbatim, not rendered: the point is to read what is embedded, and
+                // markdown rendering would hide whitespace and stray headings.
+                <pre className="max-h-[28rem] overflow-auto whitespace-pre-wrap break-words text-sm leading-relaxed">
+                  {entry.text}
+                </pre>
+              ) : null
+            }
+          />
+        </CardContent>
+      </AdminPageShell>
     </>
   );
 }
@@ -298,8 +276,6 @@ export default function InterviewBankPage({
 export const getServerSideProps: GetServerSideProps<PageProps> = async () => {
   // Rendered on the server so the page arrives with its data. The bank is ~46 files fetched
   // from GitHub; doing that after paint left the table empty for seconds.
-  const headerPromise = loadNotionNavigationHeader();
-
   let entries: InterviewBankPreviewEntry[] = [];
   let total = 0;
   let eligible = 0;
@@ -314,9 +290,7 @@ export const getServerSideProps: GetServerSideProps<PageProps> = async () => {
     error = err instanceof Error ? err.message : String(err);
   }
 
-  const { headerRecordMap, headerBlockId } = await headerPromise;
-
   return {
-    props: { entries, total, eligible, error, headerRecordMap, headerBlockId },
+    props: { entries, total, eligible, error },
   };
 };

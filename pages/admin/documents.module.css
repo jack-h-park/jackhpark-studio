@@ -10,17 +10,6 @@
   margin-top: var(--ai-space-3);
 }
 
-.headerContentTight {
-  gap: 0.25rem;
-}
-
-.headerDescriptionTight {
-  margin: 0;
-  font-size: 0.95rem;
-  line-height: 1.4;
-  color: var(--ai-text-muted);
-}
-
 .sectionTitleLevelTwo {
   font-size: 1.125rem;
   line-height: 1.4;
@@ -110,7 +99,7 @@
 }
 
 .pillSecondary {
-  opacity: 0.7;
+  color: var(--text-tertiary);
   letter-spacing: 0.02em;
 }
 

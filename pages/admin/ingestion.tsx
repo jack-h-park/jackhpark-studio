@@ -1,9 +1,7 @@
 import type { GetServerSideProps } from "next";
 import type { JSX } from "react";
-import { FiPlayCircle } from "@react-icons/all-files/fi/FiPlayCircle";
 import Head from "next/head";
 import { useRouter } from "next/router";
-import { type ExtendedRecordMap } from "notion-types";
 
 import type {
   DatasetSnapshotOverview,
@@ -19,9 +17,7 @@ import { RecentRunsSection } from "@/components/admin/ingestion/RecentRunsSectio
 import { SnapshotPreviewPanel } from "@/components/admin/ingestion/SnapshotPreviewPanel";
 import { SystemHealthSection } from "@/components/admin/ingestion/SystemHealthSection";
 import { AdminPageShell } from "@/components/admin/layout/AdminPageShell";
-import { IngestionSubNav } from "@/components/admin/navigation/IngestionSubNav";
 import { AdminLoadAlert } from "@/components/admin/states/AdminLoadAlert";
-import { AiPageChrome } from "@/components/AiPageChrome";
 import {
   SNAPSHOT_HISTORY_LIMIT,
   toSnapshotSummary,
@@ -48,7 +44,6 @@ import {
   toReadFailure,
 } from "@/lib/admin/read-failures";
 import { assessRunFreshness } from "@/lib/admin/run-freshness";
-import { loadNotionNavigationHeader } from "@/lib/server/notion-header";
 import {
   loadCanonicalPageLookup,
   resolvePublicPageUrl,
@@ -56,8 +51,10 @@ import {
 import { getSupabaseAdminClient } from "@/lib/supabase-admin";
 import { adminTabTitle } from "@/lib/tab-title";
 
-const PAGE_TITLE = "Ingestion Dashboard";
-const PAGE_TAB_TITLE = adminTabTitle("Ingestion");
+const PAGE_NAME = "Ingestion";
+const PAGE_TAB_TITLE = adminTabTitle(PAGE_NAME);
+const PAGE_QUESTION =
+  "Is the RAG corpus healthy and current, or does it need a manual run?";
 
 /** The independent reads behind this page, named for the owner. */
 const READ_SOURCES = {
@@ -72,8 +69,6 @@ type PageProps = {
   datasetSnapshot: DatasetSnapshotOverview;
   systemHealth: SystemHealthOverview;
   recentRuns: RecentRunsSnapshot;
-  headerRecordMap: ExtendedRecordMap | null;
-  headerBlockId: string;
   documentsStats: RagDocumentStats | null;
   /** Null when the lifecycle read failed: the counts are unknown, not zero. */
   lifecycleSummary: LifecycleSummary | null;
@@ -85,8 +80,6 @@ function IngestionDashboard({
   datasetSnapshot,
   systemHealth,
   recentRuns,
-  headerRecordMap,
-  headerBlockId,
   documentsStats,
   lifecycleSummary,
   lifecycleWindowLabel,
@@ -106,60 +99,44 @@ function IngestionDashboard({
         <title>{PAGE_TAB_TITLE}</title>
       </Head>
 
-      <AiPageChrome
-        headerRecordMap={headerRecordMap}
-        headerBlockId={headerBlockId}
+      <AdminPageShell
+        section="ingestion"
+        page={PAGE_NAME}
+        header={{ title: PAGE_NAME, subtitle: PAGE_QUESTION }}
       >
-        <AdminPageShell
-          section="ingestion"
-          header={{
-            icon: <FiPlayCircle aria-hidden="true" />,
-            overline: "ADMIN · INGESTION",
-            title: PAGE_TITLE,
-            description:
-              "Monitor ingestion health, trigger manual runs, and review the latest dataset snapshot.",
-          }}
-        >
-          <div className="mb-6 space-y-8">
-            <IngestionSubNav />
+        <div className="mb-6 space-y-8">
+          {loadSummary.kind === "ok" ? null : (
+            <AdminLoadAlert
+              title={loadSummary.title}
+              hint={loadSummary.hint}
+              details={loadSummary.details}
+              onRetry={() => router.reload()}
+            />
+          )}
 
-            {loadSummary.kind === "ok" ? null : (
-              <AdminLoadAlert
-                title={loadSummary.title}
-                hint={loadSummary.hint}
-                details={loadSummary.details}
-                onRetry={() => router.reload()}
-              />
-            )}
-
-            <div className="space-y-3">
-              <p className="ai-label-overline ai-label-overline--small ai-label-overline--muted pl-1 opacity-70">
-                Pipeline Health
-              </p>
-              <SystemHealthSection health={systemHealth} />
-              <LifecycleSummarySection
-                summary={lifecycleSummary}
-                recentWindowLabel={lifecycleWindowLabel}
-              />
-            </div>
-
-            <div className="space-y-3">
-              <p className="ai-label-overline ai-label-overline--small ai-label-overline--muted pl-1 opacity-70">
-                Dataset
-              </p>
-              <SnapshotPreviewPanel overview={datasetSnapshot} />
-              <RagDocumentsOverview
-                stats={documentsStats}
-                loadFailed={failedSources.has(READ_SOURCES.documentStats)}
-              />
-            </div>
-
-            <PublicSiteRefreshPanel />
-            <ManualIngestionPanel />
-            <RecentRunsSection initial={recentRuns} />
+          <div className="space-y-3">
+            <h2 className="t-h2 pl-1">Pipeline health</h2>
+            <SystemHealthSection health={systemHealth} />
+            <LifecycleSummarySection
+              summary={lifecycleSummary}
+              recentWindowLabel={lifecycleWindowLabel}
+            />
           </div>
-        </AdminPageShell>
-      </AiPageChrome>
+
+          <div className="space-y-3">
+            <h2 className="t-h2 pl-1">Dataset</h2>
+            <SnapshotPreviewPanel overview={datasetSnapshot} />
+            <RagDocumentsOverview
+              stats={documentsStats}
+              loadFailed={failedSources.has(READ_SOURCES.documentStats)}
+            />
+          </div>
+
+          <PublicSiteRefreshPanel />
+          <ManualIngestionPanel />
+          <RecentRunsSection initial={recentRuns} />
+        </div>
+      </AdminPageShell>
     </>
   );
 }
@@ -168,8 +145,6 @@ export const getServerSideProps: GetServerSideProps<PageProps> = async (
   _context,
   // No changes needed here for now, filtering will be client-driven
 ) => {
-  const headerRecordMapPromise = loadNotionNavigationHeader();
-
   const supabase = getSupabaseAdminClient();
   const pageSize = DEFAULT_RUNS_PAGE_SIZE;
   const canonicalLookupPromise = loadCanonicalPageLookup();
@@ -340,8 +315,6 @@ export const getServerSideProps: GetServerSideProps<PageProps> = async (
     freshness: assessRunFreshness({ lastResultAt, nowMs: Date.now() }),
   };
 
-  const { headerRecordMap, headerBlockId } = await headerRecordMapPromise;
-
   return {
     props: {
       datasetSnapshot,
@@ -354,8 +327,6 @@ export const getServerSideProps: GetServerSideProps<PageProps> = async (
         totalPages,
         error: runsError ? "Run history couldn't be read." : null,
       },
-      headerRecordMap,
-      headerBlockId,
       documentsStats,
       lifecycleSummary: docsError
         ? null

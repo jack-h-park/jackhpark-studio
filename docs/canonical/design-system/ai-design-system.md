@@ -115,13 +115,18 @@ Use these classes inside `[data-theme="jp"]` surfaces instead of Tailwind
 | Class | Size | Weight | Usage |
 |---|---|---|---|
 | `.t-display` | 40 px | 500 | Hero blocks only |
-| `.t-h1` | 28 px | 500 | Page title (PageHeaderCard) |
-| `.t-h2` | 22 px | 500 | Section headings |
-| `.t-h3` | 18 px | 500 | Card/subsection headings |
+| `.t-h1` | 28 px | 500 | Page title (`PageHeader`) |
+| `.t-h2` | 22 px | 500 | Section headings (20 px in Admin) |
+| `.t-h3` | 18 px | 500 | Card/subsection headings (16 px in Admin) |
 | `.t-body` | 14 px | 400 | Body copy |
 | `.t-caption` | 12 px | 400 | Secondary text |
 | `.t-eyebrow` | 11 px | 500 | Overlines — renders as `--gradient-mini` text in J·P |
 | `.t-mono` | 12 px | 400 | Data, numbers (Geist Mono, tabular-nums) |
+
+Admin (`/admin/*`) is the shared guidelines' Console profile (D9, D18): its
+shell (`components/admin/layout/AdminShell.tsx`) sets `--t-h2` to 20 px and
+`--t-h3` to 16 px inside its own scope, so public J·P surfaces keep the scale
+above.
 
 **Weight rule:** 400 body / 500 headings + buttons + nav / 600 logo only.
 `font-semibold` (600) and `font-bold` (700) are not used for UI text.
