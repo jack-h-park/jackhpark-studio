@@ -6,6 +6,10 @@ const baseUrl = (
 const scope = process.env.SMOKE_SCOPE ?? "core";
 const timeoutMs = Number(process.env.SMOKE_TIMEOUT_MS ?? 20000);
 const failures = [];
+const chatOnly = scope === "chat-only";
+const userAgent = chatOnly
+  ? "jackhpark-prod-smoke-chat/1.0"
+  : "jackhpark-prod-smoke/1.0";
 
 async function check(path, expectedStatuses, predicate) {
   const startedAt = Date.now();
@@ -15,7 +19,7 @@ async function check(path, expectedStatuses, predicate) {
     const response = await fetch(`${baseUrl}${path}`, {
       redirect: "manual",
       signal: controller.signal,
-      headers: { "User-Agent": "jackhpark-prod-smoke/1.0" },
+      headers: { "User-Agent": userAgent },
     });
     const body = await response.text();
     const latencyMs = Date.now() - startedAt;
@@ -66,32 +70,40 @@ const chatRuntime = ({ body, contentType }) => {
   }
 };
 
-await check("/", [200], html("Ask JackGPT"));
-await check("/chat", [200], html("Ask JackGPT"));
-await check("/studio", [200]);
-await check("/feed", [200]);
-await check("/admin/sign-in", [200]);
-await check("/api/chat-runtime", [200], chatRuntime);
-await check("/assets/avatar-favicon/error.png", [200], ({ contentType }) =>
-  contentType.includes("image/png"),
-);
+if (!chatOnly) await check("/", [200], html("Ask JackGPT"));
+if (scope !== "core-without-chat") {
+  await check("/chat", [200], ({ body }) => {
+    const title = /<title\b[^>]*>([^<]*)<\/title>/i.exec(body)?.[1];
+    return title?.includes("Ask JackGPT") ?? false;
+  });
+}
 
-// Notion content canaries, one per depth. Every check above sits on a top-level
-// route, and on 2026-09-03 all of them stayed green while 48 leaf pages served
-// 404 for days: a rate-limited build had cached `notFound` for pages nothing was
-// watching. These three were each actually dead in that incident.
-//
-// Checkly monitors the same three, and is the one to trust on timing: this
-// workflow's cron says `*/5` but GitHub fires scheduled workflows on a
-// best-effort basis for public repos — measured median interval across 28 runs
-// was 212 minutes. These stay here as independent coverage so the canaries
-// do not disappear again if Checkly is ever trimmed a second
-// time. Full coverage is the post-deploy sitemap sweep, not more checks here:
-// these pages are generated on demand, and polling all 162 would rebuild the
-// rate-limit storm that caused the incident.
-await check("/experience-background", [200]);
-await check("/aws", [200]);
-await check("/beluga", [200]);
+if (!chatOnly) {
+  await check("/studio", [200]);
+  await check("/feed", [200]);
+  await check("/admin/sign-in", [200]);
+  await check("/api/chat-runtime", [200], chatRuntime);
+  await check("/assets/avatar-favicon/error.png", [200], ({ contentType }) =>
+    contentType.includes("image/png"),
+  );
+
+  // Notion content canaries, one per depth. Every check above sits on a top-level
+  // route, and on 2026-09-03 all of them stayed green while 48 leaf pages served
+  // 404 for days: a rate-limited build had cached `notFound` for pages nothing was
+  // watching. These three were each actually dead in that incident.
+  //
+  // Checkly monitors the same three, and is the one to trust on timing: this
+  // workflow's cron says `*/5` but GitHub fires scheduled workflows on a
+  // best-effort basis for public repos — measured median interval across 28 runs
+  // was 212 minutes. These stay here as independent coverage so the canaries
+  // do not disappear again if Checkly is ever trimmed a second
+  // time. Full coverage is the post-deploy sitemap sweep, not more checks here:
+  // these pages are generated on demand, and polling all 162 would rebuild the
+  // rate-limit storm that caused the incident.
+  await check("/experience-background", [200]);
+  await check("/aws", [200]);
+  await check("/beluga", [200]);
+}
 
 if (scope === "full") {
   await check("/landing", [200, 301, 302, 307, 308]);
