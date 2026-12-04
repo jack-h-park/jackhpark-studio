@@ -205,6 +205,12 @@ The Chat UI is J·P as well.
 > app icons. That still holds for the Studio and its public front door. This section
 > covers the separate product apps that each run on their own host.
 
+**Tab titles (D19).** Every tab title is `<Page> · <App>` with one separator, `·`, built by
+`lib/tab-title.ts`: `publicTabTitle()` gives `<Page> · Jack H. Park Studio` on public pages
+(`Ask JackGPT · Jack H. Park Studio` for `/chat`, the bare `Jack H. Park Studio` for the
+home page) and `adminTabTitle()` gives `<Page> · Admin` on `/admin/*`. Link cards
+(`og:title`) keep the bare page title. `test/tab-title.test.ts` rejects a hand-written title.
+
 **Who uses which icon**
 
 | Surface | Browser tab and home-screen icon | In-page identity |

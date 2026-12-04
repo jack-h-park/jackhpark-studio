@@ -45,9 +45,10 @@ import {
   resolvePublicPageUrl,
 } from "@/lib/server/page-url";
 import { getSupabaseAdminClient } from "@/lib/supabase-admin";
+import { adminTabTitle } from "@/lib/tab-title";
 
 const PAGE_TITLE = "Ingestion Dashboard";
-const PAGE_TAB_TITLE = `Admin · ${PAGE_TITLE} — Jack H. Park`;
+const PAGE_TAB_TITLE = adminTabTitle("Ingestion");
 
 type PageProps = {
   datasetSnapshot: DatasetSnapshotOverview;

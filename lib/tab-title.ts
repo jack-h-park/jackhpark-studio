@@ -1,0 +1,21 @@
+// Browser tab titles follow the shared guidelines' D19 format: `<Page> · <App>`,
+// one separator. On this site the app part is "Jack H. Park Studio" for public
+// pages and "Admin" for /admin/*; the site's home has no page part.
+
+export const TAB_TITLE_SEPARATOR = " · ";
+export const PUBLIC_APP_NAME = "Jack H. Park Studio";
+export const ADMIN_APP_NAME = "Admin";
+
+/** `<Page> · Jack H. Park Studio`, or the bare app name for the home page. */
+export function publicTabTitle(page?: string | null): string {
+  const trimmed = page?.trim();
+  // A Notion page titled like the site itself (the /studio home) would
+  // otherwise read "Jack H. Park Studio · Jack H. Park Studio".
+  if (!trimmed || trimmed === PUBLIC_APP_NAME) return PUBLIC_APP_NAME;
+  return `${trimmed}${TAB_TITLE_SEPARATOR}${PUBLIC_APP_NAME}`;
+}
+
+/** `<Page> · Admin` for every /admin/* page. */
+export function adminTabTitle(page: string): string {
+  return `${page.trim()}${TAB_TITLE_SEPARATOR}${ADMIN_APP_NAME}`;
+}

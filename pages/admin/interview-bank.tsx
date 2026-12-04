@@ -23,10 +23,11 @@ import {
   previewInterviewBank,
 } from "@/lib/rag/sources/interview-bank";
 import { loadNotionNavigationHeader } from "@/lib/server/notion-header";
+import { adminTabTitle } from "@/lib/tab-title";
 import { cn } from "@/lib/utils";
 
 const PAGE_TITLE = "Interview Q&A Bank";
-const PAGE_TAB_TITLE = "Admin · Ingestion · Interview Q&A Bank — Jack H. Park";
+const PAGE_TAB_TITLE = adminTabTitle("Interview bank");
 
 // Phrased as what to do about it, not as an error code.
 const REASON_LABEL: Record<string, string> = {

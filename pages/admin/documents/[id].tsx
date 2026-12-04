@@ -43,6 +43,7 @@ import { copyToClipboard } from "@/lib/clipboard";
 import { DOC_TYPE_OPTIONS, PERSONA_TYPE_OPTIONS } from "@/lib/rag/metadata";
 import { loadNotionNavigationHeader } from "@/lib/server/notion-header";
 import { getSupabaseAdminClient } from "@/lib/supabase-admin";
+import { adminTabTitle } from "@/lib/tab-title";
 
 function highlightJson(json: string): React.ReactNode[] {
   // eslint-disable-next-line security/detect-unsafe-regex
@@ -104,8 +105,7 @@ function highlightJson(json: string): React.ReactNode[] {
 }
 
 const PAGE_TITLE = "RAG Document Details";
-const PAGE_TAB_TITLE =
-  "Admin · Ingestion · RAG Document Details — Jack H. Park";
+const PAGE_TAB_TITLE = adminTabTitle("Document details");
 
 function getStatusPillVariant(
   status: RagDocumentRecord["status"],

@@ -19,6 +19,7 @@ import {
   loadNotionNavigationHeader,
   type NotionNavigationHeader,
 } from "@/lib/server/notion-header";
+import { adminTabTitle } from "@/lib/tab-title";
 import {
   type AdminChatConfig,
   type AdminChatRuntimeMeta,
@@ -31,7 +32,7 @@ export type PageProps = {
 } & NotionNavigationHeader;
 
 const PAGE_TITLE = "Chat Configuration";
-const PAGE_TAB_TITLE = `Admin · ${PAGE_TITLE} — Jack H. Park`;
+const PAGE_TAB_TITLE = adminTabTitle("Chat configuration");
 
 export default function ChatConfigPage({
   adminConfig,

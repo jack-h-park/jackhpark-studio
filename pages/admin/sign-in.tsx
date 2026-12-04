@@ -1,13 +1,15 @@
 import Head from "next/head";
 import { signIn } from "next-auth/react";
 
-const PAGE_TITLE = "Admin Sign In";
+import { adminTabTitle } from "@/lib/tab-title";
+
+const PAGE_TAB_TITLE = adminTabTitle("Sign in");
 
 export default function AdminSignInPage() {
   return (
     <>
       <Head>
-        <title>{`${PAGE_TITLE} — Jack H. Park`}</title>
+        <title>{PAGE_TAB_TITLE}</title>
         <link rel="dns-prefetch" href="https://accounts.google.com" />
         <link rel="preconnect" href="https://accounts.google.com" />
       </Head>
