@@ -56,8 +56,7 @@
 }
 
 .kpiValueMuted {
-  color: var(--ai-text-muted);
-  opacity: 0.85;
+  color: var(--text-tertiary);
 }
 
 .kpiValuePillWrap {
@@ -84,9 +83,37 @@
 }
 
 .queueStateSectionLabel {
-  font-size: 0.6rem;
-  letter-spacing: 0.35em;
+  font-size: var(--t-eyebrow);
+  letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: var(--ai-text-muted);
-  opacity: 0.7;
+  color: var(--text-tertiary);
+}
+
+/* Run facts that used to live only in tooltips (guidelines § 4). */
+.runFacts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 12px 16px;
+  margin: 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--border-default);
+}
+
+.runFact {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.runFactValue {
+  margin: 0;
+  font-size: var(--t-caption);
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.runFactMono {
+  font-family: var(--font-mono);
+  overflow-wrap: anywhere;
 }

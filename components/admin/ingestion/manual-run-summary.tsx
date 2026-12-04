@@ -9,10 +9,8 @@ import {
   type DashboardStatTone,
 } from "@/components/ui/dashboard-stat-tile";
 import { cn } from "@/components/ui/utils";
-import {
-  formatBytesFromCharacters,
-  numberFormatter,
-} from "@/lib/admin/ingestion-formatters";
+import { formatCharacterSize } from "@/lib/admin/format";
+import { numberFormatter } from "@/lib/admin/ingestion-formatters";
 
 import manualStyles from "./ManualIngestionPanel.module.css";
 
@@ -146,13 +144,13 @@ export function ManualRunSummary({
             />
             <RunSummaryStatTile
               label="Content Added"
-              value={formatBytesFromCharacters(stats.charactersAdded)}
+              value={formatCharacterSize(stats.charactersAdded)}
               numericValue={stats.charactersAdded}
               sectionHint="Run Summary"
             />
             <RunSummaryStatTile
               label="Content Updated"
-              value={formatBytesFromCharacters(stats.charactersUpdated)}
+              value={formatCharacterSize(stats.charactersUpdated)}
               numericValue={stats.charactersUpdated}
               sectionHint="Run Summary"
             />

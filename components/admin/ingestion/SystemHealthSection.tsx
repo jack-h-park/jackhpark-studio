@@ -1,10 +1,14 @@
 import type { JSX, ReactNode } from "react";
 import { FiCpu } from "@react-icons/all-files/fi/FiCpu";
-import { FiInfo } from "@react-icons/all-files/fi/FiInfo";
 
 import type { SystemHealthOverview } from "@/lib/admin/ingestion-types";
 import { FaultCountValue } from "@/components/admin/states/FaultCountValue";
-import { CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { ClientSideDate } from "@/components/ui/client-side-date";
 import {
   DashboardStatTile,
@@ -12,13 +16,8 @@ import {
 } from "@/components/ui/dashboard-stat-tile";
 import { GridPanel } from "@/components/ui/grid-panel";
 import { StatusPill } from "@/components/ui/status-pill";
+import { EMPTY_VALUE, formatDuration } from "@/lib/admin/format";
 import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
-import {
-  formatDuration,
   formatFaultCount,
   formatKpiValue,
   MISSING_VALUE,
@@ -36,7 +35,6 @@ import styles from "./SystemHealthSection.module.css";
 type SystemHealthStatTileProps = {
   label: ReactNode;
   value: ReactNode;
-  tooltip?: ReactNode;
   isValueMuted?: boolean;
   valueClassName?: string;
   delta?: DashboardStatTileProps["delta"];
@@ -63,32 +61,15 @@ export function describeRunFreshness(
 function SystemHealthStatTile({
   label,
   value,
-  tooltip,
   isValueMuted,
   valueClassName,
   delta,
 }: SystemHealthStatTileProps): JSX.Element {
-  const headerAction = tooltip ? (
-    <Tooltip>
-      <TooltipTrigger asChild>
-        <button
-          type="button"
-          className="flex h-6 w-6 items-center justify-center rounded-full text-[color:var(--ai-text-muted)] transition-colors hover:text-[color:var(--ai-text-strong)]"
-          aria-label="View details"
-        >
-          <FiInfo className="h-3.5 w-3.5" aria-hidden="true" />
-        </button>
-      </TooltipTrigger>
-      <TooltipContent>{tooltip}</TooltipContent>
-    </Tooltip>
-  ) : null;
-
   return (
     <DashboardStatTile
       label={label}
       value={value}
       className={styles.kpiTile}
-      headerAction={headerAction}
       valueTone={isValueMuted ? "muted" : "strong"}
       valueClassName={valueClassName}
       delta={delta}
@@ -107,68 +88,26 @@ export function SystemHealthSection({
   const runTimestamp = health.endedAt ?? health.startedAt;
   const lastFailureTimestamp = health.lastFailureAt;
 
-  const runTooltip =
-    health.runId || runTimestamp || health.snapshotCapturedAt ? (
-      <div className="space-y-1 text-xs text-[color:var(--ai-text-muted)]">
-        {health.runId ? (
-          <div className="ai-meta-text">
-            Run ID:{" "}
-            <code className="font-mono text-xs bg-[color:var(--ai-role-border-subtle)] px-1.5 py-0.5 rounded-md">
-              {health.runId}
-            </code>
-          </div>
-        ) : null}
-        <div className="ai-meta-text">
-          Updated:{" "}
-          {runTimestamp ? <ClientSideDate value={runTimestamp} /> : "—"}
-        </div>
-        {health.snapshotCapturedAt ? (
-          <div className="ai-meta-text">
-            Snapshot: <ClientSideDate value={health.snapshotCapturedAt} />
-          </div>
-        ) : null}
-      </div>
-    ) : undefined;
-
-  const durationTooltip = health.startedAt ? (
-    <div className="space-y-1 text-xs text-[color:var(--ai-text-muted)]">
-      <span className="ai-meta-text">Started:</span>
-      <span className="ai-meta-text">
-        <ClientSideDate value={health.startedAt} />
-      </span>
-    </div>
-  ) : undefined;
-
-  const dataQualityTooltip = (
-    <span className="text-xs text-[color:var(--ai-text-muted)]">
-      Derived from the latest run.
-    </span>
-  );
-
-  const queueTooltip = (
-    <span className="text-xs text-[color:var(--ai-text-muted)]">
-      Captured when the snapshot was recorded.
-    </span>
-  );
-
-  const lastFailureTooltip = health.lastFailureRunId ? (
-    <div className="space-y-1 text-xs text-[color:var(--ai-text-muted)]">
-      <span className="ai-meta-text">
-        Run ID:{" "}
-        <code className="font-mono text-xs bg-[color:var(--ai-role-border-subtle)] px-1.5 py-0.5 rounded-md">
-          {health.lastFailureRunId}
-        </code>
-      </span>
-      <span className="ai-meta-text">
-        At:{" "}
-        {lastFailureTimestamp ? (
-          <ClientSideDate value={lastFailureTimestamp} />
-        ) : (
-          "—"
-        )}
-      </span>
-    </div>
-  ) : undefined;
+  // Run IDs and timestamps used to live only in tooltips; a tooltip may add
+  // detail but is never the only place a fact is (guidelines § 4).
+  const runFacts: { label: string; value: ReactNode; mono?: boolean }[] = [
+    { label: "Last run ID", value: health.runId ?? EMPTY_VALUE, mono: true },
+    { label: "Started", value: <ClientSideDate value={health.startedAt} /> },
+    { label: "Updated", value: <ClientSideDate value={runTimestamp} /> },
+    {
+      label: "Snapshot captured",
+      value: <ClientSideDate value={health.snapshotCapturedAt} />,
+    },
+    {
+      label: "Last failure run ID",
+      value: health.lastFailureRunId ?? EMPTY_VALUE,
+      mono: true,
+    },
+    {
+      label: "Last failure at",
+      value: <ClientSideDate value={lastFailureTimestamp} />,
+    },
+  ];
 
   const lastFailureVariant =
     runStatusVariantMap[health.lastFailureStatus ?? "failed"] ?? "muted";
@@ -203,7 +142,6 @@ export function SystemHealthSection({
       key: "lastRun",
       label: "Last Run",
       value: lastRunValue,
-      tooltip: runTooltip,
       valueClassName: styles.kpiValuePillWrap,
       delta: describeRunFreshness(health.freshness),
     },
@@ -211,20 +149,17 @@ export function SystemHealthSection({
       key: "duration",
       label: "Duration",
       value: formatDuration(health.durationMs),
-      tooltip: durationTooltip,
     },
     {
       key: "errors",
       label: "Errors",
       value: <FaultCountValue display={errorsDisplay} />,
-      tooltip: dataQualityTooltip,
       isValueMuted: errorsDisplay.state === "missing",
     },
     {
       key: "skipped",
       label: "Docs Skipped",
       value: skippedDocsValue,
-      tooltip: dataQualityTooltip,
       isValueMuted: skippedDocsValue === MISSING_VALUE,
     },
   ];
@@ -234,21 +169,18 @@ export function SystemHealthSection({
       key: "queueDepth",
       label: "Queue Depth",
       value: queueDepthValue,
-      tooltip: queueTooltip,
       isValueMuted: queueDepthValue === MISSING_VALUE,
     },
     {
       key: "pendingRuns",
       label: "Pending Runs",
       value: pendingRunsValue,
-      tooltip: queueTooltip,
       isValueMuted: pendingRunsValue === MISSING_VALUE,
     },
     {
       key: "retryCount",
       label: "Retry Count",
       value: retryCountValue,
-      tooltip: queueTooltip,
       isValueMuted: retryCountValue === MISSING_VALUE,
     },
     {
@@ -261,7 +193,6 @@ export function SystemHealthSection({
           No failures recorded.
         </span>
       ),
-      tooltip: lastFailureTooltip,
       valueClassName: lastFailureValueClassName,
     },
   ];
@@ -273,21 +204,11 @@ export function SystemHealthSection({
           <CardTitle icon={<FiCpu aria-hidden="true" />}>
             System Health
           </CardTitle>
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <button
-                type="button"
-                className="flex h-6 w-6 items-center justify-center rounded-full text-[color:var(--ai-text-muted)] transition-colors hover:text-[color:var(--ai-text-strong)]"
-                aria-label="System health overview info"
-              >
-                <FiInfo className="h-3.5 w-3.5" aria-hidden="true" />
-              </button>
-            </TooltipTrigger>
-            <TooltipContent>
-              Operational signals from the latest ingestion run and queue state.
-            </TooltipContent>
-          </Tooltip>
         </div>
+        <CardDescription>
+          Errors and skipped documents come from the latest run; queue figures
+          were captured with the latest snapshot.
+        </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4 p-3">
         <GridPanel className={styles.kpiGrid}>
@@ -296,7 +217,6 @@ export function SystemHealthSection({
               key={tile.key}
               label={tile.label}
               value={tile.value}
-              tooltip={tile.tooltip}
               isValueMuted={tile.isValueMuted}
               valueClassName={tile.valueClassName}
               delta={tile.delta}
@@ -311,13 +231,28 @@ export function SystemHealthSection({
                 key={tile.key}
                 label={tile.label}
                 value={tile.value}
-                tooltip={tile.tooltip}
                 isValueMuted={tile.isValueMuted}
                 valueClassName={tile.valueClassName}
               />
             ))}
           </GridPanel>
         </div>
+        <dl className={styles.runFacts}>
+          {runFacts.map((fact) => (
+            <div key={fact.label} className={styles.runFact}>
+              <dt className={styles.queueStateSectionLabel}>{fact.label}</dt>
+              <dd
+                className={
+                  fact.mono
+                    ? `${styles.runFactValue} ${styles.runFactMono}`
+                    : styles.runFactValue
+                }
+              >
+                {fact.value}
+              </dd>
+            </div>
+          ))}
+        </dl>
       </CardContent>
     </section>
   );

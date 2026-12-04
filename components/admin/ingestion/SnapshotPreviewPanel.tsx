@@ -4,9 +4,9 @@ import { useMemo, useState } from "react";
 
 import type { DatasetSnapshotOverview } from "@/lib/admin/ingestion-types";
 import { ClientSideDate } from "@/components/ui/client-side-date";
+import { cn } from "@/components/ui/utils";
+import { formatCharacterCount } from "@/lib/admin/format";
 import {
-  formatBytesFromCharacters,
-  formatCharacterCountLabel,
   formatIngestionModeLabel,
   formatKpiValue,
 } from "@/lib/admin/ingestion-formatters";
@@ -15,12 +15,11 @@ import previewStyles from "@/pages/admin/ingestion-preview.module.css";
 
 import {
   DatasetSnapshotSection,
-  formatBytesDeltaTitleValue,
+  formatCharacterDeltaTitleValue,
   formatDeltaOrDash,
   formatDeltaTitleValue,
   formatEmbeddingDisplayLabel,
-  formatSignedBytesDelta,
-  shortenId,
+  formatSignedCharacterDelta,
   type SnapshotEntry,
 } from "./DatasetSnapshotSection";
 
@@ -31,7 +30,7 @@ type SnapshotPreviewPanelProps = {
 const deltaItems = [
   { label: "Docs change", key: "deltaDocuments" as const },
   { label: "Chunks change", key: "deltaChunks" as const },
-  { label: "Size change", key: "deltaCharacters" as const },
+  { label: "Character change", key: "deltaCharacters" as const },
 ];
 
 function DeltaGrid({ snapshot }: { snapshot: SnapshotEntry }) {
@@ -41,11 +40,11 @@ function DeltaGrid({ snapshot }: { snapshot: SnapshotEntry }) {
         const rawValue = snapshot[item.key];
         const display =
           item.key === "deltaCharacters"
-            ? formatSignedBytesDelta(rawValue)
+            ? formatSignedCharacterDelta(rawValue)
             : formatDeltaOrDash(rawValue);
         const title =
           item.key === "deltaCharacters"
-            ? formatBytesDeltaTitleValue(rawValue)
+            ? formatCharacterDeltaTitleValue(rawValue)
             : formatDeltaTitleValue(rawValue);
         return (
           <div key={item.label} className={previewStyles.previewDeltaItem}>
@@ -98,16 +97,12 @@ function SnapshotPreviewHeader({
 function SnapshotDetails({ snapshot }: { snapshot: SnapshotEntry }) {
   const docs = formatKpiValue(snapshot.totalDocuments);
   const chunks = formatKpiValue(snapshot.totalChunks);
-  const characterCountLabel = formatCharacterCountLabel(
-    snapshot.totalCharacters,
-  );
-  const sizeLabel = formatBytesFromCharacters(snapshot.totalCharacters);
-  const hasSizeValue = sizeLabel !== "—";
+  const characterCountLabel = formatCharacterCount(snapshot.totalCharacters);
   const rawEmbeddingLabel =
     snapshot.embeddingLabel ??
     formatEmbeddingSpaceLabel(snapshot.embeddingSpaceId);
   const embeddingLabel = formatEmbeddingDisplayLabel(rawEmbeddingLabel);
-  const runLabel = snapshot.runId ? shortenId(snapshot.runId) : "—";
+  const runLabel = snapshot.runId ?? "—";
 
   return (
     <>
@@ -120,16 +115,9 @@ function SnapshotDetails({ snapshot }: { snapshot: SnapshotEntry }) {
         <span className={previewStyles.previewFieldValue}>{chunks}</span>
       </div>
       <div className={previewStyles.previewField}>
-        <span className={previewStyles.previewFieldLabel}>
-          Characters / Size
-        </span>
+        <span className={previewStyles.previewFieldLabel}>Characters</span>
         <span className={previewStyles.previewFieldValue}>
           {characterCountLabel}
-          {hasSizeValue && (
-            <span className={previewStyles.previewFieldMeta}>
-              · {sizeLabel}
-            </span>
-          )}
         </span>
       </div>
       <div className={previewStyles.previewField}>
@@ -161,8 +149,10 @@ function SnapshotDetails({ snapshot }: { snapshot: SnapshotEntry }) {
         <span className={previewStyles.previewFieldLabel}>Related run</span>
         <div className={previewStyles.previewRelatedRunRow}>
           <span
-            className={previewStyles.previewFieldValue}
-            title={snapshot.runId ?? undefined}
+            className={cn(
+              previewStyles.previewFieldValue,
+              "break-all font-mono",
+            )}
           >
             {runLabel}
           </span>

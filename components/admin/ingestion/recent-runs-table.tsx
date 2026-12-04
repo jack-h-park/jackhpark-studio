@@ -13,8 +13,11 @@ import { ErrorLogSummary } from "@/components/ui/error-log-summary";
 import { StatusPill } from "@/components/ui/status-pill";
 import { cn } from "@/components/ui/utils";
 import {
-  formatCharacters,
+  formatCharacterCount,
+  formatCount,
   formatDuration,
+} from "@/lib/admin/format";
+import {
   numberFormatter,
   runStatusVariantMap,
 } from "@/lib/admin/ingestion-formatters";
@@ -183,7 +186,7 @@ export function RecentRunsTable({
       },
       {
         header: "Duration",
-        render: (run) => formatDuration(run.duration_ms ?? 0),
+        render: (run) => formatDuration(run.duration_ms),
         align: "right",
         variant: "numeric",
         size: "xs",
@@ -260,7 +263,7 @@ export function RecentRunsTable({
         header: "Data Added",
         render: (run) => {
           const value = run.characters_added ?? 0;
-          const detailText = formatCharacters(value);
+          const detailText = formatCharacterCount(value);
           const display = value > 0 ? detailText : "—";
           return (
             <span
@@ -285,7 +288,7 @@ export function RecentRunsTable({
         header: "Data Updated",
         render: (run) => {
           const value = run.characters_updated ?? 0;
-          const detailText = formatCharacters(value);
+          const detailText = formatCharacterCount(value);
           const display = value > 0 ? detailText : "—";
           return (
             <span
@@ -450,7 +453,7 @@ export function RecentRunsTable({
             Previous
           </Button>
           <span className="ai-meta-text whitespace-nowrap">
-            Page {page.toLocaleString()} of {totalPagesSafe.toLocaleString()}
+            Page {formatCount(page)} of {formatCount(totalPagesSafe)}
           </span>
           <Button
             type="button"

@@ -71,11 +71,10 @@
 }
 
 .kpiTileTitle {
-  font-size: 0.6rem;
-  letter-spacing: 0.35em;
+  font-size: var(--t-eyebrow);
+  letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: var(--ai-text-muted);
-  opacity: 0.8;
+  color: var(--text-tertiary);
   margin: 0;
 }
 
@@ -97,8 +96,7 @@
 .kpiMetricValueZero {
   font-size: 1rem;
   font-weight: 500;
-  color: var(--ai-text-muted);
-  opacity: 0.6;
+  color: var(--text-tertiary);
 }
 
 .kpiHelperText {
@@ -238,8 +236,7 @@
   font-size: 0.65rem;
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: var(--ai-text-muted);
-  opacity: 0.6;
+  color: var(--text-tertiary);
   font-weight: 500;
 }
 
@@ -254,4 +251,18 @@
   height: 26px;
   padding: 0 0.7rem;
   align-self: center;
+}
+
+/* The exact count under the compact one; it used to be tooltip-only. */
+.kpiExactValue {
+  display: block;
+  margin-top: 2px;
+  font-family: var(--font-sans);
+  font-size: var(--t-caption);
+  font-weight: 400;
+  color: var(--text-secondary);
+}
+
+.runIdValue {
+  overflow-wrap: anywhere;
 }

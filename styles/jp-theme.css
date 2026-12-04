@@ -156,23 +156,6 @@ body.dark-mode [data-theme="jp"] {
 }
 
 
-/* Page header card — gradient top stripe */
-[data-theme="jp"] .ai-page-header-card {
-  position: relative;
-  overflow: visible;
-}
-[data-theme="jp"] .ai-page-header-card::before {
-  content: "";
-  position: absolute;
-  top: -1px;
-  left: 0;
-  right: 0;
-  height: 3px;
-  background: var(--gradient-full);
-  border-radius: var(--radius-lg, 14px) var(--radius-lg, 14px) 0 0;
-  pointer-events: none;
-}
-
 /* Gradient primary button — one per surface for the primary CTA */
 [data-theme="jp"] .ai-button-gradient {
   background: var(--gradient-full);

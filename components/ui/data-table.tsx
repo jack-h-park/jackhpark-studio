@@ -282,8 +282,8 @@ export function DataTable<T>({
               Previous
             </Button>
             <span className="ai-meta-text whitespace-nowrap">
-              Page {pagination.currentPage.toLocaleString()} of{" "}
-              {pagination.totalPages.toLocaleString()}
+              Page {pagination.currentPage.toLocaleString("en-US")} of{" "}
+              {pagination.totalPages.toLocaleString("en-US")}
             </span>
             <Button
               type="button"

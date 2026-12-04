@@ -12,6 +12,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { EMPTY_VALUE, formatCount, formatDay } from "@/lib/admin/format";
 import {
   buildDocumentDisplayInfo,
   type DocumentRow,
@@ -163,7 +164,7 @@ export function DocumentsTable({
                   </StatusPill>
                   <span className={styles.statusMetaText}>
                     {doc.status === "missing" && doc.missing_detected_at
-                      ? `Since ${new Date(doc.missing_detected_at).toLocaleDateString()}`
+                      ? `Since ${formatDay(doc.missing_detected_at)}`
                       : `Fetch: ${doc.last_fetch_status ?? "—"}`}
                   </span>
                 </div>
@@ -175,7 +176,7 @@ export function DocumentsTable({
                       ? "Included in retrieval"
                       : "Excluded from retrieval"}
                   </p>
-                  <p className="opacity-70">
+                  <p>
                     {(doc.raw_doc_id ?? doc.metadata?.raw_doc_id)
                       ? "Raw ID available"
                       : "No raw ID"}
@@ -231,7 +232,7 @@ export function DocumentsTable({
               title={`Chunks: ${doc.chunk_count ?? 0}`}
               className="inline-flex min-w-[40px] justify-end"
             >
-              {hasChunks ? rawValue.toLocaleString() : "—"}
+              {hasChunks ? formatCount(rawValue) : EMPTY_VALUE}
             </span>
           );
         },
