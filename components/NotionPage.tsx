@@ -976,7 +976,7 @@ export function NotionPage({
 
   if (error || !block) {
     // If `block` is missing, it means there is no page content, so treat it as a 404
-    return <Page404 site={site} pageId={pageId} error={error} />;
+    return <Page404 />;
   }
 
   // console.log('notion page', {

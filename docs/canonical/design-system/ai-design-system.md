@@ -168,7 +168,7 @@ The Chat UI is J·P as well.
 | `NotionPage` body | Notion (fixed) | react-notion-x constraint |
 | `Footer`, `NotionPageHeader` | Notion (fixed) | Shown on Notion pages |
 | `AiPageChrome` chrome | `--ai-*` defaults | Wraps `/chat`; tones and radii equal J·P |
-| `Page404` / `ErrorPage` | `--ai-*` defaults | Tones and radii equal J·P |
+| `Page404` / `ErrorPage` | `--ai-*` defaults | Tones and radii equal J·P. `Page404` renders `ErrorPage` (404: Go home only, no code, page ID or upstream error) |
 
 ### 0-G2. Light, Dark and the Theme Control
 
@@ -213,7 +213,12 @@ The Chat UI is J·P as well.
 | A separate product app (a dashboard or tool on its own host) | A product app icon, built as described below | The official JHP mark in the app's header or sidebar |
 | A person (profile picture, byline, agent board) | Not used as an icon | The cartoon avatar |
 
-The cartoon avatar is never a favicon or app icon. Several apps sharing one icon cannot be
+The web manifest (`public/manifest.json`) names the site "Jack H. Park Studio", exactly as
+`site.config.ts` does, and lists only icons that exist in `public/`
+(`test/site-identity.test.ts`). The floating chat launcher on public pages is a chat glyph
+in `--brand-blue`, not the avatar.
+
+The cartoon avatar is never a favicon, app icon or launcher icon. Several apps sharing one icon cannot be
 told apart in a tab bar, so each product app gets its own icon. All of them are built the
 same way, so they still read as one family.
 
