@@ -19,7 +19,7 @@ import {
 } from "@/lib/admin/format";
 import {
   numberFormatter,
-  runStatusVariantMap,
+  runStatusToneMap,
 } from "@/lib/admin/ingestion-formatters";
 import { getEmbeddingSpaceIdFromMetadata } from "@/lib/admin/ingestion-metadata";
 import { getEmbeddingSpaceOption } from "@/lib/admin/recent-runs-filters";
@@ -132,12 +132,11 @@ export function RecentRunsTable({
           const displayStatusLabel = isFullySkipped
             ? copy.noChanges
             : run.status.replaceAll("_", " ");
-          const statusVariant =
-            runStatusVariantMap[
+          const statusTone =
+            runStatusToneMap[
               (displayStatus ?? "unknown") as RunStatus | "unknown"
             ];
-          const typeVariant =
-            run.ingestion_type === "full" ? "info" : "warning";
+          const typeTone = run.ingestion_type === "full" ? "info" : "warning";
           const typeLabel =
             run.ingestion_type === "full"
               ? ingestionTypeCopy.full
@@ -147,7 +146,7 @@ export function RecentRunsTable({
             <div className={recentStyles.outcomeCell}>
               <div className="flex flex-wrap items-center gap-2">
                 <StatusPill
-                  variant={statusVariant}
+                  tone={statusTone}
                   className={
                     displayStatus === "completed_with_errors"
                       ? "ai-status-pill--block"
@@ -156,7 +155,7 @@ export function RecentRunsTable({
                 >
                   {displayStatusLabel}
                 </StatusPill>
-                <StatusPill variant={typeVariant}>{typeLabel}</StatusPill>
+                <StatusPill tone={typeTone}>{typeLabel}</StatusPill>
                 <ErrorLogSummary
                   errorCount={errorCount}
                   logs={logs}

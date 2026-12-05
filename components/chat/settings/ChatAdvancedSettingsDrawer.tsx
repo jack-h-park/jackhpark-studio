@@ -138,7 +138,7 @@ export function ChatAdvancedSettingsDrawer({
                 >
                   Chat settings
                 </HeadingWithIcon>
-                <StatusPill variant="muted">SESSION-WIDE</StatusPill>
+                <StatusPill tone="neutral">SESSION-WIDE</StatusPill>
               </div>
               <Button
                 variant="ghost"

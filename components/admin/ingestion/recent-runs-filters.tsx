@@ -219,7 +219,7 @@ export function RecentRunsFilters({
   return (
     <FilterBar
       items={filterItems}
-      layout="toolbar"
+      layout="inline"
       className={className}
       itemClassName="flex flex-col gap-1"
       labelSize="xs"

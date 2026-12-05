@@ -1,27 +1,27 @@
 import * as React from "react";
 
+import type { Tone } from "@/lib/tone";
+
 import { Card, CardContent } from "./card";
 import { cn } from "./utils";
-
-export type StatCardTone = "success" | "warning" | "error" | "info" | "muted";
 
 export type StatCardProps = {
   label: React.ReactNode;
   value: React.ReactNode;
   delta?: {
     text: string;
-    tone?: StatCardTone;
+    tone?: Tone;
   };
   meta?: React.ReactNode;
   className?: string;
 };
 
-const toneClasses: Record<StatCardTone, string> = {
+const toneClasses: Record<Tone, string> = {
   success: "text-[var(--ai-success)]",
   warning: "text-[var(--ai-warning-text)]",
-  error: "text-[var(--ai-error)]",
+  danger: "text-[var(--ai-error)]",
   info: "text-[var(--ai-accent)]",
-  muted: "text-[var(--ai-text-soft)]",
+  neutral: "text-[var(--ai-text-soft)]",
 };
 
 export function StatCard({
@@ -38,7 +38,10 @@ export function StatCard({
         <div className="ai-stat__value">{value}</div>
         {delta ? (
           <p
-            className={cn("ai-stat__delta", toneClasses[delta.tone ?? "muted"])}
+            className={cn(
+              "ai-stat__delta",
+              toneClasses[delta.tone ?? "neutral"],
+            )}
           >
             {delta.text}
           </p>

@@ -6,6 +6,7 @@ import { FiDatabase } from "@react-icons/all-files/fi/FiDatabase";
 import { type JSX, type ReactNode, useState } from "react";
 
 import type { DatasetSnapshotOverview } from "@/lib/admin/ingestion-types";
+import type { Tone } from "@/lib/tone";
 import { AdminUnavailableNote } from "@/components/admin/states/AdminLoadAlert";
 import {
   CardContent,
@@ -14,10 +15,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { ClientSideDate } from "@/components/ui/client-side-date";
-import {
-  DashboardStatTile,
-  type DashboardStatTone,
-} from "@/components/ui/dashboard-stat-tile";
+import { DashboardStatTile } from "@/components/ui/dashboard-stat-tile";
 import { GridPanel } from "@/components/ui/grid-panel";
 import { HeadingWithIcon } from "@/components/ui/heading-with-icon";
 import { cn } from "@/components/ui/utils";
@@ -122,7 +120,7 @@ const combineDeltaAndPct = (
 
 type DatasetMetricDelta = {
   text: string;
-  tone?: DashboardStatTone;
+  tone?: Tone;
 };
 
 type DatasetSnapshotSectionProps = {
@@ -318,7 +316,7 @@ export function DatasetSnapshotSection({
                 ? undefined
                 : metric.delta > 0
                   ? "success"
-                  : "error";
+                  : "danger";
             const valueNode =
               metric.key === "characters" ? (
                 <span>
@@ -337,7 +335,7 @@ export function DatasetSnapshotSection({
                 value={valueNode}
                 delta={
                   metric.deltaText
-                    ? { text: metric.deltaText, tone: tone ?? "muted" }
+                    ? { text: metric.deltaText, tone: tone ?? "neutral" }
                     : undefined
                 }
               />

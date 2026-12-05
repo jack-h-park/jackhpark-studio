@@ -1,22 +1,17 @@
 import * as React from "react";
 
+import type { Tone } from "@/lib/tone";
+
 import styles from "./dashboard-stat-tile.module.css";
 import insetPanelStyles from "./inset-panel.module.css";
 import { cn } from "./utils";
-
-export type DashboardStatTone =
-  | "success"
-  | "warning"
-  | "error"
-  | "info"
-  | "muted";
 
 export type DashboardStatTileProps = {
   label: React.ReactNode;
   value: React.ReactNode;
   delta?: {
     text: string;
-    tone?: DashboardStatTone;
+    tone?: Tone;
   };
   className?: string;
   headerAction?: React.ReactNode;
@@ -26,12 +21,12 @@ export type DashboardStatTileProps = {
   sectionHint?: string;
 };
 
-const toneClasses: Record<DashboardStatTone, string> = {
+const toneClasses: Record<Tone, string> = {
   success: "text-[var(--ai-success)]",
   warning: "text-[var(--ai-warning-text)]",
-  error: "text-[var(--ai-error)]",
+  danger: "text-[var(--ai-error)]",
   info: "text-[var(--ai-accent)]",
-  muted: "text-[var(--ai-text-soft)]",
+  neutral: "text-[var(--ai-text-soft)]",
 };
 
 export function DashboardStatTile({
@@ -101,7 +96,7 @@ export function DashboardStatTile({
           <p
             className={cn(
               "ai-stat__delta",
-              toneClasses[delta.tone ?? "muted"],
+              toneClasses[delta.tone ?? "neutral"],
               deltaClassName,
             )}
           >

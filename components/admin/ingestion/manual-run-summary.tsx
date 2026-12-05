@@ -3,11 +3,9 @@ import { FiAlertTriangle } from "@react-icons/all-files/fi/FiAlertTriangle";
 import { FiBarChart2 } from "@react-icons/all-files/fi/FiBarChart2";
 
 import type { ManualIngestionHookState } from "@/hooks/useManualIngestion";
+import type { Tone } from "@/lib/tone";
 import { CardTitle } from "@/components/ui/card";
-import {
-  DashboardStatTile,
-  type DashboardStatTone,
-} from "@/components/ui/dashboard-stat-tile";
+import { DashboardStatTile } from "@/components/ui/dashboard-stat-tile";
 import { cn } from "@/components/ui/utils";
 import { formatCharacterSize } from "@/lib/admin/format";
 import { numberFormatter } from "@/lib/admin/ingestion-formatters";
@@ -24,7 +22,7 @@ type RunSummaryStatTileProps = {
   className?: string;
   delta?: {
     text: string;
-    tone?: DashboardStatTone;
+    tone?: Tone;
   };
   sectionHint?: string;
 };
