@@ -52,15 +52,26 @@ void test("production API verification has its own workflow and cannot fail the 
 
 async function withOrigin(
   verify: (
-    run: (script: string) => ReturnType<typeof exec>,
+    run: (script: string, scope?: string) => ReturnType<typeof exec>,
     requests: string[],
   ) => Promise<void>,
-  options: { invalidRuntime?: boolean; badAllow?: boolean } = {},
+  options: {
+    invalidRuntime?: boolean;
+    badAllow?: boolean;
+    chatFailure?: "title" | "status";
+  } = {},
 ) {
   const requests: string[] = [];
   const server = createServer((req, res) => {
     requests.push(`${req.method} ${req.url}`);
     switch (req.url) {
+      case "/chat":
+        if (options.chatFailure === "status") res.statusCode = 503;
+        return res.end(
+          options.chatFailure === "title"
+            ? "<title>Error</title>Ask JackGPT"
+            : "<title>Ask JackGPT · Studio</title>",
+        );
       case "/api/chat":
         res.writeHead(405, { Allow: options.badAllow ? "GET" : "POST" });
         return res.end();
@@ -86,12 +97,12 @@ async function withOrigin(
     const address = server.address();
     assert.ok(address && typeof address === "object");
     await verify(
-      (script) =>
+      (script, scope = "core") =>
         exec(process.execPath, [`scripts/smoke/${script}.mjs`], {
           env: {
             ...process.env,
             PROD_BASE_URL: `http://127.0.0.1:${address.port}`,
-            SMOKE_SCOPE: "core",
+            SMOKE_SCOPE: scope,
           },
           timeout: 5000,
         }),
@@ -146,3 +157,27 @@ void test("deployment rejects a 405 that does not advertise POST", async () => {
     { badAllow: true },
   );
 });
+
+void test("the two opt-in scopes cover the original sweep exactly once", async () => {
+  await withOrigin(async (run, requests) => {
+    await run("prod-availability");
+    const original = requests.splice(0);
+    await run("prod-availability", "chat-only");
+    assert.deepEqual(requests, ["GET /chat"]);
+    await run("prod-availability", "core-without-chat");
+    assert.deepEqual(requests.toSorted(), original.toSorted());
+  });
+});
+
+for (const chatFailure of ["title", "status"] as const) {
+  void test(`chat-only rejects a bad ${chatFailure}`, async () => {
+    await withOrigin(
+      async (run) => {
+        await assert.rejects(run("prod-availability", "chat-only"), {
+          code: 1,
+        });
+      },
+      { chatFailure },
+    );
+  });
+}
