@@ -27,14 +27,15 @@ import { parseRagDocumentMetadata } from "@/lib/rag/metadata";
 import { deriveTitleFromUrl } from "@/lib/rag/url-title";
 import { getSupabaseAdminClient } from "@/lib/supabase-admin";
 import { adminTabTitle } from "@/lib/tab-title";
+import { adminCopy } from "@/lib/ui-copy/admin";
 import { cn } from "@/lib/utils";
 
 import styles from "./documents.module.css";
 
-const PAGE_NAME = "Documents";
+const copy = adminCopy.documents.list;
+const PAGE_NAME = copy.page;
 const PAGE_TAB_TITLE = adminTabTitle(PAGE_NAME);
-const PAGE_QUESTION =
-  "Which documents are in the RAG corpus, and which failed to sync or went missing?";
+const PAGE_QUESTION = copy.subtitle;
 
 type PageProps = {
   documents: DocumentRow[];
@@ -95,19 +96,19 @@ export default function AdminDocumentsPage({
     status: defaultStatus,
   } = filters;
   const [isNavigating, setIsNavigating] = useState(false);
-  const [navigationError, setNavigationError] = useState<string | null>(null);
+  const [navigationFailed, setNavigationFailed] = useState(false);
 
   useEffect(() => {
     const handleStart = () => {
       setIsNavigating(true);
-      setNavigationError(null);
+      setNavigationFailed(false);
     };
     const handleComplete = () => {
       setIsNavigating(false);
     };
     const handleError = () => {
       setIsNavigating(false);
-      setNavigationError("The next page of documents didn't load.");
+      setNavigationFailed(true);
     };
 
     router.events.on("routeChangeStart", handleStart);
@@ -238,18 +239,22 @@ export default function AdminDocumentsPage({
 
   const summaryText =
     totalCount === 0
-      ? "No documents to display yet."
-      : `Showing ${Math.min((page - 1) * pageSize + 1, totalCount)}-${Math.min(page * pageSize, totalCount)} of ${totalCount}.`;
+      ? copy.summary.empty
+      : copy.summary.range(
+          Math.min((page - 1) * pageSize + 1, totalCount),
+          Math.min(page * pageSize, totalCount),
+          totalCount,
+        );
 
   const hasDocuments = documents.length > 0;
 
   const emptyStatePanel = (
     <div className={styles.emptyState}>
-      <p className={styles.emptyStateTitle}>No documents found</p>
-      <p className={styles.emptyStateHelper}>Try adjusting your filters.</p>
+      <p className={styles.emptyStateTitle}>{copy.empty.title}</p>
+      <p className={styles.emptyStateHelper}>{copy.empty.helper}</p>
       <div className="flex justify-center">
         <Button size="sm" variant="ghost" onClick={resetFilters}>
-          Reset filters
+          {copy.empty.reset}
         </Button>
       </div>
     </div>
@@ -287,24 +292,22 @@ export default function AdminDocumentsPage({
           <section className="ai-card space-y-4 p-5">
             <CardHeader className="gap-1">
               <CardTitle icon={<FiDatabase aria-hidden="true" />}>
-                Documents
+                {copy.card.title}
               </CardTitle>
-              <CardDescription>
-                Browse all ingested documents and their associated metadata.
-              </CardDescription>
+              <CardDescription>{copy.card.description}</CardDescription>
             </CardHeader>
             <CardContent className="px-5 pb-5 pt-4">
               {loadError ? (
                 <AdminLoadAlert
-                  title="Couldn't load documents"
-                  hint="The documents table didn't answer, so this list is unknown, not empty. Your filters are kept; retry to read it again."
+                  title={copy.loadError.title}
+                  hint={copy.loadError.hint}
                   details={[loadError]}
                   onRetry={() => router.reload()}
                 />
-              ) : navigationError ? (
+              ) : navigationFailed ? (
                 <AdminLoadAlert
-                  title="Couldn't load documents"
-                  hint={`${navigationError} Retry to read it again.`}
+                  title={copy.loadError.title}
+                  hint={copy.loadError.navigationHint}
                   onRetry={() => router.reload()}
                 />
               ) : hasDocuments ? (

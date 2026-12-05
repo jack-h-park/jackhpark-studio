@@ -5,6 +5,11 @@ import {
   findEmbeddingSpace,
   listEmbeddingModelOptions,
 } from "@/lib/core/embedding-spaces";
+import { adminCopy } from "@/lib/ui-copy/admin";
+
+const runStatusCopy = adminCopy.ingestion.runStatus;
+const ingestionTypeCopy = adminCopy.ingestion.syncStrategy.ingestionType;
+const embeddingCopy = adminCopy.ingestion.runEmbedding;
 
 export const EMBEDDING_MODEL_OPTIONS = listEmbeddingModelOptions();
 const EMBEDDING_MODEL_OPTION_MAP = new Map<string, EmbeddingSpace>(
@@ -19,15 +24,15 @@ export const UNKNOWN_EMBEDDING_FILTER_VALUE = "__unknown_embedding__";
 export const ALL_FILTER_VALUE = "all";
 
 const STATUS_LABELS: Record<RunStatus, string> = {
-  in_progress: "In Progress",
-  success: "Success",
-  completed_with_errors: "Completed with Errors",
-  failed: "Failed",
+  in_progress: runStatusCopy.inProgress,
+  success: runStatusCopy.success,
+  completed_with_errors: runStatusCopy.completedWithErrors,
+  failed: runStatusCopy.failed,
 };
 
 const INGESTION_TYPE_LABELS: Record<IngestionType, string> = {
-  full: "Full",
-  partial: "Partial",
+  full: ingestionTypeCopy.full,
+  partial: ingestionTypeCopy.partial,
 };
 
 export function getStatusLabel(status: RunStatus): string {
@@ -51,7 +56,7 @@ export function formatEmbeddingSpaceLabel(
   value: string | null | undefined,
 ): string {
   if (!value) {
-    return "Unknown model";
+    return embeddingCopy.unknownModel;
   }
   const option = getEmbeddingSpaceOption(value);
   return option?.label ?? value;
@@ -59,7 +64,7 @@ export function formatEmbeddingSpaceLabel(
 
 export function getEmbeddingFilterLabel(value: string): string {
   if (value === UNKNOWN_EMBEDDING_FILTER_VALUE) {
-    return "Unknown";
+    return embeddingCopy.unknown;
   }
   return formatEmbeddingSpaceLabel(value);
 }

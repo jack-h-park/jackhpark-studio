@@ -11,6 +11,7 @@ import {
   formatKpiValue,
 } from "@/lib/admin/ingestion-formatters";
 import { formatEmbeddingSpaceLabel } from "@/lib/admin/recent-runs-filters";
+import { adminCopy } from "@/lib/ui-copy/admin";
 import previewStyles from "@/pages/admin/ingestion-preview.module.css";
 
 import {
@@ -23,14 +24,16 @@ import {
   type SnapshotEntry,
 } from "./DatasetSnapshotSection";
 
+const copy = adminCopy.ingestion.snapshotPreview;
+
 type SnapshotPreviewPanelProps = {
   overview: DatasetSnapshotOverview;
 };
 
 const deltaItems = [
-  { label: "Docs change", key: "deltaDocuments" as const },
-  { label: "Chunks change", key: "deltaChunks" as const },
-  { label: "Character change", key: "deltaCharacters" as const },
+  { label: copy.deltas.docs, key: "deltaDocuments" as const },
+  { label: copy.deltas.chunks, key: "deltaChunks" as const },
+  { label: copy.deltas.characters, key: "deltaCharacters" as const },
 ];
 
 function DeltaGrid({ snapshot }: { snapshot: SnapshotEntry }) {
@@ -53,7 +56,7 @@ function DeltaGrid({ snapshot }: { snapshot: SnapshotEntry }) {
             </span>
             <span
               className={previewStyles.previewDeltaValue}
-              title={`${item.label} ${title}`}
+              title={copy.deltaTitle(item.label, title)}
             >
               {display}
             </span>
@@ -71,23 +74,23 @@ function SnapshotPreviewHeader({
 }) {
   return (
     <div className={previewStyles.previewHeader}>
-      <p className={previewStyles.previewHeaderTitle}>Snapshot preview</p>
+      <p className={previewStyles.previewHeaderTitle}>{copy.title}</p>
       {snapshot ? (
         <>
           <p className={previewStyles.previewHeaderHelper}>
-            Selected from Recent Snapshots
+            {copy.selectedFrom}
           </p>
           <p className={previewStyles.previewHeaderSubtitle}>
             {snapshot.capturedAt ? (
               <ClientSideDate value={snapshot.capturedAt} />
             ) : (
-              "No timestamp"
+              copy.noTimestamp
             )}
           </p>
         </>
       ) : (
         <p className={previewStyles.previewHeaderSubtitle}>
-          Select a snapshot to preview details
+          {copy.selectPrompt}
         </p>
       )}
     </div>
@@ -107,21 +110,29 @@ function SnapshotDetails({ snapshot }: { snapshot: SnapshotEntry }) {
   return (
     <>
       <div className={previewStyles.previewField}>
-        <span className={previewStyles.previewFieldLabel}>Docs</span>
+        <span className={previewStyles.previewFieldLabel}>
+          {copy.fields.docs}
+        </span>
         <span className={previewStyles.previewFieldValue}>{docs}</span>
       </div>
       <div className={previewStyles.previewField}>
-        <span className={previewStyles.previewFieldLabel}>Chunks</span>
+        <span className={previewStyles.previewFieldLabel}>
+          {copy.fields.chunks}
+        </span>
         <span className={previewStyles.previewFieldValue}>{chunks}</span>
       </div>
       <div className={previewStyles.previewField}>
-        <span className={previewStyles.previewFieldLabel}>Characters</span>
+        <span className={previewStyles.previewFieldLabel}>
+          {copy.fields.characters}
+        </span>
         <span className={previewStyles.previewFieldValue}>
           {characterCountLabel}
         </span>
       </div>
       <div className={previewStyles.previewField}>
-        <span className={previewStyles.previewFieldLabel}>Embedding model</span>
+        <span className={previewStyles.previewFieldLabel}>
+          {copy.fields.embeddingModel}
+        </span>
         <span
           className={previewStyles.previewFieldValue}
           title={rawEmbeddingLabel}
@@ -130,23 +141,29 @@ function SnapshotDetails({ snapshot }: { snapshot: SnapshotEntry }) {
         </span>
       </div>
       <div className={previewStyles.previewField}>
-        <span className={previewStyles.previewFieldLabel}>Ingestion mode</span>
+        <span className={previewStyles.previewFieldLabel}>
+          {copy.fields.ingestionMode}
+        </span>
         <span className={previewStyles.previewFieldValue}>
           {formatIngestionModeLabel(snapshot.ingestionMode)}
         </span>
       </div>
       <div className={previewStyles.previewField}>
-        <span className={previewStyles.previewFieldLabel}>Schema version</span>
+        <span className={previewStyles.previewFieldLabel}>
+          {copy.fields.schemaVersion}
+        </span>
         <span
           className={previewStyles.previewFieldValue}
-          title="Internal format version of snapshot records; it only changes when the ingestion pipeline's data shape changes."
+          title={adminCopy.ingestion.datasetSnapshot.schemaVersionHint}
         >
           {snapshot.schemaVersion ?? "—"}
         </span>
       </div>
       <DeltaGrid snapshot={snapshot} />
       <div className={previewStyles.previewRelatedRun}>
-        <span className={previewStyles.previewFieldLabel}>Related run</span>
+        <span className={previewStyles.previewFieldLabel}>
+          {copy.fields.relatedRun}
+        </span>
         <div className={previewStyles.previewRelatedRunRow}>
           <span
             className={cn(
@@ -161,7 +178,7 @@ function SnapshotDetails({ snapshot }: { snapshot: SnapshotEntry }) {
               className={previewStyles.previewRelatedRunLink}
               href="#recent-runs"
             >
-              View in Recent Runs →
+              {copy.viewInRecentRuns}
             </a>
           ) : null}
         </div>
@@ -180,10 +197,8 @@ export function SnapshotPreviewPanel({ overview }: SnapshotPreviewPanelProps) {
     if (!selectedSnapshot) {
       return (
         <div className={previewStyles.previewEmptyState}>
-          <p className={previewStyles.previewEmptyTitle}>Snapshot preview</p>
-          <p className={previewStyles.previewEmptyHint}>
-            Select a snapshot to preview details
-          </p>
+          <p className={previewStyles.previewEmptyTitle}>{copy.title}</p>
+          <p className={previewStyles.previewEmptyHint}>{copy.selectPrompt}</p>
         </div>
       );
     }

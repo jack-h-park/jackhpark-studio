@@ -39,6 +39,9 @@ import {
   ALL_FILTER_VALUE,
   getEmbeddingSpaceOption,
 } from "@/lib/admin/recent-runs-filters";
+import { adminCopy } from "@/lib/ui-copy/admin";
+
+const copy = adminCopy.ingestion.recentRuns;
 
 type RunsQueryState = {
   page: number;
@@ -353,7 +356,7 @@ export function useRecentRuns(initial: RecentRunsSnapshot): RecentRunsState {
         );
         if (!response.ok) {
           const message = await response.text();
-          throw new Error(message || "Failed to fetch runs.");
+          throw new Error(message || copy.errors.fetchFailed);
         }
         const payload = (await response.json()) as RunsApiResponse;
         if (cancelled) {
@@ -388,9 +391,7 @@ export function useRecentRuns(initial: RecentRunsSnapshot): RecentRunsState {
           return;
         }
         const message =
-          err instanceof Error
-            ? err.message
-            : "Unexpected error fetching runs.";
+          err instanceof Error ? err.message : copy.errors.fetchUnexpected;
         setError(message);
       } finally {
         if (!cancelled) {
@@ -679,7 +680,7 @@ export function useRecentRuns(initial: RecentRunsSnapshot): RecentRunsState {
       if (
         typeof window !== "undefined" &&
         !window.confirm(
-          `Delete run ${run.id} from ${formatTimestamp(run.started_at)}? This action cannot be undone.`,
+          copy.confirmDelete(run.id, formatTimestamp(run.started_at)),
         )
       ) {
         return;
@@ -694,7 +695,7 @@ export function useRecentRuns(initial: RecentRunsSnapshot): RecentRunsState {
         });
 
         if (!response.ok) {
-          let message = "Failed to delete run.";
+          let message: string = copy.errors.deleteFailed;
           const contentType = response.headers.get("content-type");
           if (contentType?.includes("application/json")) {
             try {
@@ -732,7 +733,7 @@ export function useRecentRuns(initial: RecentRunsSnapshot): RecentRunsState {
         });
       } catch (err) {
         const message =
-          err instanceof Error ? err.message : "Unexpected error deleting run.";
+          err instanceof Error ? err.message : copy.errors.deleteUnexpected;
         setError(message);
       } finally {
         setDeletingRunIds((current) => {

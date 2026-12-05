@@ -1,6 +1,7 @@
 import type { JSX } from "react";
 
 import { Button } from "@/components/ui/button";
+import { adminCopy } from "@/lib/ui-copy/admin";
 
 import styles from "./admin-states.module.css";
 
@@ -22,7 +23,7 @@ export function AdminLoadAlert({
   hint,
   details = [],
   onRetry,
-  retryLabel = "Retry",
+  retryLabel = adminCopy.states.retry,
 }: AdminLoadAlertProps): JSX.Element {
   return (
     <div role="alert" className={styles.alert} data-state="error">
@@ -30,7 +31,7 @@ export function AdminLoadAlert({
       <p className={styles.hint}>{hint}</p>
       {details.length > 0 ? (
         <details className={styles.details}>
-          <summary>Technical details</summary>
+          <summary>{adminCopy.states.technicalDetails}</summary>
           <ul className={styles.detailList}>
             {details.map((detail) => (
               <li key={detail}>{detail}</li>

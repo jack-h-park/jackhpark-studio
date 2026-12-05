@@ -28,6 +28,7 @@ import {
   PERSONA_TYPE_OPTIONS,
   SOURCE_TYPE_OPTIONS,
 } from "@/lib/rag/metadata";
+import { adminCopy } from "@/lib/ui-copy/admin";
 import { cn } from "@/lib/utils";
 import styles from "@/pages/admin/documents.module.css";
 
@@ -35,6 +36,9 @@ type ActiveFilterDescriptor = {
   display: string;
   full: string;
 };
+
+const copy = adminCopy.documents.filters;
+const visibilityCopy = adminCopy.documents.visibility;
 
 const FILTER_TOKEN_LIMIT = 3;
 
@@ -90,29 +94,35 @@ export function DocumentsFilterPanel({
       const displayValue = displayOverride ?? trimmed;
       const fullValue = fullOverride ?? trimmed;
       filtersList.push({
-        display: `${label}=${displayValue}`,
-        full: `${label}=${fullValue}`,
+        display: copy.token(label, displayValue),
+        full: copy.token(label, fullValue),
       });
     };
 
     if (trimmedQuery) {
-      pushFilter("Search", trimmedQuery, `"${trimmedQuery}"`, trimmedQuery);
+      pushFilter(
+        copy.labels.search,
+        trimmedQuery,
+        copy.quotedQuery(trimmedQuery),
+        trimmedQuery,
+      );
     }
     if (docType) {
-      pushFilter("Doc Type", docType);
+      pushFilter(copy.labels.docType, docType);
     }
     if (personaType) {
-      pushFilter("Persona", personaType);
+      pushFilter(copy.labels.persona, personaType);
     }
     if (sourceType) {
-      pushFilter("Source", sourceType);
+      pushFilter(copy.labels.source, sourceType);
     }
     if (isPublic) {
-      const visibility = isPublic === "true" ? "Public" : "Private";
-      pushFilter("Visibility", visibility, visibility);
+      const visibility =
+        isPublic === "true" ? visibilityCopy.public : visibilityCopy.private;
+      pushFilter(copy.labels.visibility, visibility, visibility);
     }
     if (statusFilter.length > 0) {
-      pushFilter("Status", statusFilter.join(", "));
+      pushFilter(copy.labels.status, statusFilter.join(", "));
     }
 
     return filtersList;
@@ -140,12 +150,12 @@ export function DocumentsFilterPanel({
     {
       id: "search",
       htmlFor: "search",
-      label: "Search",
+      label: copy.labels.search,
       className: "md:col-span-3",
       control: (
         <Input
           id="search"
-          placeholder="Title or doc_id"
+          placeholder={copy.searchPlaceholder}
           value={query}
           onChange={(e) => onQueryChange(e.target.value)}
         />
@@ -153,15 +163,15 @@ export function DocumentsFilterPanel({
     },
     {
       id: "doc-type",
-      label: "Doc Type",
+      label: copy.labels.docType,
       className: "md:col-span-2",
       control: (
         <Select value={docType} onValueChange={onDocTypeChange}>
           <SelectTrigger>
-            <SelectValue placeholder="Any" />
+            <SelectValue placeholder={copy.any} />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="">Any</SelectItem>
+            <SelectItem value="">{copy.any}</SelectItem>
             {DOC_TYPE_OPTIONS.map((option) => (
               <SelectItem key={option} value={option}>
                 {option}
@@ -173,15 +183,15 @@ export function DocumentsFilterPanel({
     },
     {
       id: "persona",
-      label: "Persona",
+      label: copy.labels.persona,
       className: "md:col-span-2",
       control: (
         <Select value={personaType} onValueChange={onPersonaTypeChange}>
           <SelectTrigger>
-            <SelectValue placeholder="Any" />
+            <SelectValue placeholder={copy.any} />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="">Any</SelectItem>
+            <SelectItem value="">{copy.any}</SelectItem>
             {PERSONA_TYPE_OPTIONS.map((option) => (
               <SelectItem key={option} value={option}>
                 {option}
@@ -193,15 +203,15 @@ export function DocumentsFilterPanel({
     },
     {
       id: "source",
-      label: "Source",
+      label: copy.labels.source,
       className: "md:col-span-2",
       control: (
         <Select value={sourceType} onValueChange={onSourceTypeChange}>
           <SelectTrigger>
-            <SelectValue placeholder="Any" />
+            <SelectValue placeholder={copy.any} />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="">Any</SelectItem>
+            <SelectItem value="">{copy.any}</SelectItem>
             {SOURCE_TYPE_OPTIONS.map((option) => (
               <SelectItem key={option} value={option}>
                 {option}
@@ -213,24 +223,24 @@ export function DocumentsFilterPanel({
     },
     {
       id: "visibility",
-      label: "Visibility",
+      label: copy.labels.visibility,
       className: "md:col-span-1",
       control: (
         <Select value={isPublic} onValueChange={onIsPublicChange}>
           <SelectTrigger>
-            <SelectValue placeholder="Any" />
+            <SelectValue placeholder={copy.any} />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="">Any</SelectItem>
-            <SelectItem value="true">Public</SelectItem>
-            <SelectItem value="false">Private</SelectItem>
+            <SelectItem value="">{copy.any}</SelectItem>
+            <SelectItem value="true">{visibilityCopy.public}</SelectItem>
+            <SelectItem value="false">{visibilityCopy.private}</SelectItem>
           </SelectContent>
         </Select>
       ),
     },
     {
       id: "status",
-      label: "Status",
+      label: copy.labels.status,
       labelId: "status-filter-label",
       className: "md:col-span-2",
       control: (
@@ -270,11 +280,9 @@ export function DocumentsFilterPanel({
     <section className="ai-card space-y-4 p-5">
       <CardHeader className="gap-1">
         <CardTitle icon={<FiSearch aria-hidden="true" />}>
-          Search & Filters
+          {copy.title}
         </CardTitle>
-        <CardDescription>
-          Find documents by ID, type, persona, visibility, source, or status.
-        </CardDescription>
+        <CardDescription>{copy.description}</CardDescription>
       </CardHeader>
       <CardContent className="space-y-3 px-5 py-4">
         <FilterBar
@@ -284,10 +292,10 @@ export function DocumentsFilterPanel({
           actionsClassName="md:col-span-12 flex justify-end gap-2"
           onSubmit={onSubmit}
           onReset={onReset}
-          resetLabel="Reset"
+          resetLabel={copy.reset}
           trailingActions={
             <Button type="submit" disabled={!isFilterDirty}>
-              Apply
+              {copy.apply}
             </Button>
           }
         />
@@ -300,7 +308,7 @@ export function DocumentsFilterPanel({
             aria-live="polite"
           >
             <span className="font-semibold text-[color:var(--ai-text-muted)]">
-              Active filters:
+              {copy.activeFilters}
             </span>
             <div className={styles.activeFiltersTokens}>
               {visibleFilters.map((filter, index) => (
@@ -311,7 +319,10 @@ export function DocumentsFilterPanel({
                   {index > 0 ? (
                     <span className="text-[color:var(--ai-text-muted)]">·</span>
                   ) : null}
-                  <span className={styles.activeFilterLabel} title={filter.full}>
+                  <span
+                    className={styles.activeFilterLabel}
+                    title={filter.full}
+                  >
                     {filter.display}
                   </span>
                 </span>
@@ -324,7 +335,7 @@ export function DocumentsFilterPanel({
                         ·
                       </span>
                       <span className="max-w-[8ch] truncate">
-                        +{overflowCount} more
+                        {copy.overflow(overflowCount)}
                       </span>
                     </span>
                   </TooltipTrigger>

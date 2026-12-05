@@ -8,6 +8,9 @@ import {
 import { Card } from "@/components/ui/card";
 import { GridPanel } from "@/components/ui/grid-panel";
 import { Input } from "@/components/ui/input";
+import { adminCopy } from "@/lib/ui-copy/admin";
+
+const copy = adminCopy.chatConfig.summaryPresets;
 
 type SummaryPresetLevel = keyof AdminChatConfig["summaryPresets"];
 const summaryLevelOptions: SummaryPresetLevel[] = ["low", "medium", "high"];
@@ -45,39 +48,37 @@ export function SummaryPresetsCard({
     <Card>
       <ChatConfigCardHeader
         icon={<FiBookOpen aria-hidden="true" />}
-        title="Summary Presets"
-        description="Choose how often summaries run for each level."
+        title={copy.title}
+        description={copy.description}
       />
       <ChatConfigCardContent className="space-y-4">
         <GridPanel className="gap-4 rounded-2xl border border-[var(--ai-role-border-muted)] bg-[var(--ai-role-surface-1)] px-4 py-4">
           <div className="grid grid-cols-[minmax(150px,1fr)_repeat(3,minmax(0,1fr))] gap-3 items-center">
             <div className={summaryGridColumnHeaderClass}>
-              Summary level
+              {copy.levelColumn}
             </div>
             {summaryLevelOptions.map((level) => (
               <div
                 key={`summary-header-${level}`}
                 className={summaryGridColumnHeaderClass}
               >
-                {level.charAt(0).toUpperCase() + level.slice(1)}
+                {copy.levels[level]}
               </div>
             ))}
-            <div className="ai-label-emphasis">Every n turns</div>
+            <div className="ai-label-emphasis">{copy.everyNTurns}</div>
             {summaryLevelOptions.map((level) => (
               <div key={`summary-${level}`} className={summaryGridValueClass}>
                 <Input
                   id={`summary-${level}`}
                   type="number"
                   min={1}
-                  aria-label={`Every n turns for ${level} summary`}
+                  aria-label={copy.everyNTurnsAriaLabel(level)}
                   value={summaryPresets[level].every_n_turns}
                   onChange={(event) =>
                     handleSummaryPresetChange(level, Number(event.target.value))
                   }
                 />
-                <span className="ai-helper-text">
-                  turn(s)
-                </span>
+                <span className="ai-helper-text">{copy.turnsUnit}</span>
               </div>
             ))}
           </div>

@@ -6,9 +6,12 @@ import { signOut } from "next-auth/react";
 
 import { ThemeControl } from "@/components/ThemeControl";
 import { useRouteLoading } from "@/hooks/use-route-loading";
+import { adminCopy } from "@/lib/ui-copy/admin";
 import { cn } from "@/lib/utils";
 
 import styles from "./admin-shell.module.css";
+
+const copy = adminCopy.shell;
 
 export type AdminSectionId =
   | "ingestion"
@@ -22,14 +25,26 @@ export const ADMIN_SECTIONS: ReadonlyArray<{
   href: string;
   label: string;
 }> = [
-  { id: "ingestion", href: "/admin/ingestion", label: "Ingestion" },
-  { id: "documents", href: "/admin/documents", label: "Documents" },
+  {
+    id: "ingestion",
+    href: "/admin/ingestion",
+    label: copy.sections.ingestion,
+  },
+  {
+    id: "documents",
+    href: "/admin/documents",
+    label: copy.sections.documents,
+  },
   {
     id: "interview-bank",
     href: "/admin/interview-bank",
-    label: "Interview bank",
+    label: copy.sections.interviewBank,
   },
-  { id: "chat-config", href: "/admin/chat-config", label: "Chat config" },
+  {
+    id: "chat-config",
+    href: "/admin/chat-config",
+    label: copy.sections.chatConfig,
+  },
 ];
 
 export const ADMIN_HOME_HREF = "/admin/ingestion";
@@ -65,13 +80,13 @@ export function AdminShell({
     <div data-theme="jp" data-admin-console="" className={styles.shell}>
       <header className={styles.bar}>
         <div className={cn(styles.column, styles.barInner)}>
-          <nav aria-label="Breadcrumb" className={styles.crumbs}>
+          <nav aria-label={copy.breadcrumbAriaLabel} className={styles.crumbs}>
             <ol className={styles.crumbList}>
               <li className={styles.crumbItem}>
                 <Link
                   href="/"
                   className={cn(styles.crumbLink, "focus-ring")}
-                  aria-label="Jack H. Park Studio home"
+                  aria-label={copy.homeAriaLabel}
                   prefetch={false}
                 >
                   {/* A 24 px brand mark; the image optimizer adds nothing here. */}
@@ -89,7 +104,7 @@ export function AdminShell({
                   href={ADMIN_HOME_HREF}
                   className={cn(styles.crumbLink, styles.appName, "focus-ring")}
                 >
-                  Admin
+                  {copy.appName}
                 </Link>
               </li>
               <li className={cn(styles.crumbItem, styles.pageItem)}>
@@ -108,13 +123,13 @@ export function AdminShell({
                 void signOut({ callbackUrl: "/admin/sign-in" });
               }}
             >
-              Sign out
+              {copy.signOut}
             </button>
           </div>
         </div>
       </header>
 
-      <nav aria-label="Admin sections" className={styles.sections}>
+      <nav aria-label={copy.sectionsAriaLabel} className={styles.sections}>
         <div className={cn(styles.column, styles.sectionsInner)}>
           <ul className={styles.sectionList}>
             {ADMIN_SECTIONS.map((item) => {
@@ -136,7 +151,7 @@ export function AdminShell({
           </ul>
           {isLoading && (
             <span role="status" className={styles.loading}>
-              <span className="sr-only">Loading page</span>
+              <span className="sr-only">{copy.loadingPage}</span>
             </span>
           )}
         </div>

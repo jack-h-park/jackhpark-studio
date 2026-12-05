@@ -11,8 +11,11 @@ import {
 import { cn } from "@/components/ui/utils";
 import { formatCharacterSize } from "@/lib/admin/format";
 import { numberFormatter } from "@/lib/admin/ingestion-formatters";
+import { adminCopy } from "@/lib/ui-copy/admin";
 
 import manualStyles from "./ManualIngestionPanel.module.css";
+
+const copy = adminCopy.ingestion.manualRunSummary;
 
 type RunSummaryStatTileProps = {
   label: React.ReactNode;
@@ -65,15 +68,17 @@ export function ManualRunSummary({
   );
   const runSummaryHeaderSuffix: React.ReactNode | null =
     stats.errorCount > 0 ? (
-      <>{formatMetricValue(stats.errorCount)} errors</>
+      <>
+        {formatMetricValue(stats.errorCount)} {copy.header.errors}
+      </>
     ) : stats.documentsAdded + stats.documentsUpdated > 0 ? (
       <>
-        {formatMetricValue(stats.documentsAdded)} added ·{" "}
-        {formatMetricValue(stats.documentsUpdated)} updated ·{" "}
-        {formatMetricValue(stats.documentsSkipped)} skipped
+        {formatMetricValue(stats.documentsAdded)} {copy.header.added}{" "}
+        {formatMetricValue(stats.documentsUpdated)} {copy.header.updated}{" "}
+        {formatMetricValue(stats.documentsSkipped)} {copy.header.skipped}
       </>
     ) : (
-      "no changes detected"
+      copy.header.noChanges
     );
 
   return (
@@ -82,7 +87,7 @@ export function ManualRunSummary({
     >
       <div>
         <CardTitle icon={<FiBarChart2 aria-hidden="true" />}>
-          Run Summary
+          {copy.title}
         </CardTitle>
       </div>
       <p
@@ -91,73 +96,85 @@ export function ManualRunSummary({
           manualStyles.runSummaryHeader,
         )}
       >
-        {stats.errorCount > 0
-          ? `Completed with failures — Failed ${stats.errorCount}`
-          : `Processed ${formatMetricValue(stats.documentsProcessed)} documents — `}
+        {stats.errorCount > 0 ? (
+          copy.header.failed(stats.errorCount)
+        ) : (
+          <>
+            {copy.header.processed}{" "}
+            {formatMetricValue(stats.documentsProcessed)}{" "}
+            {copy.header.documents}{" "}
+          </>
+        )}
         {stats.errorCount > 0 ? null : runSummaryHeaderSuffix}
       </p>
       {/* Verification: header for zero/mixed/error states; zero cards quiet; errors weight >0. */}
       <div className={manualStyles.runSummaryGroups}>
         <div className={manualStyles.runSummaryGroup}>
-          <p className={manualStyles.runSummaryGroupLabel}>Document Outcome</p>
+          <p className={manualStyles.runSummaryGroupLabel}>
+            {copy.groups.documentOutcome}
+          </p>
           <div className={manualStyles.runSummaryGrid}>
             <RunSummaryStatTile
-              label="Documents Processed"
+              label={copy.tiles.documentsProcessed}
               value={formatMetricValue(stats.documentsProcessed)}
               numericValue={stats.documentsProcessed}
-              sectionHint="Run Summary"
+              sectionHint={copy.title}
             />
             <RunSummaryStatTile
-              label="Documents Updated"
+              label={copy.tiles.documentsUpdated}
               value={formatMetricValue(stats.documentsUpdated)}
               numericValue={stats.documentsUpdated}
-              sectionHint="Run Summary"
+              sectionHint={copy.title}
             />
             <RunSummaryStatTile
-              label="Documents Added"
+              label={copy.tiles.documentsAdded}
               value={formatMetricValue(stats.documentsAdded)}
               numericValue={stats.documentsAdded}
-              sectionHint="Run Summary"
+              sectionHint={copy.title}
             />
             <RunSummaryStatTile
-              label="Documents Skipped"
+              label={copy.tiles.documentsSkipped}
               value={formatMetricValue(stats.documentsSkipped)}
               numericValue={stats.documentsSkipped}
-              sectionHint="Run Summary"
+              sectionHint={copy.title}
             />
           </div>
         </div>
         <div className={manualStyles.runSummaryGroup}>
-          <p className={manualStyles.runSummaryGroupLabel}>Index Impact</p>
+          <p className={manualStyles.runSummaryGroupLabel}>
+            {copy.groups.indexImpact}
+          </p>
           <div className={manualStyles.runSummaryGrid}>
             <RunSummaryStatTile
-              label="Chunks Added"
+              label={copy.tiles.chunksAdded}
               value={formatMetricValue(stats.chunksAdded)}
               numericValue={stats.chunksAdded}
-              sectionHint="Run Summary"
+              sectionHint={copy.title}
             />
             <RunSummaryStatTile
-              label="Chunks Updated"
+              label={copy.tiles.chunksUpdated}
               value={formatMetricValue(stats.chunksUpdated)}
               numericValue={stats.chunksUpdated}
-              sectionHint="Run Summary"
+              sectionHint={copy.title}
             />
             <RunSummaryStatTile
-              label="Content Added"
+              label={copy.tiles.contentAdded}
               value={formatCharacterSize(stats.charactersAdded)}
               numericValue={stats.charactersAdded}
-              sectionHint="Run Summary"
+              sectionHint={copy.title}
             />
             <RunSummaryStatTile
-              label="Content Updated"
+              label={copy.tiles.contentUpdated}
               value={formatCharacterSize(stats.charactersUpdated)}
               numericValue={stats.charactersUpdated}
-              sectionHint="Run Summary"
+              sectionHint={copy.title}
             />
           </div>
         </div>
         <div className={manualStyles.runSummaryGroup}>
-          <p className={manualStyles.runSummaryGroupLabel}>Health</p>
+          <p className={manualStyles.runSummaryGroupLabel}>
+            {copy.groups.health}
+          </p>
           {stats.errorCount > 0 ? (
             <div
               className={cn(
@@ -172,18 +189,18 @@ export function ManualRunSummary({
                       aria-hidden="true"
                       className="h-4 w-4 text-[color:var(--ai-warning)]"
                     />
-                    <span>Errors</span>
+                    <span>{copy.tiles.errors}</span>
                   </span>
                 }
                 value={formatMetricValue(stats.errorCount)}
                 numericValue={stats.errorCount}
-                sectionHint="Run Summary"
+                sectionHint={copy.title}
               />
             </div>
           ) : (
             <div className={manualStyles.healthEmptyState}>
               <span className="ai-meta-text text-[color:var(--ai-text-muted)]">
-                No errors detected
+                {copy.noErrors}
               </span>
             </div>
           )}

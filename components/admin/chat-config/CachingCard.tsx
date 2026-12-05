@@ -8,6 +8,9 @@ import {
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { adminCopy } from "@/lib/ui-copy/admin";
+
+const copy = adminCopy.chatConfig.caching;
 
 export type CachingCardProps = {
   cache: AdminChatConfig["cache"];
@@ -44,13 +47,13 @@ export function CachingCard({
     <Card>
       <ChatConfigCardHeader
         icon={<FiClock aria-hidden="true" />}
-        title="Caching"
-        description="Tune simple TTLs for chat responses and retrieval results."
+        title={copy.title}
+        description={copy.description}
       />
       <ChatConfigCardContent className="space-y-4">
         <div className="ai-field">
           <Label htmlFor="cache-response-ttl" className="ai-field__label">
-            Response cache TTL (seconds)
+            {copy.responseTtl.label}
           </Label>
           <Input
             id="cache-response-ttl"
@@ -63,13 +66,13 @@ export function CachingCard({
             disabled={isFormBusy}
           />
           <p className="ai-field__description">
-            Cache time for full chat responses. 0 disables response caching.
+            {copy.responseTtl.description}
           </p>
         </div>
 
         <div className="ai-field">
           <Label htmlFor="cache-retrieval-ttl" className="ai-field__label">
-            Retrieval cache TTL (seconds)
+            {copy.retrievalTtl.label}
           </Label>
           <Input
             id="cache-retrieval-ttl"
@@ -82,7 +85,7 @@ export function CachingCard({
             disabled={isFormBusy}
           />
           <p className="ai-field__description">
-            Cache time for retrieval results. 0 disables retrieval caching.
+            {copy.retrievalTtl.description}
           </p>
         </div>
       </ChatConfigCardContent>

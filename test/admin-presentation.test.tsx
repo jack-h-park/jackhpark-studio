@@ -194,11 +194,10 @@ void describe("page header (item 22)", () => {
 
   void test("every Admin page subtitle asks the page's question", () => {
     for (const file of [
-      "pages/admin/ingestion.tsx",
-      "pages/admin/documents.tsx",
-      "pages/admin/interview-bank.tsx",
-      "pages/admin/documents/[id].tsx",
-      "components/admin/chat-config/ChatConfigPage.tsx",
+      "lib/ui-copy/admin/ingestion-overview.ts",
+      "lib/ui-copy/admin/documents.ts",
+      "lib/ui-copy/admin/interview-bank.ts",
+      "lib/ui-copy/admin/chat-config.ts",
     ]) {
       const source = readFileSync(path.join(repoRoot, file), "utf8");
       assert.doesNotMatch(source, /overline:|PageHeaderCard/, file);

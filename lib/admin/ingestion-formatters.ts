@@ -1,4 +1,5 @@
 import type { StatusPillVariant } from "@/components/ui/status-pill";
+import { adminCopy } from "@/lib/ui-copy/admin";
 
 import type { RunStatus } from "./ingestion-runs";
 import type { SnapshotSummary } from "./ingestion-types";
@@ -67,7 +68,7 @@ export function formatKpiValue(
 }
 
 export const MISSING_VALUE = EMPTY_VALUE;
-export const ALL_CLEAR_LABEL = "None";
+export const ALL_CLEAR_LABEL = adminCopy.ingestion.faultCount.allClear;
 
 export type FaultCountDisplay =
   | { state: "missing"; text: typeof MISSING_VALUE }
@@ -124,13 +125,14 @@ export const SNAPSHOT_HISTORY_LIMIT = 8;
 export function formatIngestionModeLabel(
   mode: string | null | undefined,
 ): string {
+  const labels = adminCopy.ingestion.formats.ingestionMode;
   switch (mode) {
     case "full":
-      return "Full sync";
+      return labels.full;
     case "partial":
-      return "Partial sync";
+      return labels.partial;
     case "incremental":
-      return "Incremental";
+      return labels.incremental;
     default:
       return mode ?? EMPTY_VALUE;
   }

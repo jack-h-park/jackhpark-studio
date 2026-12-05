@@ -20,11 +20,14 @@ import { Button } from "@/components/ui/button";
 import { CardContent } from "@/components/ui/card";
 import { ClientSideDate } from "@/components/ui/client-side-date";
 import { useAdminChatConfig } from "@/hooks/use-admin-chat-config";
+import { adminCopy } from "@/lib/ui-copy/admin";
 import { cn } from "@/lib/utils";
 import {
   type AdminChatConfig,
   type AdminChatRuntimeMeta,
 } from "@/types/chat-config";
+
+const copy = adminCopy.chatConfig;
 
 export function ChatConfigPage({
   adminConfig,
@@ -74,7 +77,7 @@ export function ChatConfigPage({
     <div className="flex flex-col items-end gap-1.5 text-xs text-[color:var(--text-secondary)]">
       {lastSavedAt && (
         <span>
-          Last saved <ClientSideDate value={lastSavedAt} />
+          {copy.page.lastSaved} <ClientSideDate value={lastSavedAt} />
         </span>
       )}
       <button
@@ -82,7 +85,7 @@ export function ChatConfigPage({
         onClick={() => setIsRawModalOpen(true)}
         className="inline-flex min-h-6 cursor-pointer items-center border-0 bg-transparent p-0 underline underline-offset-2 hover:text-[color:var(--text-primary)] focus-ring"
       >
-        View raw JSON
+        {copy.page.viewRawJson}
       </button>
     </div>
   );
@@ -98,12 +101,11 @@ export function ChatConfigPage({
       page={pageTitle}
       header={{
         title: pageTitle,
-        subtitle:
-          "Which models, guardrails, retrieval settings and session presets does JackGPT answer with?",
+        subtitle: copy.page.subtitle,
         actions: headerActions,
       }}
       headerExtension={
-        <CollapsibleSection label="Model &amp; ranker constraints">
+        <CollapsibleSection label={copy.page.constraintsToggle}>
           <AllowlistCard
             allowlist={config.allowlist}
             llmModelOptions={llmModelOptions}
@@ -135,9 +137,9 @@ export function ChatConfigPage({
 
         <div className="space-y-6 pb-30 pt-2">
           <ChatConfigSection
-            label="PROMPTS"
-            title="Instruction hierarchy"
-            description="Define the base system prompt, summaries, cadence for responses, and guardrail fallback messaging."
+            label={copy.page.sections.prompts.label}
+            title={copy.page.sections.prompts.title}
+            description={copy.page.sections.prompts.description}
           >
             <div className="space-y-5">
               <CoreBehaviorCard config={config} updateConfig={updateConfig} />
@@ -150,9 +152,9 @@ export function ChatConfigPage({
           </ChatConfigSection>
 
           <ChatConfigSection
-            label="MODEL & LIMITS"
-            title="Preset controls & retrieval tuning"
-            description="Define the settings and safety limits for each session preset, and tune RAG document ranking weights."
+            label={copy.page.sections.modelLimits.label}
+            title={copy.page.sections.modelLimits.title}
+            description={copy.page.sections.modelLimits.description}
           >
             <div className="space-y-5">
               <NumericLimitsCard
@@ -181,9 +183,9 @@ export function ChatConfigPage({
           </ChatConfigSection>
 
           <ChatConfigSection
-            label="ORCHESTRATION"
-            title="Runtime services"
-            description="Manage telemetry, caching, and other operational controls."
+            label={copy.page.sections.orchestration.label}
+            title={copy.page.sections.orchestration.title}
+            description={copy.page.sections.orchestration.description}
           >
             <div className="space-y-5">
               <TelemetryCard
@@ -217,7 +219,9 @@ export function ChatConfigPage({
                 />
               )}
               <span>
-                {hasUnsavedChanges ? "Unsaved changes" : "All changes saved"}
+                {hasUnsavedChanges
+                  ? copy.saveBar.unsavedChanges
+                  : copy.saveBar.allChangesSaved}
               </span>
             </div>
             <div className="flex items-center gap-2">
@@ -231,7 +235,9 @@ export function ChatConfigPage({
                 onClick={handleSave}
                 disabled={saveButtonDisabled}
               >
-                {saveStatus === "saving" ? "Saving…" : "Save"}
+                {saveStatus === "saving"
+                  ? copy.saveBar.saving
+                  : copy.saveBar.save}
               </Button>
             </div>
           </div>

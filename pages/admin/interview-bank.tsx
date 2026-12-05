@@ -20,21 +20,26 @@ import {
   previewInterviewBank,
 } from "@/lib/rag/sources/interview-bank";
 import { adminTabTitle } from "@/lib/tab-title";
+import { adminCopy } from "@/lib/ui-copy/admin";
 import { cn } from "@/lib/utils";
 
-const PAGE_NAME = "Interview bank";
+const copy = adminCopy.interviewBank;
+const PAGE_NAME = copy.page;
 const PAGE_TAB_TITLE = adminTabTitle(PAGE_NAME);
-const PAGE_QUESTION =
-  "What would the next ingest publish to JackGPT from the interview Q&A bank, and what would it hold back?";
+const PAGE_QUESTION = copy.subtitle;
 
-// Phrased as what to do about it, not as an error code.
-const REASON_LABEL: Record<string, string> = {
-  "status-not-publishable": "No supported draft",
-  "not-opted-in": "Not opted in",
-  "no-question": "No question in frontmatter",
-  "no-answer-sections": "No answer sections",
-  "confidential-name": "Names an unannounced product",
+// The adapter's reason slugs, mapped onto their catalog entries.
+const REASON_COPY: Record<string, { label: string; hint: string }> = {
+  "status-not-publishable": copy.reasons.statusNotPublishable,
+  "not-opted-in": copy.reasons.notOptedIn,
+  "no-question": copy.reasons.noQuestion,
+  "no-answer-sections": copy.reasons.noAnswerSections,
+  "confidential-name": copy.reasons.confidentialName,
 };
+
+const REASON_LABEL: Record<string, string> = Object.fromEntries(
+  Object.entries(REASON_COPY).map(([reason, entry]) => [reason, entry.label]),
+);
 
 // Categories are slugs in the frontmatter ("ai-security-enterprise-risk-and-operations").
 // The longest is 42 characters, so the column is sized to hold it on one line.
@@ -46,14 +51,9 @@ function humanizeCategory(value: string | null): string {
     .replaceAll(/\b(ai|pm)\b/gi, (word) => word.toUpperCase());
 }
 
-const REASON_HINT: Record<string, string> = {
-  "status-not-publishable": "Develop it to drafted before it can be published.",
-  "not-opted-in": "Add publish_to_jackgpt: true to publish it.",
-  "no-question": "Add a question: field.",
-  "no-answer-sections": "Add a ## Short Version or ## Answer Draft.",
-  "confidential-name":
-    "Describe the product without its name, or mark it public in the wiki's confidential-names list once it is announced.",
-};
+const REASON_HINT: Record<string, string> = Object.fromEntries(
+  Object.entries(REASON_COPY).map(([reason, entry]) => [reason, entry.hint]),
+);
 
 type PageProps = {
   entries: InterviewBankPreviewEntry[];
@@ -87,36 +87,36 @@ export default function InterviewBankPage({
   const columns = useMemo<DataTableColumn<InterviewBankPreviewEntry>[]>(
     () => [
       {
-        header: "Published",
+        header: copy.table.columns.published,
         align: "left",
         width: "132px",
         render: (entry) =>
           entry.eligible ? (
-            <StatusPill variant="success">Yes</StatusPill>
+            <StatusPill variant="success">{copy.table.yes}</StatusPill>
           ) : (
-            <StatusPill variant="muted">No</StatusPill>
+            <StatusPill variant="muted">{copy.table.no}</StatusPill>
           ),
       },
       {
-        header: "Question",
+        header: copy.table.columns.question,
         render: (entry) => entry.question ?? entry.slug,
       },
       {
-        header: "Category",
+        header: copy.table.columns.category,
         align: "left",
         variant: "muted",
         width: "270px",
         render: (entry) => humanizeCategory(entry.category),
       },
       {
-        header: "Status",
+        header: copy.table.columns.status,
         align: "left",
         variant: "muted",
         width: "140px",
         render: (entry) => entry.status ?? "—",
       },
       {
-        header: "Reviewed",
+        header: copy.table.columns.reviewed,
         align: "left",
         variant: "muted",
         width: "120px",
@@ -126,20 +126,25 @@ export default function InterviewBankPage({
         // "Why not" and a character count are mutually exclusive — a published question has
         // a size and no reason, a held-back one has a reason and no size — so as two columns
         // each sat half empty and the table filled with em dashes.
-        header: "Detail",
+        header: copy.table.columns.detail,
         align: "left",
         variant: "muted",
         width: "180px",
         render: (entry) => {
           if (entry.eligible) {
-            return `${(entry.characters ?? 0).toLocaleString("en-US")} chars`;
+            return copy.table.characters(
+              (entry.characters ?? 0).toLocaleString("en-US"),
+            );
           }
           const label = REASON_LABEL[entry.reason ?? ""] ?? entry.reason;
           if (entry.reason !== "confidential-name") return label;
           // The one exclusion that is a defect rather than a state, so it says which words.
           return (
             <StatusPill variant="error">
-              {label}: {entry.confidentialMatches.join(", ")}
+              {copy.table.confidentialMatches(
+                label ?? "",
+                entry.confidentialMatches,
+              )}
             </StatusPill>
           );
         },
@@ -147,7 +152,9 @@ export default function InterviewBankPage({
       {
         // The expand affordance is an icon button on the right, as in the runs table —
         // text in this position reads as another data column and pulls away from its row.
-        header: <span className="sr-only">Published text</span>,
+        header: (
+          <span className="sr-only">{copy.table.columns.publishedText}</span>
+        ),
         align: "right",
         width: "72px",
         render: (entry) => {
@@ -161,9 +168,7 @@ export default function InterviewBankPage({
               onClick={() => setExpanded(isExpanded ? null : entry.slug)}
               aria-expanded={isExpanded}
               aria-label={
-                isExpanded
-                  ? "Hide the published text"
-                  : "Show the published text"
+                isExpanded ? copy.table.hideText : copy.table.showText
               }
             >
               <FiChevronDown
@@ -192,60 +197,63 @@ export default function InterviewBankPage({
         header={{ title: PAGE_NAME, subtitle: PAGE_QUESTION }}
       >
         {error ? (
-          <InlineAlert severity="warning" title="Could not read the bank">
+          <InlineAlert severity="warning" title={copy.readError.title}>
             {error}
             <br />
-            The usual cause is a missing or expired{" "}
-            <code>INTERVIEW_BANK_GITHUB_TOKEN</code>, or the wiki&apos;s{" "}
-            <code>confidential-names.yaml</code> missing or malformed — nothing
-            is published unchecked, so either one stops the ingest.
+            {copy.readError.intro} <code>{copy.readError.tokenEnv}</code>
+            {copy.readError.middle} <code>{copy.readError.namesFile}</code>{" "}
+            {copy.readError.outro}
           </InlineAlert>
         ) : null}
 
         {withheld.length > 0 ? (
           <InlineAlert
             severity="warning"
-            title={`${withheld.length} question(s) withheld: the published text names an unannounced product`}
+            title={copy.withheld.title(withheld.length)}
           >
-            {withheld.map((entry) => entry.slug).join(", ")}. The ingest refuses
-            these and withdraws any copy an earlier run published.{" "}
-            {REASON_HINT["confidential-name"]}
+            {copy.withheld.body(withheld.map((entry) => entry.slug).join(", "))}
           </InlineAlert>
         ) : null}
 
         <div className="grid gap-4 sm:grid-cols-3">
-          <DashboardStatTile label="Questions" value={total} />
+          <DashboardStatTile label={copy.stats.questions} value={total} />
           <DashboardStatTile
-            label="Published to JackGPT"
+            label={copy.stats.published}
             value={eligible}
             valueTone={eligible > 0 ? "strong" : "muted"}
           />
-          <DashboardStatTile label="Held back" value={heldBack} />
+          <DashboardStatTile label={copy.stats.heldBack} value={heldBack} />
         </div>
 
         <CardHeader>
-          <CardTitle>Publication gate</CardTitle>
+          <CardTitle>{copy.gate.title}</CardTitle>
           <CardDescription>
-            A question is published only when its status is <code>drafted</code>
-            , <code>reviewed</code>, or <code>delivery_ready</code>{" "}
-            <strong>and</strong> its frontmatter carries{" "}
-            <code>publish_to_jackgpt: true</code>. Only{" "}
-            <code>## Short Version</code> and <code>## Answer Draft</code> are
-            embedded — <code>## Evidence Notes</code>, <code>## Gaps</code>,{" "}
-            <code>## Improvement Notes</code> and anything added later stay
-            private. The embedded text must also carry no name from the
-            wiki&apos;s list of unannounced products.
+            {copy.gate.intro} <code>{copy.gate.statusDrafted}</code>
+            {", "}
+            <code>{copy.gate.statusReviewed}</code>
+            {copy.gate.statusOr} <code>{copy.gate.statusDeliveryReady}</code>{" "}
+            <strong>{copy.gate.and}</strong> {copy.gate.optInIntro}{" "}
+            <code>{copy.gate.optInToken}</code>
+            {copy.gate.embeddedIntro} <code>{copy.gate.shortVersion}</code>{" "}
+            {copy.gate.embeddedAnd} <code>{copy.gate.answerDraft}</code>{" "}
+            {copy.gate.privateIntro} <code>{copy.gate.evidenceNotes}</code>
+            {", "}
+            <code>{copy.gate.gaps}</code>
+            {", "}
+            <code>{copy.gate.improvementNotes}</code> {copy.gate.outro}
             {byReason.length > 0 ? (
               <>
                 {" "}
-                Held back:{" "}
-                {byReason
-                  .map(
-                    ([reason, count]) =>
-                      `${count} ${REASON_HINT[reason] ? REASON_LABEL[reason]?.toLowerCase() : reason}`,
-                  )
-                  .join(", ")}
-                .
+                {copy.gate.heldBack(
+                  byReason.map(([reason, count]) =>
+                    copy.gate.heldBackItem(
+                      count,
+                      REASON_HINT[reason]
+                        ? (REASON_LABEL[reason]?.toLowerCase() ?? "")
+                        : reason,
+                    ),
+                  ),
+                )}
               </>
             ) : null}
           </CardDescription>
@@ -256,7 +264,7 @@ export default function InterviewBankPage({
             columns={columns}
             data={entries}
             rowKey={(entry) => entry.slug}
-            emptyMessage="No questions found in the bank."
+            emptyMessage={copy.table.empty}
             renderRowDetails={(entry) =>
               expanded === entry.slug && entry.text ? (
                 // Verbatim, not rendered: the point is to read what is embedded, and

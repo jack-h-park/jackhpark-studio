@@ -1,6 +1,8 @@
 // The one formatter set for Admin (shared guidelines § 7, D11, D12). Names
 // follow the kit's format.ts (EMPTY_VALUE, parseTimestamp) so the two converge.
 
+import { adminCopy } from "@/lib/ui-copy/admin";
+
 export const ADMIN_LOCALE = "en-US";
 
 /** The empty-value mark. `--` is never used. */
@@ -123,7 +125,9 @@ export function formatCharacterSize(
   ) {
     return EMPTY_VALUE;
   }
-  return `${compactFormatter.format(characters)} chars`;
+  return adminCopy.ingestion.formats.characters(
+    compactFormatter.format(characters),
+  );
 }
 
 /** The exact character count, for the detail line under a compact size. */
@@ -137,5 +141,7 @@ export function formatCharacterCount(
   ) {
     return EMPTY_VALUE;
   }
-  return `${integerFormatter.format(characters)} chars`;
+  return adminCopy.ingestion.formats.characters(
+    integerFormatter.format(characters),
+  );
 }

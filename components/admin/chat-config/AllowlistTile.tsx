@@ -1,5 +1,6 @@
 import type { MouseEventHandler, ReactNode } from "react";
 
+import { adminCopy } from "@/lib/ui-copy/admin";
 import { cn } from "@/lib/utils";
 
 type AllowlistTileProps = {
@@ -33,7 +34,7 @@ export function AllowlistTile({
     <button
       type="button"
       aria-pressed={selected}
-      title={description ?? `Use ${id}`}
+      title={description ?? adminCopy.chatConfig.allowlistTile.defaultTitle(id)}
       className={cn(
         "ai-selectable ai-selectable--hoverable relative flex flex-col items-start justify-center gap-2 px-3 py-3 min-h-[3.25rem] text-left transition focus-ring",
         selected ? "ai-selectable--active" : "",

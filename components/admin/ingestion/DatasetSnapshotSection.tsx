@@ -32,12 +32,16 @@ import {
   SNAPSHOT_HISTORY_LIMIT,
 } from "@/lib/admin/ingestion-formatters";
 import { formatEmbeddingSpaceLabel } from "@/lib/admin/recent-runs-filters";
+import { adminCopy } from "@/lib/ui-copy/admin";
 
 import styles from "./DatasetSnapshotSection.module.css";
 
+const copy = adminCopy.ingestion.datasetSnapshot;
+const recentCopy = copy.recentSnapshots;
+
 const formatEmbeddingDisplayLabel = (label?: string | null) => {
   if (!label) {
-    return "Unknown model";
+    return copy.unknownModel;
   }
   const versionMatch = label.match(/\(.*\)$/);
   const version = versionMatch?.[0] ?? "";
@@ -72,7 +76,7 @@ const formatSnapshotRowSummary = (entry: SnapshotEntry) => {
   const docs = numberFormatter.format(entry.totalDocuments);
   const chunks = numberFormatter.format(entry.totalChunks);
   const size = formatCharacterSize(entry.totalCharacters);
-  return `Docs ${docs} · Chunks ${chunks} · Characters ${size}`;
+  return recentCopy.rowSummary(docs, chunks, size);
 };
 
 const formatDeltaTitleValue = (value: number | null | undefined) => {
@@ -84,19 +88,27 @@ const formatDeltaTitleValue = (value: number | null | undefined) => {
 
 const formatCharacterDeltaTitleValue = (value: number | null | undefined) => {
   if (!value) {
-    return "0 chars";
+    return adminCopy.ingestion.formats.characters("0");
   }
   return `${value > 0 ? "+" : "-"}${formatCharacterSize(Math.abs(value))}`;
 };
 
-const formatSnapshotRowTitle = (entry: SnapshotEntry) => {
+const formatSnapshotRowTitle = (entry: SnapshotEntry, embedding: string) => {
   const docs = numberFormatter.format(entry.totalDocuments);
   const chunks = numberFormatter.format(entry.totalChunks);
   const size = formatCharacterSize(entry.totalCharacters);
   const docDelta = formatDeltaTitleValue(entry.deltaDocuments);
   const chunkDelta = formatDeltaTitleValue(entry.deltaChunks);
   const sizeDelta = formatCharacterDeltaTitleValue(entry.deltaCharacters ?? 0);
-  return `Docs ${docs} (Δ ${docDelta}) · Chunks ${chunks} (Δ ${chunkDelta}) · Characters ${size} (Δ ${sizeDelta})`;
+  return recentCopy.rowTitle({
+    docs,
+    docsDelta: docDelta,
+    chunks,
+    chunksDelta: chunkDelta,
+    size,
+    sizeDelta,
+    embedding,
+  });
 };
 
 const combineDeltaAndPct = (
@@ -157,8 +169,10 @@ function CopyButton({ text }: { text: string }): JSX.Element {
     <button
       type="button"
       onClick={handleCopy}
-      aria-label={copied ? "Copied" : "Copy to clipboard"}
-      title={copied ? "Copied!" : "Copy run ID"}
+      aria-label={
+        copied ? copy.copyRunId.ariaLabelCopied : copy.copyRunId.ariaLabel
+      }
+      title={copied ? copy.copyRunId.titleCopied : copy.copyRunId.title}
       className={styles.copyButton}
     >
       <FiCopy className="h-3 w-3" aria-hidden="true" />
@@ -174,7 +188,7 @@ export function DatasetSnapshotSection({
   const { latest, history } = overview;
   const embeddingLabel = latest
     ? formatEmbeddingSpaceLabel(latest.embeddingSpaceId)
-    : "Unknown model";
+    : copy.unknownModel;
   const previous = history.length > 1 ? history[1] : null;
   const percentChange =
     latest && previous
@@ -192,27 +206,18 @@ export function DatasetSnapshotSection({
       <section className="ai-card space-y-4 p-6">
         <CardHeader>
           <CardTitle icon={<FiDatabase aria-hidden="true" />}>
-            Dataset Snapshot
+            {copy.title}
           </CardTitle>
           {overview.loadFailed ? null : (
-            <p className="ai-card-description">
-              Snapshot history will appear after the next successful ingestion
-              run.
-            </p>
+            <p className="ai-card-description">{copy.emptyHint}</p>
           )}
         </CardHeader>
         <CardContent>
           {overview.loadFailed ? (
-            <AdminUnavailableNote>
-              Snapshot history couldn't be read, so the dataset state is
-              unknown.
-            </AdminUnavailableNote>
+            <AdminUnavailableNote>{copy.unavailable}</AdminUnavailableNote>
           ) : (
             <div className="ai-meta-text pl-4 text-center">
-              <p>
-                No snapshot records found. Run an ingestion job to capture the
-                initial dataset state.
-              </p>
+              <p>{copy.empty}</p>
             </div>
           )}
         </CardContent>
@@ -249,21 +254,21 @@ export function DatasetSnapshotSection({
   const metrics = [
     {
       key: "documents",
-      label: "Documents",
+      label: copy.metrics.documents,
       value: documentValue,
       deltaText: docDeltaText,
       delta: latest.deltaDocuments,
     },
     {
       key: "chunks",
-      label: "Chunks",
+      label: copy.metrics.chunks,
       value: chunkValue,
       deltaText: chunkDeltaText,
       delta: latest.deltaChunks,
     },
     {
       key: "characters",
-      label: "Characters",
+      label: copy.metrics.characters,
       value: characterPrimaryValue,
       deltaText: charDeltaText,
       delta: latest.deltaCharacters,
@@ -274,7 +279,7 @@ export function DatasetSnapshotSection({
 
   const primaryMetaItems = [
     {
-      label: "Captured",
+      label: copy.meta.captured,
       value: latest.capturedAt ? (
         <ClientSideDate value={latest.capturedAt} />
       ) : (
@@ -283,12 +288,12 @@ export function DatasetSnapshotSection({
       title: undefined as string | undefined,
     },
     {
-      label: "Ingestion Mode",
+      label: copy.meta.ingestionMode,
       value: ingestionModeLabel,
       title: undefined as string | undefined,
     },
     {
-      label: "Embedding Model",
+      label: copy.meta.embeddingModel,
       value: displayEmbeddingLabel,
       title: embeddingLabel,
     },
@@ -299,12 +304,10 @@ export function DatasetSnapshotSection({
       <CardHeader className="gap-1">
         <div className="flex items-center gap-2">
           <CardTitle icon={<FiDatabase aria-hidden="true" />}>
-            Dataset Snapshot
+            {copy.title}
           </CardTitle>
         </div>
-        <CardDescription>
-          Latest captured totals from the most recent dataset snapshot.
-        </CardDescription>
+        <CardDescription>{copy.description}</CardDescription>
       </CardHeader>
       <CardContent className="space-y-4 p-3">
         {/* KPI tiles + trend sparkline */}
@@ -343,9 +346,9 @@ export function DatasetSnapshotSection({
           <div className="ai-panel shadow-none rounded-[14px] px-3 py-2 md:col-span-2">
             <div className={styles.trendPanel}>
               <div className={styles.trendHeader}>
-                <span className={styles.kpiTileTitle}>Document Trend</span>
+                <span className={styles.kpiTileTitle}>{copy.trend.title}</span>
                 <span className={styles.kpiHelperText}>
-                  {`Last ${historyList.length} captures`}
+                  {copy.trend.lastCaptures(historyList.length)}
                 </span>
               </div>
               {sparklineData ? (
@@ -364,7 +367,7 @@ export function DatasetSnapshotSection({
                       viewBox="0 0 100 100"
                       preserveAspectRatio="none"
                       role="img"
-                      aria-label="Snapshot trend sparkline"
+                      aria-label={copy.trend.sparklineAriaLabel}
                     >
                       <path
                         className="fill-none stroke-[color-mix(in_srgb,var(--ai-accent)_90%,transparent)] stroke-2"
@@ -374,8 +377,10 @@ export function DatasetSnapshotSection({
                   </div>
                   <div className={styles.trendSummary}>
                     <span className={styles.kpiMetricLabel}>
-                      Range: {numberFormatter.format(sparklineData.min)}–
-                      {numberFormatter.format(sparklineData.max)} docs
+                      {copy.trend.range(
+                        numberFormatter.format(sparklineData.min),
+                        numberFormatter.format(sparklineData.max),
+                      )}
                     </span>
                     {percentChange ? (
                       <span
@@ -386,14 +391,14 @@ export function DatasetSnapshotSection({
                             : styles.percentChangeNegative,
                         )}
                       >
-                        {percentChange} vs prev.
+                        {copy.trend.vsPrevious(percentChange)}
                       </span>
                     ) : null}
                   </div>
                 </>
               ) : (
                 <span className="text-xs text-[color:var(--ai-text-muted)]">
-                  More history needed for trend
+                  {copy.trend.needsHistory}
                 </span>
               )}
             </div>
@@ -432,17 +437,17 @@ export function DatasetSnapshotSection({
         {/* Secondary metadata row */}
         <dl className={styles.secondaryMetaRow}>
           <div className={styles.secondaryMetaItem}>
-            <dt className={styles.kpiTileTitle}>Source Run</dt>
+            <dt className={styles.kpiTileTitle}>{copy.meta.sourceRun}</dt>
             <dd className={cn(styles.secondaryMetaValue, "font-mono")}>
               <span className={styles.runIdValue}>{latest.runId ?? "—"}</span>
               {latest.runId ? <CopyButton text={latest.runId} /> : null}
             </dd>
           </div>
           <div className={styles.secondaryMetaItem}>
-            <dt className={styles.kpiTileTitle}>Schema Version</dt>
+            <dt className={styles.kpiTileTitle}>{copy.meta.schemaVersion}</dt>
             <dd
               className={styles.secondaryMetaValue}
-              title="Internal format version of snapshot records; it only changes when the ingestion pipeline's data shape changes."
+              title={copy.schemaVersionHint}
             >
               {latest.schemaVersion ?? "—"}
             </dd>
@@ -457,13 +462,13 @@ export function DatasetSnapshotSection({
               icon={<FiClock aria-hidden="true" />}
               className="ai-label-emphasis text-base"
             >
-              Recent Snapshots{" "}
+              {recentCopy.title}{" "}
               <span className="ml-1.5 text-sm text-[color:var(--ai-text-muted)]">
                 ({historyList.length})
               </span>
             </HeadingWithIcon>
             <p className="m-0 text-sm text-[color:var(--ai-text-muted)]">
-              Comparing the most recent {historyList.length} captures.
+              {recentCopy.comparing(historyList.length)}
             </p>
           </header>
           <ul className="list-none p-0 m-0">
@@ -472,19 +477,19 @@ export function DatasetSnapshotSection({
               const rowEmbeddingLabel = formatEmbeddingSpaceLabel(
                 entry.embeddingSpaceId,
               );
-              const rowTitle = `${formatSnapshotRowTitle(entry)} · ${rowEmbeddingLabel}`;
+              const rowTitle = formatSnapshotRowTitle(entry, rowEmbeddingLabel);
               const deltaParts: Array<{ text: string; positive: boolean }> = [];
               const docLabel = formatDeltaLabel(entry.deltaDocuments);
               if (docLabel) {
                 deltaParts.push({
-                  text: `${docLabel} docs`,
+                  text: recentCopy.docsDelta(docLabel),
                   positive: (entry.deltaDocuments ?? 0) > 0,
                 });
               }
               const chunkLabel = formatDeltaLabel(entry.deltaChunks);
               if (chunkLabel) {
                 deltaParts.push({
-                  text: `${chunkLabel} chunks`,
+                  text: recentCopy.chunksDelta(chunkLabel),
                   positive: (entry.deltaChunks ?? 0) > 0,
                 });
               }
@@ -502,7 +507,10 @@ export function DatasetSnapshotSection({
               const handleSelect = () => {
                 onSelectSnapshot?.(entry);
               };
-              const ariaLabel = `Snapshot captured ${entry.capturedAt ?? "unknown date"} · ${snapshotSummary}`;
+              const ariaLabel = recentCopy.rowAriaLabel(
+                entry.capturedAt,
+                snapshotSummary,
+              );
               return (
                 <li key={entry.id} className={styles.recentRow}>
                   <button
@@ -541,12 +549,12 @@ export function DatasetSnapshotSection({
                           ))
                         ) : (
                           <span className={styles.noChangeBadge}>
-                            No change
+                            {recentCopy.noChange}
                           </span>
                         )}
                       </span>
                       <span className={chipClass}>
-                        {index === 0 ? "LATEST" : `#${index + 1}`}
+                        {index === 0 ? recentCopy.latest : `#${index + 1}`}
                       </span>
                     </div>
                   </button>

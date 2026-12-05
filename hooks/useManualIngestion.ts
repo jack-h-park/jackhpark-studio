@@ -19,6 +19,10 @@ import {
   DEFAULT_MANUAL_EMBEDDING_SPACE_ID,
   getEmbeddingSpaceOption,
 } from "@/lib/admin/recent-runs-filters";
+import { adminCopy } from "@/lib/ui-copy/admin";
+
+const copy = adminCopy.ingestion.manualIngestion;
+const logCopy = adminCopy.ingestion.manualRunLog.lines;
 
 function createLogEntry(
   message: string,
@@ -198,7 +202,7 @@ export function useManualIngestion(): ManualIngestionHookState {
         case "run":
           setRunId(event.runId);
           if (event.runId) {
-            appendLog(`Supabase run ID: ${event.runId}`);
+            appendLog(logCopy.supabaseRunId(event.runId));
           }
           break;
         case "log":
@@ -228,8 +232,7 @@ export function useManualIngestion(): ManualIngestionHookState {
           setProgress(Math.max(0, Math.min(100, event.percent)));
           break;
         case "complete": {
-          completionMessage =
-            event.message ?? "Manual ingestion finished successfully.";
+          completionMessage = event.message ?? logCopy.finishedSuccessfully;
           completionLevel =
             event.status === "failed"
               ? "error"
@@ -336,7 +339,7 @@ export function useManualIngestion(): ManualIngestionHookState {
       const manualPageIds =
         ingestionScope === "selected" ? parseManualPageIds(notionInput) : [];
       if (ingestionScope === "selected" && manualPageIds.length === 0) {
-        setErrorMessage("Enter at least one Notion page ID or URL.");
+        setErrorMessage(copy.errors.notionPageRequired);
         return;
       }
       payload = {
@@ -356,7 +359,7 @@ export function useManualIngestion(): ManualIngestionHookState {
     } else {
       const trimmed = urlInput.trim();
       if (!trimmed) {
-        setErrorMessage("Enter at least one URL to ingest.");
+        setErrorMessage(copy.errors.urlRequired);
         return;
       }
 
@@ -364,12 +367,12 @@ export function useManualIngestion(): ManualIngestionHookState {
       try {
         parsedUrl = new URL(trimmed);
       } catch {
-        setErrorMessage("Enter a valid URL.");
+        setErrorMessage(copy.errors.urlInvalid);
         return;
       }
 
       if (parsedUrl.protocol !== "http:" && parsedUrl.protocol !== "https:") {
-        setErrorMessage("Only HTTP and HTTPS URLs are supported.");
+        setErrorMessage(copy.errors.urlProtocol);
         return;
       }
 
@@ -407,11 +410,9 @@ export function useManualIngestion(): ManualIngestionHookState {
     const startLog =
       mode === "notion_page"
         ? ingestionScope === "workspace"
-          ? `Starting manual ${notionScope} workspace-wide ingestion.`
-          : `Starting manual ${notionScope} ingestion for the selected page(s)${
-              includeLinkedPages ? " (including linked pages)" : ""
-            }.`
-        : `Starting manual ${urlScope} ingestion for the provided URL.`;
+          ? logCopy.startWorkspace(notionScope)
+          : logCopy.startSelected(notionScope, includeLinkedPages)
+        : logCopy.startUrl(urlScope);
     hasAutoScrolledProgressRef.current = false;
     scrollProgressIntoViewOnce();
     setLogs([createLogEntry(startLog, "info")]);
@@ -424,7 +425,7 @@ export function useManualIngestion(): ManualIngestionHookState {
       });
 
       if (!response.ok) {
-        let message = `Request failed. (${response.status})`;
+        let message = copy.errors.requestFailed(response.status);
         const contentType = response.headers.get("content-type") ?? "";
 
         if (contentType.includes("application/json")) {
@@ -445,10 +446,9 @@ export function useManualIngestion(): ManualIngestionHookState {
             const trimmed = text.trim();
             if (trimmed) {
               const isHtml =
-                trimmed.startsWith("<!DOCTYPE") ||
-                trimmed.startsWith("<html");
+                trimmed.startsWith("<!DOCTYPE") || trimmed.startsWith("<html");
               if (isHtml) {
-                message = `Server error (${response.status}): the API route failed to initialize. Check server logs for details.`;
+                message = copy.errors.serverInitFailed(response.status);
               } else {
                 message = trimmed;
               }
@@ -462,9 +462,7 @@ export function useManualIngestion(): ManualIngestionHookState {
       }
 
       if (!response.body) {
-        throw new Error(
-          "Streaming responses are not supported in this browser.",
-        );
+        throw new Error(copy.errors.streamingUnsupported);
       }
 
       const reader = response.body.getReader();
@@ -534,7 +532,7 @@ export function useManualIngestion(): ManualIngestionHookState {
       }
 
       if (!completed && mountedRef.current) {
-        const message = "Manual ingestion ended unexpectedly.";
+        const message = copy.errors.endedUnexpectedly;
         setStatus("failed");
         setProgress((prev) => Math.max(prev, 100));
         setFinalMessage(message);
@@ -546,9 +544,7 @@ export function useManualIngestion(): ManualIngestionHookState {
       }
 
       const message =
-        err instanceof Error
-          ? err.message
-          : "An error occurred while running manual ingestion.";
+        err instanceof Error ? err.message : copy.errors.runFailed;
       setStatus("failed");
       setProgress((prev) => Math.max(prev, 100));
       setFinalMessage(message);

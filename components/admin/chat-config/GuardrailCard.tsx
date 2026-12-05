@@ -10,6 +10,9 @@ import { Card } from "@/components/ui/card";
 import { Field } from "@/components/ui/field";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { adminCopy } from "@/lib/ui-copy/admin";
+
+const copy = adminCopy.chatConfig.guardrails;
 
 function arrayToText(list: string[]) {
   return list.join("\n");
@@ -62,18 +65,18 @@ export function GuardrailCard({ config, updateConfig }: GuardrailCardProps) {
     <Card>
       <ChatConfigCardHeader
         icon={<FiAlertTriangle aria-hidden="true" />}
-        title="Guardrail Keywords &amp; Fallbacks"
-        description="Define how guardrails recognize chit-chat and how the assistant responds when light conversation or command intents are detected."
+        title={copy.title}
+        description={copy.description}
       />
       <ChatConfigCardContent className="space-y-5">
         <ConfigBox className="space-y-4">
           <p className="ai-label-overline ai-label-overline--muted">
-            Behavior detection
+            {copy.detectionHeading}
           </p>
           <Field
             id="guardrailKeywords"
-            label="Chit-chat keywords"
-            description="Add keywords or phrases treated as lightweight chit-chat instead of knowledge base queries."
+            label={copy.keywords.label}
+            description={copy.keywords.description}
           >
             <Textarea
               rows={3}
@@ -87,14 +90,14 @@ export function GuardrailCard({ config, updateConfig }: GuardrailCardProps) {
         </ConfigBox>
         <ConfigBox className="space-y-4">
           <p className="ai-label-overline ai-label-overline--muted">
-            Fallback messaging
+            {copy.fallbackHeading}
           </p>
           <div className="ai-field">
             <Label
               htmlFor="guardrailFallbackChitchat"
               className="ai-field__label"
             >
-              Chit-chat fallback context
+              {copy.chitchatFallback.label}
             </Label>
             <Textarea
               id="guardrailFallbackChitchat"
@@ -110,8 +113,7 @@ export function GuardrailCard({ config, updateConfig }: GuardrailCardProps) {
               id="guardrail-fallback-chitchat-description"
               className="ai-field__description"
             >
-              The concise prompt injected whenever a chit-chat intent is
-              detected.
+              {copy.chitchatFallback.description}
             </p>
           </div>
           <div className="ai-field">
@@ -119,7 +121,7 @@ export function GuardrailCard({ config, updateConfig }: GuardrailCardProps) {
               htmlFor="guardrailFallbackCommand"
               className="ai-field__label"
             >
-              Command fallback context
+              {copy.commandFallback.label}
             </Label>
             <Textarea
               id="guardrailFallbackCommand"
@@ -135,8 +137,7 @@ export function GuardrailCard({ config, updateConfig }: GuardrailCardProps) {
               id="guardrail-fallback-command-description"
               className="ai-meta-text"
             >
-              The polite refusal context shown whenever a user asks the
-              assistant to run actions or commands.
+              {copy.commandFallback.description}
             </p>
           </div>
         </ConfigBox>

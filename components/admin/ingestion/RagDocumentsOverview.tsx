@@ -8,30 +8,33 @@ import { GridPanel } from "@/components/ui/grid-panel";
 import { LinkButton } from "@/components/ui/link-button";
 import { cn } from "@/components/ui/utils";
 import { numberFormatter } from "@/lib/admin/ingestion-formatters";
+import { adminCopy } from "@/lib/ui-copy/admin";
 
 import styles from "./RagDocumentsOverview.module.css";
 
+const copy = adminCopy.ingestion.ragDocumentsOverview;
+
 const DOC_TYPE_LABELS: Record<string, string> = {
-  kb_article: "KB Article",
-  insight_note: "Insight Note",
-  project_article: "Project Article",
+  kb_article: copy.docTypes.kbArticle,
+  insight_note: copy.docTypes.insightNote,
+  project_article: copy.docTypes.projectArticle,
 };
 
 type PersonaMetricType = "personal" | "professional" | "hybrid" | "unknown";
 type SourceMetricType = "notion" | "url" | "unknown";
 
 const personaMetricSpecs = [
-  { type: "personal", label: "Personal" },
-  { type: "professional", label: "Professional" },
-  { type: "hybrid", label: "Hybrid" },
+  { type: "personal", label: copy.persona.personal },
+  { type: "professional", label: copy.persona.professional },
+  { type: "hybrid", label: copy.persona.hybrid },
 ] satisfies ReadonlyArray<{
   type: Exclude<PersonaMetricType, "unknown">;
   label: string;
 }>;
 
 const sourceMetricSpecs = [
-  { type: "notion", label: "Notion" },
-  { type: "url", label: "URL" },
+  { type: "notion", label: copy.source.notion },
+  { type: "url", label: copy.source.url },
 ] satisfies ReadonlyArray<{
   type: Exclude<SourceMetricType, "unknown">;
   label: string;
@@ -95,7 +98,7 @@ export function RagDocumentsOverview({
             ({ type }) => stats.personaCounts[type] > 0,
           ),
           ...(stats.personaCounts.unknown > 0
-            ? [{ type: "unknown" as const, label: "Unassigned" }]
+            ? [{ type: "unknown" as const, label: copy.persona.unassigned }]
             : []),
         ];
 
@@ -103,24 +106,26 @@ export function RagDocumentsOverview({
           [
             ...sourceMetricSpecs,
             ...(stats.sourceCounts.unknown > 0
-              ? [{ type: "unknown" as const, label: "Unknown" }]
+              ? [{ type: "unknown" as const, label: copy.source.unknown }]
               : []),
           ];
 
         return [
           {
-            label: "Total documents",
+            label: copy.tiles.total,
             value: numberFormatter.format(stats.total),
           },
           {
-            label: "Visibility",
+            label: copy.tiles.visibility,
             value: (
               <>
                 <div
                   className={styles.miniMetric}
-                  title={`Public: ${stats.publicCount} documents`}
+                  title={copy.visibility.publicTitle(stats.publicCount)}
                 >
-                  <span className={styles.kpiMetricLabel}>Public</span>
+                  <span className={styles.kpiMetricLabel}>
+                    {copy.visibility.public}
+                  </span>
                   <span
                     className={cn(
                       styles.kpiMetricValue,
@@ -134,9 +139,11 @@ export function RagDocumentsOverview({
                 </div>
                 <div
                   className={styles.miniMetric}
-                  title={`Private: ${stats.privateCount} documents`}
+                  title={copy.visibility.privateTitle(stats.privateCount)}
                 >
-                  <span className={styles.kpiMetricLabel}>Private</span>
+                  <span className={styles.kpiMetricLabel}>
+                    {copy.visibility.private}
+                  </span>
                   <span
                     className={cn(
                       styles.kpiMetricValue,
@@ -150,7 +157,7 @@ export function RagDocumentsOverview({
                 </div>
                 {stats.publicCount === 0 && stats.privateCount === 0 && (
                   <span className={styles.kpiHelperText}>
-                    No public/private docs
+                    {copy.visibility.none}
                   </span>
                 )}
               </>
@@ -158,14 +165,14 @@ export function RagDocumentsOverview({
             valueClassName: styles.miniMetricGrid,
           },
           {
-            label: "Persona",
+            label: copy.tiles.persona,
             value: (
               <>
                 {personaEntries.map(({ type, label }) => {
                   const count = stats.personaCounts[type];
                   const isUnknown = type === "unknown";
                   const title = isUnknown
-                    ? "Persona not set on these documents."
+                    ? copy.persona.unassignedTitle
                     : undefined;
                   return (
                     <div key={type} className={styles.miniMetric} title={title}>
@@ -186,15 +193,15 @@ export function RagDocumentsOverview({
             valueClassName: styles.miniMetricGrid,
           },
           {
-            label: "Source",
+            label: copy.tiles.source,
             value: (
               <>
                 {sourceEntries.map(({ type, label }) => {
                   const count = stats.sourceCounts[type];
                   const isUnknown = type === "unknown";
                   const title = isUnknown
-                    ? `Source not identified: ${count} documents`
-                    : `${label}: ${count} documents`;
+                    ? copy.source.unknownTitle(count)
+                    : copy.source.countTitle(label, count);
                   return (
                     <div key={type} className={styles.miniMetric} title={title}>
                       <span className={styles.kpiMetricLabel}>{label}</span>
@@ -223,25 +230,21 @@ export function RagDocumentsOverview({
       <CardHeader className="gap-2">
         <div className="flex flex-wrap items-center justify-between gap-3 w-full">
           <CardTitle icon={<FiGrid aria-hidden="true" />}>
-            RAG Documents Overview
+            {copy.title}
           </CardTitle>
           <LinkButton
             href="/admin/documents"
             variant="outline"
             className="h-8 px-3 text-sm"
           >
-            View all documents
+            {copy.viewAll}
           </LinkButton>
         </div>
-        <p className="ai-card-description">
-          Breakdown by persona, source, and visibility.
-        </p>
+        <p className="ai-card-description">{copy.description}</p>
       </CardHeader>
       <CardContent className="space-y-4 p-3">
         {loadFailed ? (
-          <AdminUnavailableNote>
-            Document counts couldn't be read, so this breakdown is unknown.
-          </AdminUnavailableNote>
+          <AdminUnavailableNote>{copy.unavailable}</AdminUnavailableNote>
         ) : null}
         {stats ? (
           <>
@@ -256,16 +259,16 @@ export function RagDocumentsOverview({
               ))}
             </GridPanel>
             <div className={styles.docTypeRow}>
-              <div className={styles.docTypeLabel}>By doc type</div>
+              <div className={styles.docTypeLabel}>{copy.docTypes.heading}</div>
               <div className={styles.docTypeGrid}>
                 {docTypeEntries.map(([type, count]) => {
                   const isUnknown = type === "unknown";
                   const isZero = count === 0 && !isUnknown;
                   const displayCount = numberFormatter.format(count);
                   const title = isZero
-                    ? `${type}: 0 documents`
+                    ? copy.docTypes.zeroTitle(type)
                     : isUnknown
-                      ? "Missing/unknown doc_type"
+                      ? copy.docTypes.unknownTitle
                       : undefined;
 
                   return (
@@ -299,9 +302,7 @@ export function RagDocumentsOverview({
             </div>
           </>
         ) : (
-          <div className="ai-meta-text pl-1">
-            Unable to load document stats right now.
-          </div>
+          <div className="ai-meta-text pl-1">{copy.statsUnavailable}</div>
         )}
       </CardContent>
     </section>

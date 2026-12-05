@@ -12,6 +12,9 @@ import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Radiobutton } from "@/components/ui/radiobutton";
+import { adminCopy } from "@/lib/ui-copy/admin";
+
+const copy = adminCopy.chatConfig.telemetry;
 
 export type TelemetryCardProps = {
   telemetry: AdminChatConfig["telemetry"];
@@ -50,13 +53,13 @@ export function TelemetryCard({
     <Card>
       <ChatConfigCardHeader
         icon={<FiActivity aria-hidden="true" />}
-        title="Telemetry &amp; Tracing"
-        description="Control how much data is sent to Langfuse for analysis."
+        title={copy.title}
+        description={copy.description}
       />
       <ChatConfigCardContent className="space-y-4">
         <div className="ai-field">
           <Label htmlFor="telemetry-sample-rate" className="ai-field__label">
-            Sample rate
+            {copy.sampleRate.label}
           </Label>
           <Input
             id="telemetry-sample-rate"
@@ -70,19 +73,17 @@ export function TelemetryCard({
             }
             disabled={isFormBusy}
           />
-          <p className="ai-field__description">
-            0 = no traces, 1 = all traces, 0.1 = ~10% sampling.
-          </p>
+          <p className="ai-field__description">{copy.sampleRate.description}</p>
         </div>
 
         <div className="ai-field">
-          <Label className="ai-field__label">Detail level</Label>
+          <Label className="ai-field__label">{copy.detailLevel}</Label>
           <div className="space-y-1">
             <Radiobutton
               name="telemetry-detail"
               value="minimal"
-              label="Minimal"
-              description="Only status, tokens, and latency."
+              label={copy.levels.minimal.label}
+              description={copy.levels.minimal.description}
               checked={telemetry.detailLevel === "minimal"}
               disabled={isFormBusy}
               onChange={(value) =>
@@ -92,8 +93,8 @@ export function TelemetryCard({
             <Radiobutton
               name="telemetry-detail"
               value="standard"
-              label="Standard"
-              description="Includes the current chat config snapshot."
+              label={copy.levels.standard.label}
+              description={copy.levels.standard.description}
               checked={telemetry.detailLevel === "standard"}
               disabled={isFormBusy}
               onChange={(value) =>
@@ -103,8 +104,8 @@ export function TelemetryCard({
             <Radiobutton
               name="telemetry-detail"
               value="verbose"
-              label="Verbose"
-              description="Adds extra debugging metadata (e.g., candidate chunks)."
+              label={copy.levels.verbose.label}
+              description={copy.levels.verbose.description}
               checked={telemetry.detailLevel === "verbose"}
               disabled={isFormBusy}
               onChange={(value) =>

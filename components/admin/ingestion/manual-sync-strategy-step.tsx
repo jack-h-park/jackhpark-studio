@@ -13,8 +13,11 @@ import {
 } from "@/components/ui/select";
 import { cn } from "@/components/ui/utils";
 import { EMBEDDING_MODEL_OPTIONS } from "@/lib/admin/recent-runs-filters";
+import { adminCopy } from "@/lib/ui-copy/admin";
 
 import manualStyles from "./ManualIngestionPanel.module.css";
+
+const copy = adminCopy.ingestion.syncStrategy;
 
 const manualEmbeddingLabelId = "manual-embedding-label";
 const manualEmbeddingHintId = "manual-embedding-hint";
@@ -45,15 +48,15 @@ export function ManualSyncStrategyStep({
 
   return (
     <WorkflowStep
-      title="Sync strategy"
-      hint="Choose how to refresh your content and which embeddings to use."
+      title={copy.title}
+      hint={copy.hint}
       bodyClassName={manualStyles.updateBehaviorBody}
     >
       <div className={manualStyles.updateBehaviorGroup}>
         <PeerRow
           dataRailId="update-strategy-row"
-          label="Sync method"
-          hint="Choose which pages to include in this run."
+          label={copy.method.label}
+          hint={copy.method.hint}
           className={manualStyles.updateBehaviorRow}
         >
           <GridPanel
@@ -71,8 +74,8 @@ export function ManualSyncStrategyStep({
               <SelectableTile
                 name={currentScopeGroupName}
                 value="partial"
-                label="Only pages with changes"
-                description="Only ingest pages that have changed since the last run. Ideal when updates are infrequent and you want to avoid unnecessary runs."
+                label={copy.method.partial.label}
+                description={copy.method.partial.description}
                 checked={currentScope === "partial"}
                 disabled={ingestion.isRunning}
                 onChange={setCurrentScope}
@@ -80,8 +83,8 @@ export function ManualSyncStrategyStep({
               <SelectableTile
                 name={currentScopeGroupName}
                 value="full"
-                label="Re-ingest all pages"
-                description="Re-ingest all selected pages regardless of detected changes. Useful for manual refreshes or when you need to rebuild embeddings."
+                label={copy.method.full.label}
+                description={copy.method.full.description}
                 checked={currentScope === "full"}
                 disabled={ingestion.isRunning}
                 onChange={setCurrentScope}
@@ -95,8 +98,8 @@ export function ManualSyncStrategyStep({
         />
         <PeerRow
           dataRailId="embedding-model-row"
-          label="Embedding model"
-          hint="Determines which embedding space is used for this run."
+          label={copy.embeddingModel.label}
+          hint={copy.embeddingModel.hint}
           labelId={manualEmbeddingLabelId}
           hintId={manualEmbeddingHintId}
           className={manualStyles.updateBehaviorRow}

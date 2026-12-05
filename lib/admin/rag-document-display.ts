@@ -3,6 +3,7 @@ import {
   parseRagDocumentMetadata,
   type RagDocumentMetadata,
 } from "@/lib/rag/metadata";
+import { adminCopy } from "@/lib/ui-copy/admin";
 
 export type DocumentRow = RagDocumentRecord & {
   displayTitle: string;
@@ -36,7 +37,7 @@ export function getStatusPillVariant(
 
 export function formatStatusLabel(status: RagDocumentRecord["status"]): string {
   if (!status) {
-    return "Unknown";
+    return adminCopy.documents.status.unknown;
   }
   const label = status.replaceAll("_", " ");
   return label.charAt(0).toUpperCase() + label.slice(1);
@@ -59,7 +60,9 @@ export function formatSourceUrlForDisplay(sourceUrl: string): string {
   }
 }
 
-export function buildDocumentDisplayInfo(doc: DocumentRow): DocumentDisplayInfo {
+export function buildDocumentDisplayInfo(
+  doc: DocumentRow,
+): DocumentDisplayInfo {
   const metadata = parseRagDocumentMetadata(doc.metadata);
   const breadcrumbSubtitle =
     metadata.breadcrumb && metadata.breadcrumb.length > 0
