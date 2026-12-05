@@ -110,12 +110,8 @@ export function ChatConfigSection({
       {...props}
     >
       <div className="space-y-1">
-        <p className="t-eyebrow text-[color:var(--ai-text-muted)]">
-          {label}
-        </p>
-        <h2 className="t-h2 text-[var(--ai-text-strong)]">
-          {title}
-        </h2>
+        <p className="t-eyebrow text-[color:var(--ai-text-muted)]">{label}</p>
+        <h2 className="t-h2 text-[var(--ai-text-strong)]">{title}</h2>
         {description && (
           <p className="text-sm text-[var(--ai-text-muted)] leading-snug">
             {description}
@@ -164,14 +160,11 @@ export function ChatConfigCardHeader({
       <div className="flex items-start justify-between gap-3">
         <CardTitle icon={icon}>{title}</CardTitle>
         <div className="min-w-[5.5rem] text-right">
+          {/* copy-exempt: invisible layout spacer, never shown or announced */}
           {status ?? <span className="invisible">placeholder</span>}
         </div>
       </div>
-      {description && (
-        <CardDescription>
-          {description}
-        </CardDescription>
-      )}
+      {description && <CardDescription>{description}</CardDescription>}
     </CardHeader>
   );
 }

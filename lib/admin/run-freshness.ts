@@ -4,6 +4,8 @@
  * a missing result is unknown (hollow, labelled), never a muted success.
  */
 
+import { adminCopy } from "@/lib/ui-copy/admin";
+
 const HOUR_MS = 60 * 60 * 1000;
 const DAY_MS = 24 * HOUR_MS;
 
@@ -55,14 +57,15 @@ export function formatAge(ageMs: number): string {
 }
 
 export function formatExpectedInterval(intervalMs: number): string {
+  const copy = adminCopy.ingestion.freshness;
   if (intervalMs === DAY_MS) {
-    return "daily";
+    return copy.daily;
   }
   if (intervalMs % DAY_MS === 0) {
-    return `every ${intervalMs / DAY_MS} days`;
+    return copy.everyDays(intervalMs / DAY_MS);
   }
   if (intervalMs % HOUR_MS === 0) {
-    return `every ${intervalMs / HOUR_MS}h`;
+    return copy.everyHours(intervalMs / HOUR_MS);
   }
-  return `every ${Math.round(intervalMs / 60_000)}m`;
+  return copy.everyMinutes(Math.round(intervalMs / 60_000));
 }

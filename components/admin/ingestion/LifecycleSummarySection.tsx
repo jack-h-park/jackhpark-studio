@@ -11,6 +11,9 @@ import {
   formatFaultCount,
   formatKpiValue,
 } from "@/lib/admin/ingestion-formatters";
+import { adminCopy } from "@/lib/ui-copy/admin";
+
+const copy = adminCopy.ingestion.lifecycleSummary;
 
 type LifecycleSummaryProps = {
   /** Null when the read failed: the counts are unknown, never zero. */
@@ -26,7 +29,7 @@ export function LifecycleSummarySection({
     <section className="ai-card space-y-4 p-5">
       <CardHeader className="gap-1">
         <CardTitle icon={<FiAlertTriangle aria-hidden="true" />}>
-          Lifecycle Summary
+          {copy.title}
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-4 p-3">
@@ -37,7 +40,7 @@ export function LifecycleSummarySection({
           />
         ) : (
           <AdminUnavailableNote>
-            {`Lifecycle counts couldn't be read, so missing docs, soft deletes and auth errors (${recentWindowLabel}) are unknown.`}
+            {copy.unavailable(recentWindowLabel)}
           </AdminUnavailableNote>
         )}
       </CardContent>
@@ -57,22 +60,22 @@ function LifecycleTiles({
   const tiles = [
     {
       key: "missing",
-      label: `Missing Docs (${recentWindowLabel})`,
+      label: copy.tiles.missing(recentWindowLabel),
       value: <FaultCountValue display={missing} />,
-      alertDelta: missing.state === "fault" ? "May need re-sync" : null,
+      alertDelta: missing.state === "fault" ? copy.alerts.missing : null,
     },
     {
       // Soft deletes are a deliberate lifecycle step, not a fault.
       key: "deleted",
-      label: "Soft Deleted",
+      label: copy.tiles.softDeleted,
       value: formatKpiValue(summary.softDeletedCount),
       alertDelta: null,
     },
     {
       key: "auth",
-      label: `Auth Errors (${recentWindowLabel})`,
+      label: copy.tiles.authErrors(recentWindowLabel),
       value: <FaultCountValue display={auth} />,
-      alertDelta: auth.state === "fault" ? "Check source permissions" : null,
+      alertDelta: auth.state === "fault" ? copy.alerts.authErrors : null,
     },
   ];
 

@@ -8,7 +8,10 @@ import {
   type DocumentRow,
 } from "@/lib/admin/rag-document-display";
 import { retryImageThroughProxy } from "@/lib/next-image-proxy";
+import { adminCopy } from "@/lib/ui-copy/admin";
 import styles from "@/pages/admin/documents.module.css";
+
+const copy = adminCopy.documents.preview;
 
 type DocumentPreviewOverlayProps = {
   doc: DocumentRow;
@@ -26,7 +29,7 @@ function DocumentPreviewOverlay({
   if (!hasImagePreview && !hasSnippet) {
     return (
       <div className={styles.previewOverlay}>
-        <p className={styles.previewSubtitle}>No preview available.</p>
+        <p className={styles.previewSubtitle}>{copy.noPreview}</p>
       </div>
     );
   }
@@ -124,7 +127,7 @@ export function DocumentPreviewThumbnail({
         return (
           <img
             src={slot.value}
-            alt={`${doc.displayTitle} icon`}
+            alt={copy.iconAlt(doc.displayTitle)}
             className="h-full w-full object-contain"
             loading="lazy"
             onError={(event) => {

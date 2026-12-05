@@ -4,6 +4,8 @@ import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 
+import { adminCopy } from "@/lib/ui-copy/admin";
+
 const repositoryRoot = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
   "..",
@@ -19,18 +21,19 @@ void test("public site refresh UI submits one explicit public path", async () =>
     readSource("components/admin/ingestion/PublicSiteRefreshPanel.tsx"),
     readSource("pages/admin/ingestion.tsx"),
   ]);
+  const panelCopy = adminCopy.ingestion.publicSiteRefresh;
 
-  assert.match(panel, /Public site refresh/);
+  assert.equal(panelCopy.title, "Public site refresh");
+  assert.match(panel, /\{copy\.title\}/);
   assert.match(panel, /\/studio/);
-  assert.match(panel, /Refresh this page/);
-  assert.match(
-    panel,
-    /disabled=\{isPathEmpty \|\| refresh\.isRefreshing\}/,
-  );
+  assert.equal(panelCopy.submit, "Refresh this page");
+  assert.match(panel, /\{copy\.submit\}/);
+  assert.match(panel, /disabled=\{isPathEmpty \|\| refresh\.isRefreshing\}/);
   assert.match(hook, /fetch\("\/api\/admin\/revalidate-public-page"/);
   assert.match(hook, /method:\s*"POST"/);
   assert.match(hook, /JSON\.stringify\(\{ path \}\)/);
   assert.doesNotMatch(panel, /refresh all/i);
+  assert.doesNotMatch(JSON.stringify(panelCopy), /refresh all/i);
 
   assert.match(
     ingestionPage,

@@ -41,12 +41,17 @@ import {
   type LlmModelId,
   type RankerId,
 } from "@/lib/shared/models";
+import { adminCopy } from "@/lib/ui-copy/admin";
 import {
   type AdminChatConfig,
   type AdminChatRuntimeMeta,
   type AdminReasoningEffort,
   type SummaryLevel,
 } from "@/types/chat-config";
+
+const copy = adminCopy.chatConfig.sessionPresets;
+const effortCopy = adminCopy.chatConfig.generation.efforts;
+const backendCopy = adminCopy.chatConfig.localBackends;
 
 const summaryLevelOptions: SummaryLevel[] = ["off", "low", "medium", "high"];
 const EMBEDDING_MODEL_OPTIONS = listEmbeddingModelOptions();
@@ -57,11 +62,11 @@ const PRESET_REASONING_EFFORT_OPTIONS: Array<{
   value: AdminReasoningEffort;
   label: string;
 }> = [
-  { value: "provider-default", label: "Provider default" },
-  { value: "none", label: "None" },
-  { value: "low", label: "Low" },
-  { value: "medium", label: "Medium" },
-  { value: "high", label: "High" },
+  { value: "provider-default", label: effortCopy.providerDefault.label },
+  { value: "none", label: effortCopy.none.label },
+  { value: "low", label: effortCopy.low.label },
+  { value: "medium", label: effortCopy.medium.label },
+  { value: "high", label: effortCopy.high.label },
 ];
 
 const SECTION_FIELD_LABEL_CLASS =
@@ -111,10 +116,10 @@ function RetrievalSection({
       data-disabled={ragDisabled}
     >
       <SectionHeader className="items-center justify-between">
-        <SectionTitle as="h3">Enabled</SectionTitle>
+        <SectionTitle as="h3">{copy.enabled}</SectionTitle>
         <Switch
           className="flex-shrink-0"
-          aria-label={`Enable Retrieval (RAG) for ${displayName}`}
+          aria-label={copy.retrieval.enableAriaLabel(displayName)}
           checked={ragEnabled}
           onCheckedChange={onToggleEnabled}
         />
@@ -123,15 +128,15 @@ function RetrievalSection({
         <div className="flex flex-col gap-1">
           <span
             className={SECTION_FIELD_LABEL_CLASS}
-            title="How many knowledge-base passages are retrieved per answer."
+            title={copy.retrieval.ragTopKHint}
           >
-            RAG Top K
+            {copy.retrieval.ragTopK}
           </span>
           <Input
             type="number"
             min={numericLimits.ragTopK.min}
             max={numericLimits.ragTopK.max}
-            aria-label={`RAG Top K for ${displayName}`}
+            aria-label={copy.retrieval.ragTopKAriaLabel(displayName)}
             value={preset.rag.topK}
             disabled={ragDisabled}
             onChange={(event) => onTopKChange(Number(event.target.value))}
@@ -140,16 +145,16 @@ function RetrievalSection({
         <div className="flex flex-col gap-1">
           <span
             className={SECTION_FIELD_LABEL_CLASS}
-            title="Minimum similarity (0–1) a passage needs to be used. Higher is stricter."
+            title={copy.retrieval.similarityHint}
           >
-            Similarity
+            {copy.retrieval.similarity}
           </span>
           <Input
             type="number"
             step={0.01}
             min={numericLimits.similarityThreshold.min}
             max={numericLimits.similarityThreshold.max}
-            aria-label={`Similarity for ${displayName}`}
+            aria-label={copy.retrieval.similarityAriaLabel(displayName)}
             value={preset.rag.similarity}
             disabled={ragDisabled}
             onChange={(event) => onSimilarityChange(Number(event.target.value))}
@@ -157,10 +162,10 @@ function RetrievalSection({
         </div>
         <div
           className="flex flex-col gap-1"
-          title="Rewrites the question before searching to recall more relevant sources."
+          title={copy.retrieval.reverseRagHint}
         >
           <CheckboxChoice
-            label="Reverse RAG"
+            label={copy.retrieval.reverseRag}
             layout="inline"
             checked={
               allowlist.allowReverseRAG ? preset.features.reverseRAG : false
@@ -169,12 +174,9 @@ function RetrievalSection({
             onCheckedChange={onReverseChange}
           />
         </div>
-        <div
-          className="flex flex-col gap-1"
-          title="Searches with a hypothetical answer to find better-matching sources."
-        >
+        <div className="flex flex-col gap-1" title={copy.retrieval.hydeHint}>
           <CheckboxChoice
-            label="HyDE"
+            label={copy.retrieval.hyde}
             layout="inline"
             checked={allowlist.allowHyde ? preset.features.hyde : false}
             disabled={hydeDisabled}
@@ -182,13 +184,17 @@ function RetrievalSection({
           />
         </div>
         <div className="flex flex-col gap-1">
-          <span className={SECTION_FIELD_LABEL_CLASS}>Ranker</span>
+          <span className={SECTION_FIELD_LABEL_CLASS}>
+            {copy.retrieval.ranker}
+          </span>
           <Select
             value={preset.features.ranker}
             disabled={ragDisabled}
             onValueChange={onRankerChange}
           >
-            <SelectTrigger aria-label={`Ranker for ${displayName}`}>
+            <SelectTrigger
+              aria-label={copy.retrieval.rankerAriaLabel(displayName)}
+            >
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -203,9 +209,9 @@ function RetrievalSection({
         <div className="flex flex-col gap-2">
           <span
             className={SECTION_FIELD_LABEL_CLASS}
-            title="How often conversation summaries run; each level maps to a turn interval in Summary Presets."
+            title={copy.retrieval.summaryLevelHint}
           >
-            Summary Level
+            {copy.retrieval.summaryLevel}
           </span>
           <div className="flex flex-wrap gap-2">
             {summaryLevelOptions.map((level) => (
@@ -494,11 +500,13 @@ export function SessionPresetsCard({
       >
         <SectionHeader className="items-center justify-between">
           <SectionTitle as="h3" className="text-sm">
-            Enabled
+            {copy.enabled}
           </SectionTitle>
           <Switch
             className="flex-shrink-0"
-            aria-label={`Enable Context & History for ${presetDisplayNames[presetKey]}`}
+            aria-label={copy.context.enableAriaLabel(
+              presetDisplayNames[presetKey],
+            )}
             checked={isEnabled}
             onCheckedChange={(checked) =>
               handleContextHistoryToggle(presetKey, checked)
@@ -508,12 +516,16 @@ export function SessionPresetsCard({
         <InteractionScope disabled={isDisabled}>
           <SectionContent className="flex flex-col gap-3">
             <div className="flex flex-col gap-1">
-              <span className={SECTION_FIELD_LABEL_CLASS}>Token Budget</span>
+              <span className={SECTION_FIELD_LABEL_CLASS}>
+                {copy.context.tokenBudget}
+              </span>
               <Input
                 type="number"
                 min={numericLimits.contextBudget.min}
                 max={numericLimits.contextBudget.max}
-                aria-label={`Token Budget for ${presetDisplayNames[presetKey]}`}
+                aria-label={copy.context.tokenBudgetAriaLabel(
+                  presetDisplayNames[presetKey],
+                )}
                 value={presets[presetKey].context.tokenBudget}
                 onChange={(event) =>
                   handleTokenBudgetChange(presetKey, Number(event.target.value))
@@ -521,12 +533,16 @@ export function SessionPresetsCard({
               />
             </div>
             <div className="flex flex-col gap-1">
-              <span className={SECTION_FIELD_LABEL_CLASS}>History Budget</span>
+              <span className={SECTION_FIELD_LABEL_CLASS}>
+                {copy.context.historyBudget}
+              </span>
               <Input
                 type="number"
                 min={numericLimits.historyBudget.min}
                 max={numericLimits.historyBudget.max}
-                aria-label={`History Budget for ${presetDisplayNames[presetKey]}`}
+                aria-label={copy.context.historyBudgetAriaLabel(
+                  presetDisplayNames[presetKey],
+                )}
                 value={presets[presetKey].context.historyBudget}
                 onChange={(event) =>
                   handleHistoryBudgetChange(
@@ -537,12 +553,16 @@ export function SessionPresetsCard({
               />
             </div>
             <div className="flex flex-col gap-1">
-              <span className={SECTION_FIELD_LABEL_CLASS}>Clip Tokens</span>
+              <span className={SECTION_FIELD_LABEL_CLASS}>
+                {copy.context.clipTokens}
+              </span>
               <Input
                 type="number"
                 min={numericLimits.clipTokens.min}
                 max={numericLimits.clipTokens.max}
-                aria-label={`Clip Tokens for ${presetDisplayNames[presetKey]}`}
+                aria-label={copy.context.clipTokensAriaLabel(
+                  presetDisplayNames[presetKey],
+                )}
                 value={presets[presetKey].context.clipTokens}
                 onChange={(event) =>
                   handleClipTokensChange(presetKey, Number(event.target.value))
@@ -559,13 +579,15 @@ export function SessionPresetsCard({
     <Card>
       <ChatConfigCardHeader
         icon={<FiLayers aria-hidden="true" />}
-        title="Session Presets"
-        description="Customize each preset so it stays within the allowed limits."
+        title={copy.title}
+        description={copy.description}
       />
       <ChatConfigCardContent className="space-y-6">
         <GridPanel className="space-y-4 rounded-2xl border border-[var(--ai-role-border-muted)] bg-[var(--ai-role-surface-1)] px-4 py-4 shadow-sm">
           <div className="grid grid-cols-[minmax(200px,1fr)_repeat(4,minmax(0,1fr))] items-center gap-4 t-eyebrow text-[var(--ai-text-muted)]">
-            <div className={sessionGridSectionLabelClass}>Setting</div>
+            <div className={sessionGridSectionLabelClass}>
+              {copy.settingColumn}
+            </div>
             {presetDisplayOrder.map((presetKey) => (
               <div
                 key={`session-preset-header-${presetKey}`}
@@ -576,26 +598,29 @@ export function SessionPresetsCard({
             ))}
           </div>
           <div className="space-y-3">
-            {renderRow("Additional user system prompt", (presetKey) => {
+            {renderRow(copy.rows.additionalPrompt, (presetKey) => {
               const preset = presets[presetKey];
               return (
                 <PromptWithCounter
-                  label="Additional user system prompt"
+                  label={copy.rows.additionalPrompt}
                   labelClassName="sr-only"
                   value={preset.additionalSystemPrompt ?? ""}
                   maxLength={2000}
-                  helperText="System prompt appended on top of the base prompt for this preset. Up to 2000 characters."
+                  helperText={copy.additionalPromptHelp}
                   onChange={(value) =>
                     handleAdditionalSystemPromptChange(presetKey, value)
                   }
                 />
               );
             })}
-            {renderRow("LLM Model", (presetKey) => {
+            {renderRow(copy.rows.llmModel, (presetKey) => {
               const resolution = presetResolutions[presetKey];
               const wasSubstituted = resolution?.wasSubstituted;
               const substitutionTooltip = wasSubstituted
-                ? `This preset uses ${resolution.requestedModelId}, which is unavailable. It will run as ${resolution.resolvedModelId} at runtime.`
+                ? copy.modelSubstituted(
+                    resolution.requestedModelId,
+                    resolution.resolvedModelId,
+                  )
                 : undefined;
               return (
                 <div className="flex items-center gap-2">
@@ -606,7 +631,9 @@ export function SessionPresetsCard({
                     }
                   >
                     <SelectTrigger
-                      aria-label={`LLM Model for ${presetDisplayNames[presetKey]}`}
+                      aria-label={copy.llmModelAriaLabel(
+                        presetDisplayNames[presetKey],
+                      )}
                     />
                     <SelectContent>
                       {llmModelOptions.map((option) => {
@@ -615,9 +642,9 @@ export function SessionPresetsCard({
                           : undefined;
                         const backendLabel =
                           localProvider === "lmstudio"
-                            ? "LM Studio"
+                            ? backendCopy.lmstudio
                             : localProvider === "ollama"
-                              ? "Ollama"
+                              ? backendCopy.ollama
                               : undefined;
                         const backendEnabled =
                           localProvider === "ollama"
@@ -628,7 +655,10 @@ export function SessionPresetsCard({
                         const disabledByEnv =
                           Boolean(localProvider) && !backendEnabled;
                         const optionTooltip = disabledByEnv
-                          ? `${backendLabel ?? "Local backend"} is unavailable in this environment. Using ${defaultLlmModelId} instead.`
+                          ? backendCopy.unavailable(
+                              backendLabel ?? backendCopy.fallback,
+                              defaultLlmModelId,
+                            )
                           : undefined;
                         const optionAllowed = normalizedAllowlistSet.has(
                           option.id,
@@ -659,7 +689,7 @@ export function SessionPresetsCard({
                 </div>
               );
             })}
-            {renderRow("Reasoning Effort", (presetKey) => {
+            {renderRow(copy.rows.reasoningEffort, (presetKey) => {
               const preset = presets[presetKey];
               const modelOption = llmModelOptions.find(
                 (option) => option.id === preset.llmModel,
@@ -675,7 +705,7 @@ export function SessionPresetsCard({
                   (option) =>
                     option.value ===
                     (config.generation?.reasoningEffort ?? "provider-default"),
-                )?.label ?? "Provider default";
+                )?.label ?? effortCopy.providerDefault.label;
               return (
                 <div className="flex items-center gap-2">
                   <Select
@@ -685,14 +715,16 @@ export function SessionPresetsCard({
                     }
                   >
                     <SelectTrigger
-                      aria-label={`Reasoning Effort for ${presetDisplayNames[presetKey]}`}
+                      aria-label={copy.reasoningEffortAriaLabel(
+                        presetDisplayNames[presetKey],
+                      )}
                     />
                     <SelectContent>
                       <SelectItem
                         value={INHERIT_REASONING_EFFORT}
-                        title="Follow the global Generation controls setting."
+                        title={copy.reasoningInheritHint}
                       >
-                        {`Inherit (${inheritedLabel})`}
+                        {copy.reasoningInherit(inheritedLabel)}
                       </SelectItem>
                       {PRESET_REASONING_EFFORT_OPTIONS.map((option) => (
                         <SelectItem key={option.value} value={option.value}>
@@ -706,13 +738,15 @@ export function SessionPresetsCard({
                       aria-hidden="true"
                       className="text-[color:var(--ai-text-muted)]"
                       size={14}
-                      title={`${modelOption?.label ?? preset.llmModel} does not support reasoning effort. This setting has no effect until this preset uses a reasoning-capable model.`}
+                      title={copy.reasoningUnsupported(
+                        modelOption?.label ?? preset.llmModel,
+                      )}
                     />
                   )}
                 </div>
               );
             })}
-            {renderRow("Embedding Model", (presetKey) => (
+            {renderRow(copy.rows.embeddingModel, (presetKey) => (
               <Select
                 value={presets[presetKey].embeddingModel}
                 onValueChange={(value) =>
@@ -723,7 +757,9 @@ export function SessionPresetsCard({
                 }
               >
                 <SelectTrigger
-                  aria-label={`Embedding Model for ${presetDisplayNames[presetKey]}`}
+                  aria-label={copy.embeddingModelAriaLabel(
+                    presetDisplayNames[presetKey],
+                  )}
                 />
                 <SelectContent>
                   {EMBEDDING_MODEL_OPTIONS.map((space) => (
@@ -742,7 +778,7 @@ export function SessionPresetsCard({
                 </SelectContent>
               </Select>
             ))}
-            {renderRow("Require local backend", (presetKey) => {
+            {renderRow(copy.rows.requireLocal, (presetKey) => {
               const preset = presets[presetKey];
               const modelOption = llmModelOptions.find(
                 (option) => option.id === preset.llmModel,
@@ -751,11 +787,10 @@ export function SessionPresetsCard({
               const localBackend =
                 modelOption?.localBackend ??
                 (isLocalModel ? modelOption?.provider : undefined);
-              const baseDescription =
-                "If enabled, this preset can only run on local LLM engines.";
+              const baseDescription = copy.requireLocal.description;
               const cloudWarning =
                 preset.requireLocal && !isLocalModel
-                  ? "This model is cloud-only. With “Require local backend” enabled, it will always fail."
+                  ? copy.requireLocal.cloudOnly
                   : null;
               const mismatchWarning =
                 preset.requireLocal &&
@@ -763,11 +798,13 @@ export function SessionPresetsCard({
                 localBackend &&
                 localLlmBackendEnv &&
                 localBackend !== localLlmBackendEnv
-                  ? "LOCAL_LLM_BACKEND does not match this model’s backend. This preset may fail at runtime."
+                  ? copy.requireLocal.backendMismatch
                   : null;
               return (
                 <CheckboxChoice
-                  label={<span className="sr-only">Require local backend</span>}
+                  label={
+                    <span className="sr-only">{copy.rows.requireLocal}</span>
+                  }
                   description={
                     <span className="flex flex-col gap-1">
                       <span className="ai-helper-text">{baseDescription}</span>
@@ -792,12 +829,12 @@ export function SessionPresetsCard({
                 />
               );
             })}
-            {renderRow("Safe Mode", (presetKey) => {
+            {renderRow(copy.rows.safeMode, (presetKey) => {
               const preset = presets[presetKey];
               return (
                 <CheckboxChoice
-                  label={<span className="sr-only">Safe Mode</span>}
-                  description="Turn on conservative LangChain defaults (no retrieval or enhancements) to keep the runtime responsive when dependencies are unstable."
+                  label={<span className="sr-only">{copy.rows.safeMode}</span>}
+                  description={copy.safeModeDescription}
                   layout="stacked"
                   checked={Boolean(preset.safeMode)}
                   onCheckedChange={(checked) =>
@@ -811,7 +848,9 @@ export function SessionPresetsCard({
             })}
           </div>
           <div className="grid grid-cols-[minmax(200px,1fr)_repeat(4,minmax(0,1fr))] gap-4 items-start rounded-2xl border border-[var(--ai-role-border-muted)] bg-[var(--ai-role-surface-2)]/50 px-4 py-3">
-            <div className={sessionGridSectionLabelClass}>Retrieval (RAG)</div>
+            <div className={sessionGridSectionLabelClass}>
+              {copy.retrieval.heading}
+            </div>
             {presetDisplayOrder.map((presetKey) => (
               <div
                 key={`retrieval-section-${presetKey}`}
@@ -823,7 +862,7 @@ export function SessionPresetsCard({
           </div>
           <div className="grid grid-cols-[minmax(200px,1fr)_repeat(4,minmax(0,1fr))] gap-4 items-start rounded-2xl border border-[var(--ai-role-border-muted)] bg-[var(--ai-role-surface-2)]/50 px-4 py-3">
             <div className={sessionGridSectionLabelClass}>
-              Context & History
+              {copy.context.heading}
             </div>
             {presetDisplayOrder.map((presetKey) => (
               <div

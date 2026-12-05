@@ -198,7 +198,7 @@ void test("a stale latest run shows its age in the warning tone", async () => {
       })}
     />,
   );
-  const tile = tileByLabel(view.container, "Last Run");
+  const tile = tileByLabel(view.container, "Last run");
   const pills = [...tile.querySelectorAll("[data-tone]")].map((pill) => [
     text(pill),
     (pill as HTMLElement).dataset.tone,
@@ -218,7 +218,7 @@ void test("a stale latest run shows its age in the warning tone", async () => {
 
 void test("a fresh run carries no stale marker", async () => {
   const view = await render(<SystemHealthSection health={makeHealth()} />);
-  const tile = tileByLabel(view.container, "Last Run");
+  const tile = tileByLabel(view.container, "Last run");
   assert.doesNotMatch(text(tile), /Stale/);
   assert.equal(text(tile.querySelector(".ai-stat__delta")), "5h ago");
   await view.cleanup();
@@ -241,7 +241,7 @@ void test("unknown is a hollow, labelled state rather than a filled pill", async
       })}
     />,
   );
-  const tile = tileByLabel(view.container, "Last Run");
+  const tile = tileByLabel(view.container, "Last run");
   const pill = tile.querySelector("[data-tone]");
   assert.ok(pill);
   assert.equal((pill as HTMLElement).dataset.hollow, "true");
@@ -269,7 +269,7 @@ void test("zero errors read as an explicit all-clear", async () => {
   assert.equal(text(clear), "None");
   assert.ok(clear.querySelector("svg"), "a check glyph accompanies it");
   // A real zero that is not a fault count keeps its number.
-  assert.equal(valueOf(tileByLabel(view.container, "Docs Skipped")), "0");
+  assert.equal(valueOf(tileByLabel(view.container, "Docs skipped")), "0");
   await view.cleanup();
 });
 
@@ -285,12 +285,12 @@ void test("lifecycle fault counts at zero are all-clear, soft deletes stay numer
       recentWindowLabel="7d"
     />,
   );
-  const missing = tileByLabel(view.container, "Missing Docs (7d)");
+  const missing = tileByLabel(view.container, "Missing docs (7d)");
   assert.equal(text(missing.querySelector('[data-state="all-clear"]')), "None");
-  const auth = tileByLabel(view.container, "Auth Errors (7d)");
+  const auth = tileByLabel(view.container, "Auth errors (7d)");
   assert.equal(valueOf(auth), "2");
   assert.match(text(auth), /Check source permissions/);
-  assert.equal(valueOf(tileByLabel(view.container, "Soft Deleted")), "0");
+  assert.equal(valueOf(tileByLabel(view.container, "Soft deleted")), "0");
   await view.cleanup();
 });
 

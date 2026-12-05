@@ -9,6 +9,9 @@ import {
 import { Card } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { adminCopy } from "@/lib/ui-copy/admin";
+
+const copy = adminCopy.chatConfig.coreBehavior;
 
 export type CoreBehaviorCardProps = {
   config: AdminChatConfig;
@@ -37,18 +40,18 @@ export function CoreBehaviorCard({
     <Card>
       <ChatConfigCardHeader
         icon={<FiSettings aria-hidden="true" />}
-        title="Core Behavior &amp; Base Prompt"
-        description="Define the base system prompt plus the user-facing summary shown in the chat settings drawer."
+        title={copy.title}
+        description={copy.description}
       />
       <ChatConfigCardContent className="space-y-5">
         <ConfigBox className="space-y-4">
           <p className="ai-label-overline ai-label-overline--muted">
-            Behavior rules
+            {copy.rulesHeading}
           </p>
           <div className="space-y-5">
             <div className="ai-field">
               <Label htmlFor="coreSummary" className="ai-field__label">
-                Base system prompt summary
+                {copy.summary.label}
               </Label>
               <Textarea
                 id="coreSummary"
@@ -64,13 +67,12 @@ export function CoreBehaviorCard({
                 id="core-summary-description"
                 className="ai-field__description"
               >
-                Shown in the chat settings drawer. End users never see the full
-                base system prompt.
+                {copy.summary.description}
               </p>
             </div>
             <div className="ai-field">
               <Label htmlFor="baseSystemPrompt" className="ai-field__label">
-                Base system prompt (admin-only)
+                {copy.systemPrompt.label}
               </Label>
               <Textarea
                 id="baseSystemPrompt"

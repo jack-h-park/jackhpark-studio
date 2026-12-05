@@ -13,6 +13,9 @@ import { Input } from "@/components/ui/input";
 import { RAG_WEIGHT_MAX, RAG_WEIGHT_MIN } from "@/hooks/use-admin-chat-config";
 import { DOC_TYPE_OPTIONS, PERSONA_TYPE_OPTIONS } from "@/lib/rag/metadata";
 import { DOC_TYPE_WEIGHTS, PERSONA_WEIGHTS } from "@/lib/rag/ranking";
+import { adminCopy } from "@/lib/ui-copy/admin";
+
+const copy = adminCopy.chatConfig.ragRanking;
 
 export type RagRankingCardProps = {
   ragRanking: AdminChatConfig["ragRanking"];
@@ -35,17 +38,15 @@ export function RagRankingCard({
     <Card>
       <ChatConfigCardHeader
         icon={<FiBarChart2 aria-hidden="true" />}
-        title="RAG Document Ranking"
+        title={copy.title}
         description={
           <>
-            Adjust how strongly different document and persona types influence
-            retrieval. Values multiply the base similarity score before
-            rerankers (MMR, Cohere, etc.).{" "}
+            {copy.description}{" "}
             <Link
               href="/admin/documents"
               className="underline underline-offset-2 hover:text-[color:var(--ai-text-strong)]"
             >
-              Edit per-document metadata →
+              {copy.editMetadataLink}
             </Link>
           </>
         }
@@ -54,10 +55,10 @@ export function RagRankingCard({
         <GridPanel className="gap-4 rounded-2xl border border-[var(--ai-role-border-muted)] bg-[var(--ai-role-surface-1)] px-4 py-4">
           <div className="grid grid-cols-[minmax(180px,1fr)_minmax(0,1fr)] gap-3 items-start">
             <div className="t-eyebrow text-[color:var(--ai-text-strong)]">
-              Doc type
+              {copy.columns.docType}
             </div>
             <div className="t-eyebrow text-[color:var(--ai-text-strong)]">
-              Weight
+              {copy.columns.weight}
             </div>
             {DOC_TYPE_OPTIONS.map((docType) => {
               const label = docType.replace("_", " ");
@@ -83,26 +84,23 @@ export function RagRankingCard({
                           Number(event.target.value) || 0,
                         )
                       }
-                      aria-label={`${label} weight`}
+                      aria-label={copy.weightAriaLabel(label)}
                     />
                   </div>
                 </Fragment>
               );
             })}
           </div>
-          <p className="mt-3 ai-meta-text">
-            1.0 = neutral. Values above 1.0 make that type more likely to appear
-            in RAG; values below 1.0 make it less likely.
-          </p>
+          <p className="mt-3 ai-meta-text">{copy.docTypeHelp}</p>
         </GridPanel>
 
         <GridPanel className="gap-4 rounded-2xl border border-[var(--ai-role-border-muted)] bg-[var(--ai-role-surface-1)] px-4 py-4">
           <div className="grid grid-cols-[minmax(180px,1fr)_minmax(0,1fr)] gap-3 items-start">
             <div className="t-eyebrow text-[color:var(--ai-text-strong)]">
-              Persona type
+              {copy.columns.personaType}
             </div>
             <div className="t-eyebrow text-[color:var(--ai-text-strong)]">
-              Weight
+              {copy.columns.weight}
             </div>
             {PERSONA_TYPE_OPTIONS.map((persona) => {
               const label = persona.replace("_", " ");
@@ -128,17 +126,14 @@ export function RagRankingCard({
                           Number(event.target.value) || 0,
                         )
                       }
-                      aria-label={`${label} weight`}
+                      aria-label={copy.weightAriaLabel(label)}
                     />
                   </div>
                 </Fragment>
               );
             })}
           </div>
-          <p className="mt-3 ai-meta-text">
-            Use persona weights to slightly favor professional-facing documents
-            or de-emphasize purely personal content. 1.0 = neutral.
-          </p>
+          <p className="mt-3 ai-meta-text">{copy.personaHelp}</p>
         </GridPanel>
       </ChatConfigCardContent>
     </Card>

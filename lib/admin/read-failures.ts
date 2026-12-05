@@ -6,6 +6,10 @@
  * reads failed).
  */
 
+import { adminCopy } from "@/lib/ui-copy/admin";
+
+const copy = adminCopy.states;
+
 export type AdminReadFailure = {
   /** Owner-facing name of what could not be read, e.g. "Run history". */
   source: string;
@@ -20,9 +24,9 @@ export type ReadErrorLike = {
 
 export function describeReadError(error: ReadErrorLike): string {
   if (!error) {
-    return "Unknown error";
+    return copy.unknownError;
   }
-  const message = error.message?.trim() || "Unknown error";
+  const message = error.message?.trim() || copy.unknownError;
   const code = error.code?.trim();
   return code ? `${code}: ${message}` : message;
 }
@@ -59,8 +63,8 @@ export function summarizeReadFailures(
   if (failures.length >= totalReads) {
     return {
       kind: "error",
-      title: `Couldn't load ${subject}`,
-      hint: "None of the reads answered, so nothing below reflects the current state. Retry, or check the Supabase connection.",
+      title: copy.readFailure.errorTitle(subject),
+      hint: copy.readFailure.errorHint,
       details,
     };
   }
@@ -68,18 +72,8 @@ export function summarizeReadFailures(
   const names = failures.map((failure) => failure.source);
   return {
     kind: "partial",
-    title: `Some ${subject} couldn't be loaded`,
-    hint: `Not loaded: ${formatList(names)}. Everything else on this page is current.`,
+    title: copy.readFailure.partialTitle(subject),
+    hint: copy.readFailure.partialHint(copy.readFailure.sourceList(names)),
     details,
   };
-}
-
-function formatList(items: string[]): string {
-  if (items.length <= 1) {
-    return items.join("");
-  }
-  if (items.length === 2) {
-    return `${items[0]} and ${items[1]}`;
-  }
-  return `${items.slice(0, -1).join(", ")} and ${items.at(-1)}`;
 }

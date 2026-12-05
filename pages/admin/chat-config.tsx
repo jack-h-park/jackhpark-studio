@@ -15,6 +15,7 @@ import {
 } from "@/lib/server/admin-chat-config";
 import { buildPresetModelResolutions } from "@/lib/server/model-resolution";
 import { adminTabTitle } from "@/lib/tab-title";
+import { adminCopy } from "@/lib/ui-copy/admin";
 import {
   type AdminChatConfig,
   type AdminChatRuntimeMeta,
@@ -26,7 +27,7 @@ export type PageProps = {
   runtimeMeta: AdminChatRuntimeMeta;
 };
 
-const PAGE_NAME = "Chat configuration";
+const PAGE_NAME = adminCopy.chatConfig.page.name;
 const PAGE_TAB_TITLE = adminTabTitle(PAGE_NAME);
 
 export default function ChatConfigPage({

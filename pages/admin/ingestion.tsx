@@ -50,19 +50,15 @@ import {
 } from "@/lib/server/page-url";
 import { getSupabaseAdminClient } from "@/lib/supabase-admin";
 import { adminTabTitle } from "@/lib/tab-title";
+import { adminCopy } from "@/lib/ui-copy/admin";
 
-const PAGE_NAME = "Ingestion";
+const copy = adminCopy.ingestion;
+const PAGE_NAME = copy.page.name;
 const PAGE_TAB_TITLE = adminTabTitle(PAGE_NAME);
-const PAGE_QUESTION =
-  "Is the RAG corpus healthy and current, or does it need a manual run?";
+const PAGE_QUESTION = copy.page.subtitle;
 
 /** The independent reads behind this page, named for the owner. */
-const READ_SOURCES = {
-  snapshots: "Dataset snapshots",
-  runs: "Run history",
-  documentStats: "Document counts",
-  lifecycle: "Lifecycle counts",
-} as const;
+const READ_SOURCES = copy.page.readSources;
 const INGESTION_READ_COUNT = Object.keys(READ_SOURCES).length;
 
 type PageProps = {
@@ -89,7 +85,7 @@ function IngestionDashboard({
   const loadSummary = summarizeReadFailures(
     readFailures,
     INGESTION_READ_COUNT,
-    "ingestion data",
+    copy.page.loadSubject,
   );
   const failedSources = new Set(readFailures.map((f) => f.source));
 
@@ -115,7 +111,7 @@ function IngestionDashboard({
           )}
 
           <div className="space-y-3">
-            <h2 className="t-h2 pl-1">Pipeline health</h2>
+            <h2 className="t-h2 pl-1">{copy.sections.pipelineHealth}</h2>
             <SystemHealthSection health={systemHealth} />
             <LifecycleSummarySection
               summary={lifecycleSummary}
@@ -124,7 +120,7 @@ function IngestionDashboard({
           </div>
 
           <div className="space-y-3">
-            <h2 className="t-h2 pl-1">Dataset</h2>
+            <h2 className="t-h2 pl-1">{copy.sections.dataset}</h2>
             <SnapshotPreviewPanel overview={datasetSnapshot} />
             <RagDocumentsOverview
               stats={documentsStats}
@@ -325,7 +321,7 @@ export const getServerSideProps: GetServerSideProps<PageProps> = async (
         pageSize,
         totalCount,
         totalPages,
-        error: runsError ? "Run history couldn't be read." : null,
+        error: runsError ? copy.page.runHistoryUnreadable : null,
       },
       documentsStats,
       lifecycleSummary: docsError
@@ -334,9 +330,10 @@ export const getServerSideProps: GetServerSideProps<PageProps> = async (
             recentMissingCount,
             softDeletedCount,
             recentAuthErrorCount,
-            recentWindowLabel: `${recentWindowDays}d`,
+            recentWindowLabel:
+              copy.lifecycleSummary.windowLabel(recentWindowDays),
           },
-      lifecycleWindowLabel: `${recentWindowDays}d`,
+      lifecycleWindowLabel: copy.lifecycleSummary.windowLabel(recentWindowDays),
       readFailures,
     },
   };

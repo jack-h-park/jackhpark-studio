@@ -29,8 +29,11 @@ import {
   formatExpectedInterval,
   type RunFreshness,
 } from "@/lib/admin/run-freshness";
+import { adminCopy } from "@/lib/ui-copy/admin";
 
 import styles from "./SystemHealthSection.module.css";
+
+const copy = adminCopy.ingestion.systemHealth;
 
 type SystemHealthStatTileProps = {
   label: ReactNode;
@@ -47,14 +50,17 @@ export function describeRunFreshness(
   const expected = formatExpectedInterval(freshness.expectedIntervalMs);
   switch (freshness.state) {
     case "unknown":
-      return { text: "No result recorded yet", tone: "muted" };
+      return { text: copy.lastRunAge.unknown, tone: "muted" };
     case "stale":
       return {
-        text: `Stale: last result ${formatAge(freshness.ageMs)} ago, runs are expected ${expected}`,
+        text: copy.lastRunAge.stale(formatAge(freshness.ageMs), expected),
         tone: "warning",
       };
     case "fresh":
-      return { text: `${formatAge(freshness.ageMs)} ago`, tone: "muted" };
+      return {
+        text: copy.lastRunAge.fresh(formatAge(freshness.ageMs)),
+        tone: "muted",
+      };
   }
 }
 
@@ -84,27 +90,39 @@ export function SystemHealthSection({
   health: SystemHealthOverview;
 }): JSX.Element {
   const statusLabel =
-    health.status === "unknown" ? "Unknown" : getStatusLabel(health.status);
+    health.status === "unknown"
+      ? copy.status.unknown
+      : getStatusLabel(health.status);
   const runTimestamp = health.endedAt ?? health.startedAt;
   const lastFailureTimestamp = health.lastFailureAt;
 
   // Run IDs and timestamps used to live only in tooltips; a tooltip may add
   // detail but is never the only place a fact is (guidelines § 4).
   const runFacts: { label: string; value: ReactNode; mono?: boolean }[] = [
-    { label: "Last run ID", value: health.runId ?? EMPTY_VALUE, mono: true },
-    { label: "Started", value: <ClientSideDate value={health.startedAt} /> },
-    { label: "Updated", value: <ClientSideDate value={runTimestamp} /> },
     {
-      label: "Snapshot captured",
+      label: copy.facts.lastRunId,
+      value: health.runId ?? EMPTY_VALUE,
+      mono: true,
+    },
+    {
+      label: copy.facts.started,
+      value: <ClientSideDate value={health.startedAt} />,
+    },
+    {
+      label: copy.facts.updated,
+      value: <ClientSideDate value={runTimestamp} />,
+    },
+    {
+      label: copy.facts.snapshotCaptured,
       value: <ClientSideDate value={health.snapshotCapturedAt} />,
     },
     {
-      label: "Last failure run ID",
+      label: copy.facts.lastFailureRunId,
       value: health.lastFailureRunId ?? EMPTY_VALUE,
       mono: true,
     },
     {
-      label: "Last failure at",
+      label: copy.facts.lastFailureAt,
       value: <ClientSideDate value={lastFailureTimestamp} />,
     },
   ];
@@ -113,7 +131,7 @@ export function SystemHealthSection({
     runStatusVariantMap[health.lastFailureStatus ?? "failed"] ?? "muted";
   const lastFailureLabel = health.lastFailureStatus
     ? getStatusLabel(health.lastFailureStatus)
-    : "Failed";
+    : copy.status.failed;
   const lastFailureValueClassName = health.lastFailureRunId
     ? styles.kpiValuePillWrap
     : styles.kpiValueFallback;
@@ -133,32 +151,34 @@ export function SystemHealthSection({
         <StatusPill variant={runStatusVariantMap[health.status] ?? "muted"}>
           {statusLabel}
         </StatusPill>
-        {isStale ? <StatusPill variant="warning">Stale</StatusPill> : null}
+        {isStale ? (
+          <StatusPill variant="warning">{copy.status.stale}</StatusPill>
+        ) : null}
       </>
     );
 
   const coreKpis = [
     {
       key: "lastRun",
-      label: "Last Run",
+      label: copy.tiles.lastRun,
       value: lastRunValue,
       valueClassName: styles.kpiValuePillWrap,
       delta: describeRunFreshness(health.freshness),
     },
     {
       key: "duration",
-      label: "Duration",
+      label: copy.tiles.duration,
       value: formatDuration(health.durationMs),
     },
     {
       key: "errors",
-      label: "Errors",
+      label: copy.tiles.errors,
       value: <FaultCountValue display={errorsDisplay} />,
       isValueMuted: errorsDisplay.state === "missing",
     },
     {
       key: "skipped",
-      label: "Docs Skipped",
+      label: copy.tiles.docsSkipped,
       value: skippedDocsValue,
       isValueMuted: skippedDocsValue === MISSING_VALUE,
     },
@@ -167,30 +187,30 @@ export function SystemHealthSection({
   const secondaryKpis = [
     {
       key: "queueDepth",
-      label: "Queue Depth",
+      label: copy.tiles.queueDepth,
       value: queueDepthValue,
       isValueMuted: queueDepthValue === MISSING_VALUE,
     },
     {
       key: "pendingRuns",
-      label: "Pending Runs",
+      label: copy.tiles.pendingRuns,
       value: pendingRunsValue,
       isValueMuted: pendingRunsValue === MISSING_VALUE,
     },
     {
       key: "retryCount",
-      label: "Retry Count",
+      label: copy.tiles.retryCount,
       value: retryCountValue,
       isValueMuted: retryCountValue === MISSING_VALUE,
     },
     {
       key: "lastFailure",
-      label: "Last Failure",
+      label: copy.tiles.lastFailure,
       value: health.lastFailureRunId ? (
         <StatusPill variant={lastFailureVariant}>{lastFailureLabel}</StatusPill>
       ) : (
         <span className="ai-meta-text font-normal italic">
-          No failures recorded.
+          {copy.noFailures}
         </span>
       ),
       valueClassName: lastFailureValueClassName,
@@ -202,13 +222,10 @@ export function SystemHealthSection({
       <CardHeader className="gap-1">
         <div className="flex items-center gap-2">
           <CardTitle icon={<FiCpu aria-hidden="true" />}>
-            System Health
+            {copy.title}
           </CardTitle>
         </div>
-        <CardDescription>
-          Errors and skipped documents come from the latest run; queue figures
-          were captured with the latest snapshot.
-        </CardDescription>
+        <CardDescription>{copy.description}</CardDescription>
       </CardHeader>
       <CardContent className="space-y-4 p-3">
         <GridPanel className={styles.kpiGrid}>
@@ -224,7 +241,9 @@ export function SystemHealthSection({
           ))}
         </GridPanel>
         <div className={styles.queueStateSection}>
-          <span className={styles.queueStateSectionLabel}>Queue state</span>
+          <span className={styles.queueStateSectionLabel}>
+            {copy.queueState}
+          </span>
           <GridPanel className={styles.kpiGrid}>
             {secondaryKpis.map((tile) => (
               <SystemHealthStatTile

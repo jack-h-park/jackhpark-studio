@@ -2,15 +2,12 @@ import { type JSX, useCallback, useEffect, useRef, useState } from "react";
 
 import styles from "@/components/admin/chat-config/chat-config.module.css";
 import { Button } from "@/components/ui/button";
+import { adminCopy } from "@/lib/ui-copy/admin";
+
+const copy = adminCopy.chatConfig.resetChanges;
 
 export function describeDiscardedSections(sections: string[]): string {
-  if (sections.length <= 1) {
-    return sections.join("");
-  }
-  if (sections.length === 2) {
-    return `${sections[0]} and ${sections[1]}`;
-  }
-  return `${sections.slice(0, -1).join(", ")} and ${sections.at(-1)}`;
+  return copy.sectionList(sections);
 }
 
 /**
@@ -61,11 +58,11 @@ export function ResetChangesControl({
     return (
       <div
         role="group"
-        aria-label="Confirm reset"
+        aria-label={copy.confirmAriaLabel}
         className={styles.resetConfirm}
       >
         <p className={styles.resetConfirmText}>
-          {`Discard unsaved changes to ${describeDiscardedSections(changedSections)}? This can't be undone.`}
+          {copy.confirmPrompt(describeDiscardedSections(changedSections))}
         </p>
         <Button
           ref={keepEditingRef}
@@ -73,7 +70,7 @@ export function ResetChangesControl({
           type="button"
           onClick={cancel}
         >
-          Keep editing
+          {copy.keepEditing}
         </Button>
         <Button
           variant="outline"
@@ -84,7 +81,7 @@ export function ResetChangesControl({
             onReset();
           }}
         >
-          Discard changes
+          {copy.discardChanges}
         </Button>
       </div>
     );
@@ -104,7 +101,7 @@ export function ResetChangesControl({
         setIsAsking(true);
       }}
     >
-      Reset
+      {copy.reset}
     </Button>
   );
 }

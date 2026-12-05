@@ -16,6 +16,9 @@ import {
   getIngestionTypeLabel,
   getStatusLabel,
 } from "@/lib/admin/recent-runs-filters";
+import { adminCopy } from "@/lib/ui-copy/admin";
+
+const copy = adminCopy.ingestion.recentRuns.filters;
 
 export type RecentRunsFiltersProps = {
   statusFilter: RunStatus | typeof ALL_FILTER_VALUE;
@@ -74,7 +77,7 @@ export function RecentRunsFilters({
     {
       id: "recent-status-filter",
       htmlFor: "recent-status-filter",
-      label: "Status",
+      label: copy.status.label,
       control: (
         <Select
           value={statusFilter}
@@ -84,10 +87,10 @@ export function RecentRunsFilters({
         >
           <SelectTrigger
             id="recent-status-filter"
-            aria-label="Filter runs by status"
+            aria-label={copy.status.ariaLabel}
           />
           <SelectContent>
-            <SelectItem value={ALL_FILTER_VALUE}>All statuses</SelectItem>
+            <SelectItem value={ALL_FILTER_VALUE}>{copy.status.all}</SelectItem>
             {statusOptions.map((status) => (
               <SelectItem key={status} value={status}>
                 {getStatusLabel(status)}
@@ -100,7 +103,7 @@ export function RecentRunsFilters({
     {
       id: "recent-type-filter",
       htmlFor: "recent-type-filter",
-      label: "Type",
+      label: copy.type.label,
       control: (
         <Select
           value={ingestionTypeFilter}
@@ -112,10 +115,10 @@ export function RecentRunsFilters({
         >
           <SelectTrigger
             id="recent-type-filter"
-            aria-label="Filter runs by ingestion type"
+            aria-label={copy.type.ariaLabel}
           />
           <SelectContent>
-            <SelectItem value={ALL_FILTER_VALUE}>All types</SelectItem>
+            <SelectItem value={ALL_FILTER_VALUE}>{copy.type.all}</SelectItem>
             {ingestionTypeOptions.map((type) => (
               <SelectItem key={type} value={type}>
                 {getIngestionTypeLabel(type)}
@@ -128,7 +131,7 @@ export function RecentRunsFilters({
     {
       id: "recent-source-filter",
       htmlFor: "recent-source-filter",
-      label: "Source",
+      label: copy.source.label,
       control: (
         <Select
           value={sourceFilter}
@@ -136,10 +139,10 @@ export function RecentRunsFilters({
         >
           <SelectTrigger
             id="recent-source-filter"
-            aria-label="Filter runs by source"
+            aria-label={copy.source.ariaLabel}
           />
           <SelectContent>
-            <SelectItem value={ALL_FILTER_VALUE}>All sources</SelectItem>
+            <SelectItem value={ALL_FILTER_VALUE}>{copy.source.all}</SelectItem>
             {sourceOptions.map((source) => (
               <SelectItem key={source} value={source}>
                 {source}
@@ -152,7 +155,7 @@ export function RecentRunsFilters({
     {
       id: "recent-embedding-filter",
       htmlFor: "recent-embedding-filter",
-      label: "Embedding model",
+      label: copy.embedding.label,
       control: (
         <Select
           value={embeddingProviderFilter}
@@ -160,10 +163,12 @@ export function RecentRunsFilters({
         >
           <SelectTrigger
             id="recent-embedding-filter"
-            aria-label="Filter runs by embedding model"
+            aria-label={copy.embedding.ariaLabel}
           />
           <SelectContent>
-            <SelectItem value={ALL_FILTER_VALUE}>All models</SelectItem>
+            <SelectItem value={ALL_FILTER_VALUE}>
+              {copy.embedding.all}
+            </SelectItem>
             {embeddingProviderOptions.map((provider) => (
               <SelectItem key={provider} value={provider}>
                 {getEmbeddingFilterLabel(provider)}
@@ -176,7 +181,7 @@ export function RecentRunsFilters({
     {
       id: "recent-started-from",
       htmlFor: "recent-started-from",
-      label: "Started After",
+      label: copy.startedAfter,
       control: (
         <Input
           id="recent-started-from"
@@ -194,7 +199,7 @@ export function RecentRunsFilters({
     {
       id: "recent-started-to",
       htmlFor: "recent-started-to",
-      label: "Started Before",
+      label: copy.startedBefore,
       control: (
         <Input
           id="recent-started-to"
@@ -221,12 +226,12 @@ export function RecentRunsFilters({
       labelClassName="text-[color:var(--ai-text-muted)]"
       onReset={onResetFilters}
       canReset={canReset}
-      resetLabel="Reset view"
+      resetLabel={copy.reset}
       activeFilterCount={activeFilterCount}
       actions={
         <CheckboxChoice
           className="select-none"
-          label="Hide skipped runs"
+          label={copy.hideSkipped}
           checked={hideSkipped}
           onCheckedChange={onHideSkippedChange}
           disabled={isLoading}

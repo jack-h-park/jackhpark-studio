@@ -8,8 +8,11 @@ import { RecentRunsTable } from "@/components/admin/ingestion/recent-runs-table"
 import { CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useRecentRuns } from "@/hooks/useRecentRuns";
 import { getStringMetadata } from "@/lib/admin/ingestion-metadata";
+import { adminCopy } from "@/lib/ui-copy/admin";
 
 import recentStyles from "./RecentRunsPanel.module.css";
+
+const copy = adminCopy.ingestion.recentRuns;
 
 export function RecentRunsSection({
   initial,
@@ -30,11 +33,9 @@ export function RecentRunsSection({
       <CardHeader className={recentStyles.panelHeaderRow}>
         <div>
           <CardTitle icon={<FiLayers aria-hidden="true" />}>
-            Recent Runs
+            {copy.title}
           </CardTitle>
-          <p className={recentStyles.panelSubtitle}>
-            Latest ingestion activity from manual and scheduled jobs.
-          </p>
+          <p className={recentStyles.panelSubtitle}>{copy.subtitle}</p>
         </div>
       </CardHeader>
       <CardContent className="space-y-4">

@@ -1,4 +1,7 @@
 import type { AdminChatConfig } from "@/types/chat-config";
+import { adminCopy } from "@/lib/ui-copy/admin";
+
+const sections = adminCopy.chatConfig.changeSections;
 
 /**
  * Owner-facing names for each part of the chat configuration, matching the
@@ -6,21 +9,21 @@ import type { AdminChatConfig } from "@/types/chat-config";
  * Keys that share a card share a label; labels appear in page order.
  */
 const SECTION_LABELS: Record<keyof AdminChatConfig, string> = {
-  allowlist: "Allowlist",
-  baseSystemPrompt: "Core behavior & base prompt",
-  baseSystemPromptSummary: "Core behavior & base prompt",
-  summaryPresets: "Summary presets",
-  guardrails: "Guardrail keywords & fallbacks",
-  numericLimits: "Numeric limits",
-  ragRanking: "RAG document ranking",
-  presets: "Session presets",
-  hydeMode: "Retrieval modes",
-  rewriteMode: "Retrieval modes",
-  ragMultiQueryMode: "Retrieval modes",
-  ragMultiQueryMaxQueries: "Retrieval modes",
-  telemetry: "Telemetry",
-  cache: "Caching",
-  generation: "Generation controls",
+  allowlist: sections.allowlist,
+  baseSystemPrompt: sections.coreBehavior,
+  baseSystemPromptSummary: sections.coreBehavior,
+  summaryPresets: sections.summaryPresets,
+  guardrails: sections.guardrails,
+  numericLimits: sections.numericLimits,
+  ragRanking: sections.ragRanking,
+  presets: sections.sessionPresets,
+  hydeMode: sections.retrievalModes,
+  rewriteMode: sections.retrievalModes,
+  ragMultiQueryMode: sections.retrievalModes,
+  ragMultiQueryMaxQueries: sections.retrievalModes,
+  telemetry: sections.telemetry,
+  cache: sections.caching,
+  generation: sections.generation,
 };
 
 const SECTION_ORDER = [...new Set(Object.values(SECTION_LABELS))];

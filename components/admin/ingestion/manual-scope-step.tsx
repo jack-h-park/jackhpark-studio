@@ -9,8 +9,12 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { TabPanel } from "@/components/ui/tabs";
 import { cn } from "@/components/ui/utils";
+import { adminCopy } from "@/lib/ui-copy/admin";
 
 import manualStyles from "./ManualIngestionPanel.module.css";
+
+const sourceCopy = adminCopy.ingestion.workflow.source;
+const copy = adminCopy.ingestion.workflow.scope;
 
 const manualNotionDescriptionId = "manual-notion-input-description";
 const manualUrlDescriptionId = "manual-url-input-description";
@@ -42,11 +46,11 @@ export function ManualScopeStep({
   return (
     <>
       <WorkflowStep
-        title="Source"
+        title={sourceCopy.title}
         hint={
           ingestion.mode === "notion_page"
-            ? "Sync from your workspace."
-            : "Fetch a public article."
+            ? sourceCopy.notionHint
+            : sourceCopy.urlHint
         }
         rightSlot={
           <div className={manualStyles.sourceToggleWrap}>
@@ -61,11 +65,9 @@ export function ManualScopeStep({
         }
       />
       <WorkflowStep
-        title="Ingestion scope"
+        title={copy.title}
         titleId={manualScopeHeadingId}
-        hint={
-          ingestion.mode === "notion_page" ? "Pages to ingest" : "URL to ingest"
-        }
+        hint={ingestion.mode === "notion_page" ? copy.notionHint : copy.urlHint}
         hintId={
           ingestion.mode === "notion_page"
             ? manualScopePagesSubheadingId
@@ -100,8 +102,8 @@ export function ManualScopeStep({
                 <SelectableTile
                   name="manual-ingestion-scope"
                   value="workspace"
-                  label="Ingest all pages in this workspace"
-                  description="Re-scan and ingest every page across the entire workspace."
+                  label={copy.workspace.label}
+                  description={copy.workspace.description}
                   checked={ingestion.ingestionScope === "workspace"}
                   disabled={ingestion.isRunning}
                   onChange={ingestion.setIngestionScope}
@@ -109,8 +111,8 @@ export function ManualScopeStep({
                 <SelectableTile
                   name="manual-ingestion-scope"
                   value="selected"
-                  label="Ingest only selected page(s)"
-                  description="Ingest only the page(s) you choose. Optionally include pages directly linked from them."
+                  label={copy.selected.label}
+                  description={copy.selected.description}
                   checked={ingestion.ingestionScope === "selected"}
                   disabled={ingestion.isRunning}
                   onChange={ingestion.setIngestionScope}
@@ -130,11 +132,11 @@ export function ManualScopeStep({
                     htmlFor="manual-notion-input"
                     className="text-sm text-[color:var(--ai-text-muted)]"
                   >
-                    Select page(s) to ingest
+                    {copy.pageInputLabel}
                   </Label>
                   {isPageSelectionLocked ? (
                     <p className={manualStyles.lockedHelperText}>
-                      Enabled when ‘Ingest only selected page(s)’ is selected.
+                      {copy.pageInputLocked}
                     </p>
                   ) : null}
                 </div>
@@ -148,7 +150,7 @@ export function ManualScopeStep({
                   <Input
                     id="manual-notion-input"
                     type="text"
-                    placeholder="Search or enter a Notion page ID…"
+                    placeholder={copy.pageInputPlaceholder}
                     value={ingestion.notionInput}
                     onChange={(event) =>
                       ingestion.setNotionInput(event.target.value)
@@ -159,9 +161,7 @@ export function ManualScopeStep({
                   />
                 </div>
                 <p id={manualNotionDescriptionId} className="ai-meta-text">
-                  Paste the full shared link or the 32-character page ID from
-                  Notion. You can enter multiple IDs separated by commas,
-                  spaces, or new lines.
+                  {copy.pageInputHelp}
                 </p>
               </div>
               {ingestion.ingestionScope === "selected" ? (
@@ -169,8 +169,8 @@ export function ManualScopeStep({
                   <CheckboxChoice
                     className="select-none"
                     layout="stacked"
-                    label="Include linked pages"
-                    description="Also ingest pages directly linked from the selected page(s), such as child pages and link-to-page references. (Does not scan the entire workspace.)"
+                    label={copy.includeLinked.label}
+                    description={copy.includeLinked.description}
                     checked={ingestion.includeLinkedPages}
                     onCheckedChange={ingestion.setIncludeLinkedPages}
                     disabled={ingestion.isRunning}
@@ -178,8 +178,7 @@ export function ManualScopeStep({
                 </div>
               ) : (
                 <p className="ai-meta-text text-sm">
-                  This option has no effect when ingesting the entire
-                  workspace.
+                  {copy.includeLinkedNoEffect}
                 </p>
               )}
             </div>
@@ -202,12 +201,12 @@ export function ManualScopeStep({
                   htmlFor="manual-url-input"
                   className="text-sm text-[color:var(--ai-text-muted)]"
                 >
-                  URL to ingest
+                  {copy.urlInputLabel}
                 </Label>
                 <Input
                   id="manual-url-input"
                   type="url"
-                  placeholder="https://example.com/article"
+                  placeholder={copy.urlInputPlaceholder}
                   value={ingestion.urlInput}
                   onChange={(event) =>
                     ingestion.setUrlInput(event.target.value)
@@ -216,8 +215,7 @@ export function ManualScopeStep({
                   aria-describedby={manualUrlDescriptionId}
                 />
                 <p id={manualUrlDescriptionId} className="ai-meta-text">
-                  Enter a public HTTP(S) link. Use the scope above to skip
-                  unchanged articles or force a full refresh.
+                  {copy.urlInputHelp}
                 </p>
               </div>
             </div>

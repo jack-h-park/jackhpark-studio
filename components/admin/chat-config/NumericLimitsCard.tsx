@@ -9,20 +9,14 @@ import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { numericLimitLabels } from "@/hooks/use-admin-chat-config";
+import { adminCopy } from "@/lib/ui-copy/admin";
+
+const copy = adminCopy.chatConfig.numericLimits;
 
 const numericLimitDescriptions: Record<
   keyof AdminChatConfig["numericLimits"],
   string
-> = {
-  ragTopK: "How many knowledge-base passages can be retrieved per answer.",
-  similarityThreshold:
-    "Minimum similarity (0–1) a passage needs to be used. Higher is stricter.",
-  contextBudget:
-    "Token budget for retrieved context included in each prompt.",
-  historyBudget:
-    "Token budget for prior conversation turns included in each prompt.",
-  clipTokens: "Maximum tokens kept per message before clipping.",
-};
+> = copy.descriptions;
 
 export type NumericLimitsCardProps = {
   numericLimits: AdminChatConfig["numericLimits"];
@@ -43,8 +37,8 @@ export function NumericLimitsCard({
     <Card>
       <ChatConfigCardHeader
         icon={<FiSliders aria-hidden="true" />}
-        title="Numeric Limits"
-        description="Guardrail the possible values session presets can reach."
+        title={copy.title}
+        description={copy.description}
       />
       <ChatConfigCardContent className="space-y-5">
         {(
@@ -72,7 +66,7 @@ export function NumericLimitsCard({
                 </div>
                 <div className="ai-field min-w-0">
                   <Label htmlFor={`${key}-min`} className="ai-field__label">
-                    Min
+                    {copy.columns.min}
                   </Label>
                   <Input
                     id={`${key}-min`}
@@ -91,7 +85,7 @@ export function NumericLimitsCard({
                 </div>
                 <div className="ai-field min-w-0">
                   <Label htmlFor={`${key}-default`} className="ai-field__label">
-                    Default
+                    {copy.columns.default}
                   </Label>
                   <Input
                     id={`${key}-default`}
@@ -111,7 +105,7 @@ export function NumericLimitsCard({
                 </div>
                 <div className="ai-field min-w-0">
                   <Label htmlFor={`${key}-max`} className="ai-field__label">
-                    Max
+                    {copy.columns.max}
                   </Label>
                   <Input
                     id={`${key}-max`}
