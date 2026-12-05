@@ -31,18 +31,30 @@ This document outlines the architecture and principles of the AI Design System, 
 > Source of truth: `jhp-studio-design-system` design file (Claude Design export).
 > CSS files:
 > - `styles/jp-theme.css` — `[data-theme="jp"]` token definitions + component overrides (J·P theme)
-> - `styles/ai-design-system.css` — shared `--ai-*` primitives + shared brand tokens in `:root`
+> - `styles/primitives/ai-tokens.css` — shared `--ai-*` tokens + shared brand tokens in `:root`
+> - `styles/ai-design-system.css` — entry point that imports the primitive files, `ai-tokens.css` included
 
-### 0-A. Two Surfaces, Two Themes
+### 0-A. Three Audiences, Two Themes
 
-| Surface | Theme | Applied via | Audience |
-|---|---|---|---|
-| **Studio** — public Notion pages | Notion (no `data-theme`) | `react-notion-x` + `styles/notion-brand.css` | Public visitors |
-| **Lab** — Admin + Chat UI | J·P (`data-theme="jp"`) | `AdminPageShell`, `ChatFullPage`, `ChatFloatingWindow` | Operator (Jack) |
+The app has two themes but three audiences. The theme follows the component
+tree; the audience decides which shared UX rules apply.
+
+| Surface | Routes | Theme | Applied via | Audience | Shared profile |
+|---|---|---|---|---|---|
+| **Public pages** | `/`, `/landing`, `/studio`, `/feed`, `/privacy`, `/[pageId]`, 404 | Notion (no `data-theme`) | `react-notion-x` + `styles/notion-brand.css` | Public visitors | Site |
+| **Public chat** | `/chat` and the floating chat window on public pages | J·P (`data-theme="jp"`) | `ChatFullPage`, `ChatFloatingWindow` | Public visitors | Site |
+| **Admin** | `/admin/*` | J·P (`data-theme="jp"`) | `AdminShell`, `AdminPageShell` | Owner only | Console |
+
+Which shared rules apply to each profile is defined in workspace-governance
+`docs/ux/guidelines.md` § 1 and decision D18, not here. The public chat shares
+Admin's theme but not its audience: it follows the Site rules. Admin has its
+own Console shell (`AdminShell`, #283), keeps its strings in the copy catalog
+under `lib/ui-copy/admin` (#285), and uses the kit's component names and
+props (#286).
 
 The J·P theme is scoped to `[data-theme="jp"]` in CSS. It never bleeds into
-Notion-rendered content. The floating Chat widget on public pages carries
-`data-theme="jp"` because it is Lab UI embedded in the Studio surface.
+Notion-rendered content. The floating chat window on public pages carries
+`data-theme="jp"` because it is the public chat embedded in a public page.
 
 ### 0-B. Shared Brand Tokens (`:root`, available everywhere)
 
@@ -310,7 +322,7 @@ import { cn } from "@/lib/utils";
 
 ## 3. The Style Layer (Global CSS & Tokens)
 
-The foundational styles are defined in `styles/ai-design-system.css`.
+The foundational styles load through `styles/ai-design-system.css`, which imports the primitive files under `styles/primitives/`; the tokens are defined in `styles/primitives/ai-tokens.css`.
 
 ### A. Design Tokens
 
@@ -513,4 +525,4 @@ This section captures the **surface**, **border**, **divider**, and **interactio
   - When necessary, use `color-mix` to adjust opacity while staying anchored to a base token.
 - **DON’T**
   - Use standalone interaction colors (e.g., `hover:text-[#1d4ed8]`) that bypass theme tokens.
-  - Re-implement accent shades per component; extend the existing tokens or add new ones to `styles/ai-design-system.css` before using them in UI code.
+  - Re-implement accent shades per component; extend the existing tokens or add new ones to `styles/primitives/ai-tokens.css` before using them in UI code.

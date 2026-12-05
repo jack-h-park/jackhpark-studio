@@ -54,7 +54,8 @@ Two themes coexist. See [`docs/canonical/design-system/ai-design-system.md`](../
 
 Key design system files:
 - `styles/jp-theme.css` — `[data-theme="jp"]` token definitions + component overrides (J·P Lab surface). This is a theme token file; color literals are intentional and it is excluded from `featureCssFiles` in `scripts/check-css-guardrails.mjs`.
-- `styles/ai-design-system.css` — shared `--ai-*` primitives and shared brand tokens (`--brand-*`, `--gradient-*`) in `:root`. Primitive-only per `css-guardrails` contract.
+- `styles/ai-design-system.css` — entry point for the shared `--ai-*` primitives; imports the files under `styles/primitives/`. Primitive-only per `css-guardrails` contract.
+- `styles/primitives/ai-tokens.css` — shared `--ai-*` tokens and shared brand tokens (`--brand-*`, `--gradient-*`) in `:root`.
 - `styles/notion-brand.css` — Notion page brand overrides (gradient link hover)
 
 ## react-notion-x Fork Workflow
