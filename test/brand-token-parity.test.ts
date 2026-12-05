@@ -3,7 +3,11 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, it } from "node:test";
 
-import { resolveStatusPillTone } from "@/components/ui/status-pill";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+
+import { StatusPill } from "@/components/ui/status-pill";
+import { TONES } from "@/lib/tone";
 
 const root = process.cwd();
 const read = (file: string) => readFileSync(path.join(root, file), "utf8");
@@ -61,21 +65,39 @@ void describe("brand tokens inside the J·P scope", () => {
   }
 });
 
-void describe("StatusPill tone names", () => {
-  void it("accepts the guideline names", () => {
-    for (const tone of [
-      "neutral",
-      "info",
-      "success",
-      "warning",
-      "danger",
-    ] as const) {
-      assert.strictEqual(resolveStatusPillTone(tone), tone);
+void describe("Tone names (guidelines § 5, D20)", () => {
+  void it("are exactly the five guideline names", () => {
+    assert.deepStrictEqual(
+      [...TONES],
+      ["neutral", "info", "success", "warning", "danger"],
+    );
+  });
+
+  void it("StatusPill renders each tone it is given", () => {
+    for (const tone of TONES) {
+      const html = renderToStaticMarkup(
+        createElement(StatusPill, { tone, children: tone }),
+      );
+      assert.match(html, new RegExp(`data-tone="${tone}"`));
     }
   });
 
-  void it("keeps muted and error as aliases", () => {
-    assert.strictEqual(resolveStatusPillTone("muted"), "neutral");
-    assert.strictEqual(resolveStatusPillTone("error"), "danger");
+  void it("StatusPill defaults to neutral", () => {
+    const html = renderToStaticMarkup(
+      createElement(StatusPill, { children: "x" }),
+    );
+    assert.match(html, /data-tone="neutral"/);
+  });
+
+  void it("no caller uses the retired muted / error tone names", () => {
+    const callers = [
+      "components/admin/ingestion/ManualIngestionPanel.tsx",
+      "components/admin/ingestion/PublicSiteRefreshPanel.tsx",
+      "lib/admin/ingestion-formatters.ts",
+      "lib/admin/rag-document-display.ts",
+    ];
+    for (const file of callers) {
+      assert.doesNotMatch(read(file), /:\s*"(muted|error)"/, file);
+    }
   });
 });

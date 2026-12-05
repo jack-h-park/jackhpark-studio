@@ -2,6 +2,7 @@ import { FiPlayCircle } from "@react-icons/all-files/fi/FiPlayCircle";
 import { useRouter } from "next/router";
 import { type JSX, useCallback, useEffect, useMemo } from "react";
 
+import type { Tone } from "@/lib/tone";
 import { ManualExecutionStep } from "@/components/admin/ingestion/manual-execution-step";
 import { ManualRunLog } from "@/components/admin/ingestion/manual-run-log";
 import { ManualRunSummary } from "@/components/admin/ingestion/manual-run-summary";
@@ -9,10 +10,7 @@ import { ManualScopeStep } from "@/components/admin/ingestion/manual-scope-step"
 import { ManualSyncStrategyStep } from "@/components/admin/ingestion/manual-sync-strategy-step";
 import { Button } from "@/components/ui/button";
 import { CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import {
-  StatusPill,
-  type StatusPillVariant,
-} from "@/components/ui/status-pill";
+import { StatusPill } from "@/components/ui/status-pill";
 import { cn } from "@/components/ui/utils";
 import { useManualIngestion } from "@/hooks/useManualIngestion";
 import { adminCopy } from "@/lib/ui-copy/admin";
@@ -21,15 +19,15 @@ import manualStyles from "./ManualIngestionPanel.module.css";
 
 const copy = adminCopy.ingestion.manualIngestion;
 
-const manualStatusVariantMap: Record<
+const manualStatusToneMap: Record<
   ReturnType<typeof useManualIngestion>["status"],
-  StatusPillVariant
+  Tone
 > = {
-  idle: "muted",
+  idle: "neutral",
   in_progress: "info",
   success: "success",
   completed_with_errors: "warning",
-  failed: "error",
+  failed: "danger",
 };
 
 const manualStatusLabels: Record<
@@ -83,8 +81,8 @@ export function ManualIngestionPanel(): JSX.Element {
   const handleRefreshDashboard = useCallback(() => {
     void router.replace(router.asPath);
   }, [router]);
-  const statusVariant = useMemo(
-    () => manualStatusVariantMap[ingestion.status],
+  const statusTone = useMemo(
+    () => manualStatusToneMap[ingestion.status],
     [ingestion.status],
   );
   const statusLabel = manualStatusLabels[ingestion.status];
@@ -109,7 +107,7 @@ export function ManualIngestionPanel(): JSX.Element {
               <CardDescription className="flex-1">
                 {copy.description}
               </CardDescription>
-              <StatusPill variant={statusVariant}>{statusLabel}</StatusPill>
+              <StatusPill tone={statusTone}>{statusLabel}</StatusPill>
             </div>
           </div>
           {ingestion.runId ? (

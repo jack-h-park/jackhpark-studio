@@ -1,4 +1,5 @@
 import type { RagDocumentRecord } from "@/lib/admin/rag-documents";
+import type { Tone } from "@/lib/tone";
 import {
   parseRagDocumentMetadata,
   type RagDocumentMetadata,
@@ -18,9 +19,9 @@ export type DocumentDisplayInfo = {
   teaserText?: string;
 };
 
-export function getStatusPillVariant(
+export function getDocumentStatusTone(
   status: RagDocumentRecord["status"],
-): "success" | "warning" | "error" | "info" | "muted" {
+): Tone {
   switch (status) {
     case "active":
       return "success";
@@ -29,9 +30,9 @@ export function getStatusPillVariant(
     case "archived":
       return "info";
     case "soft_deleted":
-      return "muted";
+      return "neutral";
     default:
-      return "muted";
+      return "neutral";
   }
 }
 

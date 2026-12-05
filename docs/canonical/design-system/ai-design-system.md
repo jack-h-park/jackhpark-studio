@@ -432,6 +432,18 @@ Every "pick one or more options" surface uses exactly one of two components, cho
 
 Both consume the `.ai-selectable` contract (§3.D) for border/hover/active states, so the chrome stays identical across surfaces. Do not hand-roll new selection controls; extend these two.
 
+### D. Names Shared with the Kit (shared guidelines D20)
+
+The studio keeps its own copies of the shared UX kit's React components, but where a studio primitive plays the same part it takes the kit's name, props and tone names. Change the kit first when a shared name or prop should change.
+
+| Studio primitive | Kit counterpart | Shared surface |
+|---|---|---|
+| `PageHeader` (`components/ui/page-header.tsx`) | `PageHeader` | `title`, `subtitle`, `trail`, `actions`, `className` |
+| `FilterBar` (`components/ui/filter-bar.tsx`) | `FilterBar` | `layout` (`"stack"` or `"inline"`), `label` (group name for assistive technology), `className`. The studio adds an `items` list, a reset button and an active-filter count on top. |
+| `StatusPill` (`components/ui/status-pill.tsx`) | none yet (tone names from guidelines § 5) | `tone`: one of the five tones; `hollow` for the `unknown` service state |
+
+`DataTable`, `StatCard`, `DashboardStatTile` and the rest of `components/ui/` have no kit counterpart and keep their names. There is no studio `EmptyState`; admin empty states are local markup or `DataTable`'s `emptyMessage`, and the public chat's `ChatEmptyState` is a chat-specific welcome screen.
+
 ---
 
 ## 5. Naming & Engineering Conventions
@@ -493,7 +505,7 @@ This section captures the **surface**, **border**, **divider**, and **interactio
 
 - **Accent colors**: `--ai-accent`, `--ai-accent-strong`, `--ai-accent-soft`, `--ai-accent-bg` power links, primary buttons, and badges.
 - **Status colors**: `--ai-info`, `--ai-success`, `--ai-warning`, `--ai-error` plus their `*-muted` variants drive the info/success/warning/danger states. Text in the warning tone uses `--ai-warning-text`; `--ai-warning` is for fills, dots and borders only.
-- **Tone names**: `StatusPill` takes the guideline tone names `neutral`, `info`, `success`, `warning`, `danger`. `muted` (= `neutral`) and `error` (= `danger`) remain as aliases for existing call sites; new code uses the guideline names.
+- **Tone names**: every tone prop (`StatusPill`, and the `delta.tone` of `StatCard` and `DashboardStatTile`) takes the guideline tone names `neutral`, `info`, `success`, `warning`, `danger`, typed as `Tone` from `lib/tone.ts`. The older `muted` and `error` names are retired. Each feature keeps its own table from a domain status to a tone (for example `runStatusToneMap`, `getDocumentStatusTone`).
 - **Focus/hover rings**: keyboard focus uses `--focus-ring-*` (§ 0-H); `--ai-ring` and `--ai-pill-*` describe hover outlines and pill backgrounds.
 - **DO**
   - Tie `hover:bg`, `active:bg`, and `text` variants to the tokens above (e.g., `hover:bg-[color-mix(in srgb,var(--ai-accent),var(--ai-bg),15%)]`).

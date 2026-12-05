@@ -37,6 +37,7 @@ import {
   formatCount,
   parseTimestamp,
 } from "@/lib/admin/format";
+import { getDocumentStatusTone } from "@/lib/admin/rag-document-display";
 import {
   normalizeRagDocument,
   type RagDocumentRecord,
@@ -111,23 +112,6 @@ const visibilityCopy = adminCopy.documents.visibility;
 const PAGE_NAME = copy.page;
 const PAGE_TAB_TITLE = adminTabTitle(PAGE_NAME);
 const PAGE_QUESTION = copy.subtitle;
-
-function getStatusPillVariant(
-  status: RagDocumentRecord["status"],
-): "success" | "warning" | "error" | "info" | "muted" {
-  switch (status) {
-    case "active":
-      return "success";
-    case "missing":
-      return "warning";
-    case "archived":
-      return "info";
-    case "soft_deleted":
-      return "muted";
-    default:
-      return "muted";
-  }
-}
 
 function formatStatusLabel(status: RagDocumentRecord["status"]): string {
   if (!status) {
@@ -454,7 +438,7 @@ export default function AdminDocumentDetailPage({ document }: PageProps) {
       label: copy.stats.lastSourceUpdate,
       value: <ClientSideDate value={document.last_source_update} />,
       meta: isOutOfSync ? (
-        <StatusPill variant="warning">{copy.stats.outOfSync}</StatusPill>
+        <StatusPill tone="warning">{copy.stats.outOfSync}</StatusPill>
       ) : undefined,
     },
   ];
@@ -535,7 +519,7 @@ export default function AdminDocumentDetailPage({ document }: PageProps) {
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
                   {isDirty && (
-                    <StatusPill variant="warning">
+                    <StatusPill tone="warning">
                       {copy.documentCard.unsavedChanges}
                     </StatusPill>
                   )}
@@ -552,16 +536,16 @@ export default function AdminDocumentDetailPage({ document }: PageProps) {
                 </div>
               </div>
               <div className="flex flex-wrap items-center gap-2">
-                <StatusPill variant="muted">
+                <StatusPill tone="neutral">
                   {copy.documentCard.sourcePill(sourceType)}
                 </StatusPill>
-                <StatusPill variant={getStatusPillVariant(document.status)}>
+                <StatusPill tone={getDocumentStatusTone(document.status)}>
                   {copy.documentCard.statusPill(
                     formatStatusLabel(document.status),
                   )}
                 </StatusPill>
                 <StatusPill
-                  variant="muted"
+                  tone="neutral"
                   className={cn(
                     !docType &&
                       "border-dashed bg-transparent text-[color:var(--text-tertiary)] italic",
@@ -570,7 +554,7 @@ export default function AdminDocumentDetailPage({ document }: PageProps) {
                   {docType || copy.documentCard.unset}
                 </StatusPill>
                 <StatusPill
-                  variant="muted"
+                  tone="neutral"
                   className={cn(
                     !personaType &&
                       "border-dashed bg-transparent text-[color:var(--text-tertiary)] italic",
@@ -578,7 +562,7 @@ export default function AdminDocumentDetailPage({ document }: PageProps) {
                 >
                   {personaType || copy.documentCard.unset}
                 </StatusPill>
-                <StatusPill variant={isPublic ? "success" : "muted"}>
+                <StatusPill tone={isPublic ? "success" : "neutral"}>
                   {typeof isPublic === "boolean"
                     ? isPublic
                       ? visibilityCopy.public
@@ -671,7 +655,7 @@ export default function AdminDocumentDetailPage({ document }: PageProps) {
                   ) : null}
                   <div className="flex flex-wrap gap-2">
                     {normalizedTags.map((tag) => (
-                      <StatusPill key={tag} variant="muted">
+                      <StatusPill key={tag} tone="neutral">
                         {tag}
                       </StatusPill>
                     ))}
@@ -706,16 +690,16 @@ export default function AdminDocumentDetailPage({ document }: PageProps) {
             </CardHeader>
             <CardContent className="space-y-3">
               <div className="flex flex-wrap items-center gap-2">
-                <StatusPill variant={retrievalEligible ? "success" : "muted"}>
+                <StatusPill tone={retrievalEligible ? "success" : "neutral"}>
                   {copy.retrieval.eligible(retrievalEligible)}
                 </StatusPill>
-                <StatusPill variant={getStatusPillVariant(document.status)}>
+                <StatusPill tone={getDocumentStatusTone(document.status)}>
                   {copy.documentCard.statusPill(
                     formatStatusLabel(document.status),
                   )}
                 </StatusPill>
                 {fetchStatus ? (
-                  <StatusPill variant="muted">
+                  <StatusPill tone="neutral">
                     {copy.retrieval.fetchStatus(fetchStatus)}
                   </StatusPill>
                 ) : null}

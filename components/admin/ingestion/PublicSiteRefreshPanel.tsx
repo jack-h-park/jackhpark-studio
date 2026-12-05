@@ -1,13 +1,11 @@
 import { type FormEvent, type JSX, useMemo } from "react";
 
+import type { Tone } from "@/lib/tone";
 import { Button } from "@/components/ui/button";
 import { CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import {
-  StatusPill,
-  type StatusPillVariant,
-} from "@/components/ui/status-pill";
+import { StatusPill } from "@/components/ui/status-pill";
 import {
   type RefreshStatus,
   usePublicSiteRefresh,
@@ -16,11 +14,11 @@ import { adminCopy } from "@/lib/ui-copy/admin";
 
 const copy = adminCopy.ingestion.publicSiteRefresh;
 
-const statusVariantMap: Record<RefreshStatus, StatusPillVariant> = {
-  idle: "muted",
+const statusToneMap: Record<RefreshStatus, Tone> = {
+  idle: "neutral",
   refreshing: "info",
   success: "success",
-  error: "error",
+  error: "danger",
 };
 
 const statusLabelMap: Record<RefreshStatus, string> = copy.status;
@@ -44,7 +42,7 @@ export function PublicSiteRefreshPanel(): JSX.Element {
           <CardTitle>{copy.title}</CardTitle>
           <CardDescription>{copy.description}</CardDescription>
         </div>
-        <StatusPill variant={statusVariantMap[refresh.status]}>
+        <StatusPill tone={statusToneMap[refresh.status]}>
           {statusLabelMap[refresh.status]}
         </StatusPill>
       </CardHeader>

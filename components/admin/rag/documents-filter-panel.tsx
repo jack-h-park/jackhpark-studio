@@ -286,7 +286,7 @@ export function DocumentsFilterPanel({
       </CardHeader>
       <CardContent className="space-y-3 px-5 py-4">
         <FilterBar
-          layout="stacked"
+          layout="stack"
           items={filterItems}
           gridClassName="grid grid-cols-1 gap-3 md:grid-cols-12 md:gap-4"
           actionsClassName="md:col-span-12 flex justify-end gap-2"

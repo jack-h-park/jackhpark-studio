@@ -18,7 +18,7 @@ import {
   type DocumentRow,
   formatSourceUrlForDisplay,
   formatStatusLabel,
-  getStatusPillVariant,
+  getDocumentStatusTone,
   isRetrievalEligible,
 } from "@/lib/admin/rag-document-display";
 import { adminCopy } from "@/lib/ui-copy/admin";
@@ -163,7 +163,7 @@ export function DocumentsTable({
             <Tooltip>
               <TooltipTrigger asChild>
                 <div className={styles.statusCell}>
-                  <StatusPill variant={getStatusPillVariant(doc.status)}>
+                  <StatusPill tone={getDocumentStatusTone(doc.status)}>
                     {formatStatusLabel(doc.status)}
                   </StatusPill>
                   <span className={styles.statusMetaText}>

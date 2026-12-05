@@ -88,7 +88,7 @@ function LifecycleTiles({
           value={tile.value}
           delta={
             tile.alertDelta
-              ? { text: tile.alertDelta, tone: "error" }
+              ? { text: tile.alertDelta, tone: "danger" }
               : undefined
           }
           sectionHint="Lifecycle Summary"

@@ -21,7 +21,7 @@ import {
   formatFaultCount,
   formatKpiValue,
   MISSING_VALUE,
-  runStatusVariantMap,
+  runStatusToneMap,
 } from "@/lib/admin/ingestion-formatters";
 import { getStatusLabel } from "@/lib/admin/recent-runs-filters";
 import {
@@ -50,7 +50,7 @@ export function describeRunFreshness(
   const expected = formatExpectedInterval(freshness.expectedIntervalMs);
   switch (freshness.state) {
     case "unknown":
-      return { text: copy.lastRunAge.unknown, tone: "muted" };
+      return { text: copy.lastRunAge.unknown, tone: "neutral" };
     case "stale":
       return {
         text: copy.lastRunAge.stale(formatAge(freshness.ageMs), expected),
@@ -59,7 +59,7 @@ export function describeRunFreshness(
     case "fresh":
       return {
         text: copy.lastRunAge.fresh(formatAge(freshness.ageMs)),
-        tone: "muted",
+        tone: "neutral",
       };
   }
 }
@@ -127,8 +127,8 @@ export function SystemHealthSection({
     },
   ];
 
-  const lastFailureVariant =
-    runStatusVariantMap[health.lastFailureStatus ?? "failed"] ?? "muted";
+  const lastFailureTone =
+    runStatusToneMap[health.lastFailureStatus ?? "failed"] ?? "neutral";
   const lastFailureLabel = health.lastFailureStatus
     ? getStatusLabel(health.lastFailureStatus)
     : copy.status.failed;
@@ -148,11 +148,11 @@ export function SystemHealthSection({
       <StatusPill hollow>{statusLabel}</StatusPill>
     ) : (
       <>
-        <StatusPill variant={runStatusVariantMap[health.status] ?? "muted"}>
+        <StatusPill tone={runStatusToneMap[health.status] ?? "neutral"}>
           {statusLabel}
         </StatusPill>
         {isStale ? (
-          <StatusPill variant="warning">{copy.status.stale}</StatusPill>
+          <StatusPill tone="warning">{copy.status.stale}</StatusPill>
         ) : null}
       </>
     );
@@ -207,7 +207,7 @@ export function SystemHealthSection({
       key: "lastFailure",
       label: copy.tiles.lastFailure,
       value: health.lastFailureRunId ? (
-        <StatusPill variant={lastFailureVariant}>{lastFailureLabel}</StatusPill>
+        <StatusPill tone={lastFailureTone}>{lastFailureLabel}</StatusPill>
       ) : (
         <span className="ai-meta-text font-normal italic">
           {copy.noFailures}

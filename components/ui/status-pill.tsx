@@ -1,37 +1,10 @@
 import * as React from "react";
 
+import type { Tone } from "@/lib/tone";
+
 import { cn } from "./utils";
 
-/**
- * Tone names follow the shared guidelines (§5): neutral, info, success,
- * warning, danger. `muted` and `error` are the older names and stay as
- * aliases so existing call sites keep working.
- */
-export type StatusPillTone =
-  | "neutral"
-  | "info"
-  | "success"
-  | "warning"
-  | "danger";
-export type StatusPillVariant = StatusPillTone | "muted" | "error";
-
-const TONE_ALIASES: Record<StatusPillVariant, StatusPillTone> = {
-  neutral: "neutral",
-  muted: "neutral",
-  info: "info",
-  success: "success",
-  warning: "warning",
-  danger: "danger",
-  error: "danger",
-};
-
-export function resolveStatusPillTone(
-  variant: StatusPillVariant,
-): StatusPillTone {
-  return TONE_ALIASES[variant];
-}
-
-const toneStyles: Record<StatusPillTone, string> = {
+const toneStyles: Record<Tone, string> = {
   success:
     "bg-[var(--ai-success-muted)] border-[var(--ai-success)] text-[var(--ai-success)]",
   // The warning fill is too light for text (3.72:1 on white); the text token is not.
@@ -45,7 +18,8 @@ const toneStyles: Record<StatusPillTone, string> = {
 };
 
 export type StatusPillProps = {
-  variant?: StatusPillVariant;
+  /** One of the guideline tones (§5); the caller maps its domain status. */
+  tone?: Tone;
   /**
    * Hollow is the `unknown` service state (guidelines § 5): no fill, a ring
    * marker and a text label, so it never reads as a muted result.
@@ -59,12 +33,11 @@ const HOLLOW_STYLES =
   "bg-transparent border-dashed border-[color:var(--ai-border-strong)] text-[color:var(--ai-text-muted)]";
 
 export function StatusPill({
-  variant = "neutral",
+  tone = "neutral",
   hollow = false,
   className,
   children,
 }: StatusPillProps) {
-  const tone = resolveStatusPillTone(variant);
   return (
     <span
       data-tone={tone}

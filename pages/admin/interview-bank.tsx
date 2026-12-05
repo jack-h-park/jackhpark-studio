@@ -92,9 +92,9 @@ export default function InterviewBankPage({
         width: "132px",
         render: (entry) =>
           entry.eligible ? (
-            <StatusPill variant="success">{copy.table.yes}</StatusPill>
+            <StatusPill tone="success">{copy.table.yes}</StatusPill>
           ) : (
-            <StatusPill variant="muted">{copy.table.no}</StatusPill>
+            <StatusPill tone="neutral">{copy.table.no}</StatusPill>
           ),
       },
       {
@@ -140,7 +140,7 @@ export default function InterviewBankPage({
           if (entry.reason !== "confidential-name") return label;
           // The one exclusion that is a defect rather than a state, so it says which words.
           return (
-            <StatusPill variant="error">
+            <StatusPill tone="danger">
               {copy.table.confidentialMatches(
                 label ?? "",
                 entry.confidentialMatches,

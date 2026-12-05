@@ -1,4 +1,4 @@
-import type { StatusPillVariant } from "@/components/ui/status-pill";
+import type { Tone } from "@/lib/tone";
 import { adminCopy } from "@/lib/ui-copy/admin";
 
 import type { RunStatus } from "./ingestion-runs";
@@ -108,17 +108,15 @@ export function toSnapshotSummary(snapshot: SnapshotRecord): SnapshotSummary {
   };
 }
 
-export const runStatusVariantMap: Record<
-  RunStatus | "unknown" | "skipped",
-  StatusPillVariant
-> = {
-  success: "success",
-  completed_with_errors: "warning",
-  failed: "error",
-  in_progress: "info",
-  skipped: "muted",
-  unknown: "muted",
-};
+export const runStatusToneMap: Record<RunStatus | "unknown" | "skipped", Tone> =
+  {
+    success: "success",
+    completed_with_errors: "warning",
+    failed: "danger",
+    in_progress: "info",
+    skipped: "neutral",
+    unknown: "neutral",
+  };
 
 export const SNAPSHOT_HISTORY_LIMIT = 8;
 
