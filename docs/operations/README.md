@@ -5,6 +5,7 @@
 - `admin-guide.md` for day-to-day admin workflows
 - `local-llm-operations-checklist.md` for local backend setup and smoke readiness
 - `preview-verification.md` for reaching and verifying preview deployments behind Vercel Authentication
+- [Studio production release](studio-production-release.md) for pinned promotion, rollback and live verification
 - `react-notion-x-deployment.md` for local fork dependency switching and Vercel deployment flow
 
 ## Related Operational Docs
