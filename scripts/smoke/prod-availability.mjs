@@ -67,7 +67,13 @@ const chatRuntime = ({ body, contentType }) => {
 };
 
 await check("/", [200], html("Ask JackGPT"));
-await check("/chat", [200], html("Ask JackGPT"));
+await check("/chat", [200], ({ body }) => {
+  const [head] = body
+    .replace(/<!--[\s\S]*?-->|<(script|style)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, "")
+    .split(/<\/head\s*>|<body\b/i, 1);
+  const title = /<title(?:\s[^>]*)?>([^<]*)<\/title\s*>/i.exec(head)?.[1];
+  return title?.includes("Ask JackGPT") ?? false;
+});
 await check("/studio", [200]);
 await check("/feed", [200]);
 await check("/admin/sign-in", [200]);
