@@ -4,6 +4,24 @@ import { execFileSync } from "node:child_process";
 // Keep this dependency-free: it runs before package installation.
 if (process.env.VERCEL_ENV === "preview") process.exit(0);
 
+function hasProductionHold() {
+  const isHeld = (message) =>
+    message.split(/\r?\n/).some((line) => line.trim() === "Studio-Release: source-only");
+  if (isHeld(process.env.VERCEL_GIT_COMMIT_MESSAGE ?? "")) return true;
+  try {
+    return isHeld(execFileSync("git", ["show", "-s", "--format=%B", "HEAD"], {
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "ignore"],
+      timeout: 10_000,
+    }));
+  } catch {
+    return false;
+  }
+}
+
+if (process.env.VERCEL_ENV === "production" && hasProductionHold()) process.exit(0);
+
+
 // These existing local experiments do not ship as application runtime code.
 // CI still validates them, including TypeScript's repository-wide checks.
 // Keep exact paths: new helpers and unrelated scripts/tests must still build.
