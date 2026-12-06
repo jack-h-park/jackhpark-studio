@@ -75,7 +75,10 @@ function getDeployment(scope, selector) {
     !shaPattern.test(source.sha) ||
     !idPattern.test(record.id) ||
     typeof record.projectId !== "string" ||
-    (selector === host ? !record.alias?.includes(host) : record.id !== selector)
+    (selector === host
+      ? !Array.isArray(record.alias) ||
+        !record.alias.some((alias) => alias === host)
+      : record.id !== selector)
   ) {
     throw new Error(
       "Expected a Ready Studio production deployment from GitHub main.",
