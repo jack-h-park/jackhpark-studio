@@ -68,11 +68,14 @@ const chatRuntime = ({ body, contentType }) => {
 
 await check("/", [200], html("Ask JackGPT"));
 await check("/chat", [200], ({ body }) => {
-  const [head] = body
-    .replace(/<!--[\s\S]*?-->|<(script|style)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, "")
-    .split(/<\/head\s*>|<body\b/i, 1);
-  const title = /<title(?:\s[^>]*)?>([^<]*)<\/title\s*>/i.exec(head)?.[1];
-  return title?.includes("Ask JackGPT") ?? false;
+  // Consume comments and raw text in place so they cannot supply a title.
+  const tokens =
+    /<!--[\s\S]*?(?:-->|$)|<(script|style|template|noscript)\b[^>]*>[\s\S]*?(?:<\/\1\s*>|$)|<title(?:\s[^>]*)?>([^<]*)<\/title\s*>|<\/head\s*>|<body\b|<[a-z][^>"']*(?:(?:"[^"]*"|'[^']*')[^>"']*)*>/gi;
+  for (const [tag, , title] of body.matchAll(tokens)) {
+    if (title !== undefined) return title.includes("Ask JackGPT");
+    if (/^<\/head|^<body\b/i.test(tag)) break;
+  }
+  return false;
 });
 await check("/studio", [200]);
 await check("/feed", [200]);

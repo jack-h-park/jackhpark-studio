@@ -121,15 +121,21 @@ void test("recurring production smoke keeps the browser runtime API as its only 
 });
 
 void test("chat smoke rejects HTTP 200 when only the body mentions Ask JackGPT", async () => {
-  await withOrigin(
-    async (run) => {
-      await assert.rejects(run("prod-availability"), {
-        code: 1,
-        stdout: /FAIL \/chat 200/,
-      });
-    },
-    { chatHtml: "<head><title>Error</title></head><body>Ask JackGPT</body>" },
-  );
+  for (const decoy of [
+    "",
+    "<!-- <title>Ask JackGPT</title> -->" +
+      '<script>const fake = "<title>Ask JackGPT</title>";</script>',
+  ]) {
+    await withOrigin(
+      async (run) => {
+        await assert.rejects(run("prod-availability"), {
+          code: 1,
+          stdout: /FAIL \/chat 200/,
+        });
+      },
+      { chatHtml: `<head>${decoy}<title>Error</title></head><body>Ask JackGPT</body>` },
+    );
+  }
 });
 
 void test("recurring smoke rejects a successful JSON response missing its runtime", async () => {
