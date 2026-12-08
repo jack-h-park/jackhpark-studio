@@ -724,7 +724,7 @@ a.sourcePreviewCard:hover {
 
 .feedbackCommentInput {
   flex: 1;
-  border: 1px solid hsl(var(--ai-border));
+  border: 1px solid var(--ai-role-border-control);
   background: hsl(var(--ai-bg-muted));
   color: hsl(var(--ai-fg));
   border-radius: var(--ai-radius-pill);
