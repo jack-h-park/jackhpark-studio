@@ -87,6 +87,10 @@
   --ai-border-accent: color-mix(in srgb, var(--ai-text) 25%, transparent);
   --ai-divider: color-mix(in srgb, hsl(var(--ai-border)) 90%, transparent 10%);
   --ai-border-subtle: hsl(var(--ai-border));
+  /* The edge of an input, select, checkbox, switch or chip: 3:1 against the
+     surface in both themes (WCAG 1.4.11), the shared app kit's
+     --border-control (D25). Dividers and card edges keep the softer tokens. */
+  --ai-border-control: #8a8984;
   --ai-accent: var(--notion-blue);
   --ai-accent-strong: color-mix(in srgb, var(--ai-accent) 90%, transparent);
   --ai-accent-soft: color-mix(in srgb, var(--ai-accent) 25%, transparent);
@@ -161,6 +165,7 @@
   --ai-role-border-subtle: var(--ai-border-subtle);
   --ai-role-border-muted: var(--ai-border-muted);
   --ai-role-border-strong: var(--ai-border-strong);
+  --ai-role-border-control: var(--ai-border-control);
   --ai-role-border-selected: color-mix(
     in srgb,
     var(--ai-role-interaction-active) 80%,
@@ -193,6 +198,7 @@ body.dark-mode {
   --ai-fg: 60 4% 90%;
   --ai-fg-muted: 0 0% 70%;
   --ai-border: 204 3% 36%;
+  --ai-border-control: #807f79;
   --ai-shadow-soft: 0 18px 35px rgba(0, 0, 0, 0.45);
   --ai-shadow-thumb: 0 1px 3px rgba(0, 0, 0, 0.45);
   --ai-shadow-overlay-panel:

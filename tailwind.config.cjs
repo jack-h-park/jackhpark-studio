@@ -25,6 +25,7 @@ module.exports = {
           "border-strong": "var(--ai-border-strong)",
           "border-muted": "var(--ai-border-muted)",
           "border-soft": "var(--ai-border-soft)",
+          "border-control": "var(--ai-role-border-control)",
         },
       },
       fontFamily: {
