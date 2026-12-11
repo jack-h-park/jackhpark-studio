@@ -7,6 +7,7 @@
 - `preview-verification.md` for reaching and verifying preview deployments behind Vercel Authentication
 - [Studio production release](studio-production-release.md) for pinned promotion, rollback and live verification
 - `react-notion-x-deployment.md` for local fork dependency switching and Vercel deployment flow
+- [Meta crawler policy](meta-crawler-policy.md) for the measured CPU baseline, review criteria and rollback procedure
 
 ## Related Operational Docs
 
