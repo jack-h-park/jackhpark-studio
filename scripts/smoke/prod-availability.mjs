@@ -67,7 +67,16 @@ const chatRuntime = ({ body, contentType }) => {
 };
 
 await check("/", [200], html("Ask JackGPT"));
-await check("/chat", [200], html("Ask JackGPT"));
+await check("/chat", [200], ({ body }) => {
+  // Consume comments and raw text in place so they cannot supply a title.
+  const tokens =
+    /<!--[\s\S]*?(?:-->|$)|<(script|style|template|noscript)\b[^>]*>[\s\S]*?(?:<\/\1\s*>|$)|<title(?:\s[^>]*)?>([^<]*)<\/title\s*>|<\/head\s*>|<body\b|<[a-z][^>"']*(?:(?:"[^"]*"|'[^']*')[^>"']*)*>/gi;
+  for (const [tag, , title] of body.matchAll(tokens)) {
+    if (title !== undefined) return title.includes("Ask JackGPT");
+    if (/^<\/head|^<body\b/i.test(tag)) break;
+  }
+  return false;
+});
 await check("/studio", [200]);
 await check("/feed", [200]);
 await check("/admin/sign-in", [200]);

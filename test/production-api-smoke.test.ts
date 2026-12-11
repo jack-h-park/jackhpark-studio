@@ -55,12 +55,17 @@ async function withOrigin(
     run: (script: string) => ReturnType<typeof exec>,
     requests: string[],
   ) => Promise<void>,
-  options: { invalidRuntime?: boolean; badAllow?: boolean } = {},
+  options: { invalidRuntime?: boolean; badAllow?: boolean; chatHtml?: string } = {},
 ) {
   const requests: string[] = [];
   const server = createServer((req, res) => {
     requests.push(`${req.method} ${req.url}`);
     switch (req.url) {
+      case "/chat":
+        return res.end(
+          options.chatHtml ??
+            '<head><title data-next-head="">Ask JackGPT · Studio</title></head>',
+        );
       case "/api/chat":
         res.writeHead(405, { Allow: options.badAllow ? "GET" : "POST" });
         return res.end();
@@ -113,6 +118,24 @@ void test("recurring production smoke keeps the browser runtime API as its only 
     );
     assert.equal(requests.length, 10);
   });
+});
+
+void test("chat smoke rejects HTTP 200 when only the body mentions Ask JackGPT", async () => {
+  for (const decoy of [
+    "",
+    "<!-- <title>Ask JackGPT</title> -->" +
+      '<script>const fake = "<title>Ask JackGPT</title>";</script>',
+  ]) {
+    await withOrigin(
+      async (run) => {
+        await assert.rejects(run("prod-availability"), {
+          code: 1,
+          stdout: /FAIL \/chat 200/,
+        });
+      },
+      { chatHtml: `<head>${decoy}<title>Error</title></head><body>Ask JackGPT</body>` },
+    );
+  }
 });
 
 void test("recurring smoke rejects a successful JSON response missing its runtime", async () => {
