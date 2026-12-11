@@ -88,7 +88,13 @@ export default async function OGImage(
   const author = pageInfo.author || libConfig.author;
   const domain = libConfig.domain.replace(/^www\./, "");
 
-  return new ImageResponse(
+  const version = pageInfoOrError.cacheVersion;
+  const cacheable =
+    version !== undefined &&
+    version > 0 &&
+    Number.isSafeInteger(version) &&
+    searchParams.get("v") === String(version);
+  const response = new ImageResponse(
     <div
       style={{
         position: "relative",
@@ -262,6 +268,17 @@ export default async function OGImage(
       ],
     },
   );
+  // Replace ImageResponse's immutable browser default. Only Vercel may
+  // reuse a verified revision, and only after rendering completes.
+  response.headers.set(
+    "Cache-Control",
+    cacheable ? "public, max-age=0, must-revalidate" : "no-store",
+  );
+  if (!cacheable) return response;
+  response.headers.set("Vercel-CDN-Cache-Control", "public, s-maxage=3600");
+  return new Response(await response.arrayBuffer(), {
+    headers: response.headers,
+  });
 }
 
 export async function getNotionPageInfo({
@@ -269,7 +286,7 @@ export async function getNotionPageInfo({
 }: {
   pageId: string;
 }): Promise<
-  | { type: "success"; data: NotionPageInfo }
+  | { type: "success"; data: NotionPageInfo; cacheVersion?: number }
   | { type: "error"; error: PageError }
 > {
   const normalized = normalizeNotionRecordMap(
@@ -332,7 +349,10 @@ export async function getNotionPageInfo({
   );
   const imageFallbackUrl = mapImageUrl(libConfig.defaultPageCover, block);
 
-  const image = await getCompatibleImageUrl(imageBlockUrl, imageFallbackUrl);
+  const reachable = await isUrlReachable(imageBlockUrl);
+  const image = getCompatibleImageUrl(
+    reachable ? imageBlockUrl : imageFallbackUrl,
+  );
 
   const author =
     getPageProperty<string>("Author", block, recordMap) || libConfig.author;
@@ -373,6 +393,7 @@ export async function getNotionPageInfo({
   return {
     type: "success",
     data: pageInfo,
+    cacheVersion: imageBlockUrl && !reachable ? undefined : block.version,
   };
 }
 
@@ -391,12 +412,9 @@ async function isUrlReachable(
   }
 }
 
-async function getCompatibleImageUrl(
-  url: string | undefined | null,
-  fallbackUrl: string | undefined | null,
-): Promise<string | undefined> {
-  const image = (await isUrlReachable(url)) ? url : fallbackUrl;
-
+function getCompatibleImageUrl(
+  image: string | undefined | null,
+): string | undefined {
   if (image) {
     const imageUrl = new URL(image);
 

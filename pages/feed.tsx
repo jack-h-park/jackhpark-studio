@@ -12,6 +12,7 @@ import * as config from "@/lib/config";
 import { getSiteMap } from "@/lib/get-site-map";
 import { getSocialImageUrl } from "@/lib/get-social-image-url";
 import { getCanonicalPageUrl } from "@/lib/map-page-url";
+import { getBlockValue } from "@/lib/rag/notion-record-value";
 
 export const getServerSideProps: GetServerSideProps = async ({ req, res }) => {
   if (req.method !== "GET") {
@@ -72,7 +73,10 @@ export const getServerSideProps: GetServerSideProps = async ({ req, res }) => {
       : publishedTime
         ? new Date(publishedTime)
         : new Date();
-    const socialImageUrl = getSocialImageUrl(pageId);
+    const socialImageUrl = getSocialImageUrl(
+      pageId,
+      getBlockValue(recordMap.block[pageId])?.version,
+    );
 
     feed.item({
       title,

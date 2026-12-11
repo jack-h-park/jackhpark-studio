@@ -176,6 +176,7 @@ void test("the social route renders the selected cover, title and author at the 
     } as NextApiRequest,
     {} as NextApiResponse,
   );
+  assert.equal(response.headers.get("Cache-Control"), "no-store");
   const html = await response.text();
   assert.equal(response.status, 200);
   assert.match(html, /An observable card/);
@@ -226,4 +227,24 @@ void test("metadata uses the requested wrapped root even when an unrelated block
   if (result.type !== "success") return;
   assert.equal(result.data.title, "An observable card");
   assert.equal(result.data.author, "Fixture Author");
+});
+
+void test("only a matching revision with a working cover receives a bounded CDN lifetime", async () => {
+  const module = await route();
+  const render = (version: number) =>
+    module.default(
+      {
+        url: `https://studio.test/api/social-image?id=${pageId}&v=${version}`,
+      } as NextApiRequest,
+      {} as NextApiResponse,
+    );
+  const current = await render(1);
+  assert.equal(
+    current.headers.get("Vercel-CDN-Cache-Control"),
+    "public, s-maxage=3600",
+  );
+  assert.match(await current.text(), /An observable card/);
+  assert.equal((await render(2)).headers.get("Cache-Control"), "no-store");
+  module.fixture.rejected.push(cover);
+  assert.equal((await render(1)).headers.get("Cache-Control"), "no-store");
 });
