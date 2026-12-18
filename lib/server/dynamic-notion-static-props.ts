@@ -4,6 +4,7 @@ import type { getSiteMap } from "../get-site-map";
 import type { resolveNotionPage } from "../resolve-notion-page";
 import type { PageProps, Params } from "../types";
 import { isSupportedNotionRoute } from "../notion-route";
+import { PUBLIC_PAGE_ISR_REVALIDATE_SECONDS } from "./public-page-isr";
 
 export function createDynamicNotionStaticProps(
   domain: string,
@@ -18,6 +19,8 @@ export function createDynamicNotionStaticProps(
       forceRefresh: context.revalidateReason === "on-demand",
     });
     if (props.error?.code === "UNKNOWN_ROUTE") {
+      // Deliberately not tied to the success window: a page wrongly reported
+      // as unknown must recover within the hour.
       return { notFound: true, revalidate: 3600 };
     }
     // ACL/record-shape errors are not proof that a URL is unknown. Like a
@@ -28,7 +31,7 @@ export function createDynamicNotionStaticProps(
     const siteMap = await loadSiteMap();
     return {
       props: { ...props, canonicalPageMap: siteMap?.canonicalPageMap || null },
-      revalidate: 3600,
+      revalidate: PUBLIC_PAGE_ISR_REVALIDATE_SECONDS,
     };
   };
 }

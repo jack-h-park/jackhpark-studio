@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
+import { PUBLIC_PAGE_ISR_REVALIDATE_SECONDS } from "@/lib/server/public-page-isr";
 import { createStudioStaticProps } from "@/lib/server/studio-static-props";
 
 void test("manual studio regeneration propagates an upstream failure so Next retains its healthy artifact", async (t) => {
@@ -52,10 +53,10 @@ void test("studio manual regeneration requests a fresh page while ordinary ISR u
 
   assert.deepEqual(await getStaticProps({ revalidateReason: "on-demand" }), {
     props: { pageId: "fresh" },
-    revalidate: 3600,
+    revalidate: PUBLIC_PAGE_ISR_REVALIDATE_SECONDS,
   });
   assert.deepEqual(await getStaticProps({ revalidateReason: "stale" }), {
     props: { pageId: "cached" },
-    revalidate: 3600,
+    revalidate: PUBLIC_PAGE_ISR_REVALIDATE_SECONDS,
   });
 });

@@ -219,7 +219,7 @@ Generation runs in `finalizeRecordMap` (`lib/notion.ts`), **after** `hydrateGrou
 
 Gallery cards render through the `collectionCardCover` seam rather than react-notion-x's `LazyImage`, so `lib/notion-collection-card-cover.tsx` does its own `preview_images` lookup and passes `placeholder`/`blurDataURL` to the cover image component. Populating the map is not enough on its own.
 
-**Cost** (measured on `/studio`, 141 candidate URLs): ~0.2 kB of blur data per image and ~530 ms to generate one; 133 placeholders add ~52 kB to the page props. `getPreviewImage` is `pMemoize`d with no TTL, so a process pays generation once and later cache-hit paths only rebuild the map. Pages are ISR (`revalidate: 60`), so regeneration stays off the visitor's critical path. Redis (`isRedisEnabled`) only saves recomputation across instances — it is not required.
+**Cost** (measured on `/studio`, 141 candidate URLs): ~0.2 kB of blur data per image and ~530 ms to generate one; 133 placeholders add ~52 kB to the page props. `getPreviewImage` is `pMemoize`d with no TTL, so a process pays generation once and later cache-hit paths only rebuild the map. Pages are ISR (a six-hour passive window plus the Admin on-demand refresh), so regeneration stays off the visitor's critical path. Redis (`isRedisEnabled`) only saves recomputation across instances — it is not required.
 
 ## Externally Hosted Images Rot
 
