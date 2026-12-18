@@ -8,9 +8,7 @@ import {
 import { Card } from "@/components/ui/card";
 import { GridPanel } from "@/components/ui/grid-panel";
 import { Input } from "@/components/ui/input";
-import { adminCopy } from "@/lib/ui-copy/admin";
-
-const copy = adminCopy.chatConfig.summaryPresets;
+import { useAdminCopy } from "@/lib/ui-copy/admin/context";
 
 type SummaryPresetLevel = keyof AdminChatConfig["summaryPresets"];
 const summaryLevelOptions: SummaryPresetLevel[] = ["low", "medium", "high"];
@@ -24,6 +22,7 @@ export function SummaryPresetsCard({
   summaryPresets,
   updateConfig,
 }: SummaryPresetsCardProps) {
+  const copy = useAdminCopy().chatConfig.summaryPresets;
   const summaryGridColumnHeaderClass =
     "t-eyebrow text-[color:var(--ai-text-strong)]";
   const summaryGridValueClass = "flex flex-col gap-1";

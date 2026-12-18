@@ -9,11 +9,9 @@ import { DashboardStatTile } from "@/components/ui/dashboard-stat-tile";
 import { cn } from "@/components/ui/utils";
 import { formatCharacterSize } from "@/lib/admin/format";
 import { numberFormatter } from "@/lib/admin/ingestion-formatters";
-import { adminCopy } from "@/lib/ui-copy/admin";
+import { useAdminCopy } from "@/lib/ui-copy/admin/context";
 
 import manualStyles from "./ManualIngestionPanel.module.css";
-
-const copy = adminCopy.ingestion.manualRunSummary;
 
 type RunSummaryStatTileProps = {
   label: React.ReactNode;
@@ -59,6 +57,8 @@ export type ManualRunSummaryProps = {
 export function ManualRunSummary({
   stats,
 }: ManualRunSummaryProps): JSX.Element {
+  const adminCopy = useAdminCopy();
+  const copy = adminCopy.ingestion.manualRunSummary;
   const formatMetricValue = (value: number) => (
     <span className={manualStyles.tabularNums}>
       {numberFormatter.format(value)}
@@ -157,13 +157,13 @@ export function ManualRunSummary({
             />
             <RunSummaryStatTile
               label={copy.tiles.contentAdded}
-              value={formatCharacterSize(stats.charactersAdded)}
+              value={formatCharacterSize(stats.charactersAdded, adminCopy)}
               numericValue={stats.charactersAdded}
               sectionHint={copy.title}
             />
             <RunSummaryStatTile
               label={copy.tiles.contentUpdated}
-              value={formatCharacterSize(stats.charactersUpdated)}
+              value={formatCharacterSize(stats.charactersUpdated, adminCopy)}
               numericValue={stats.charactersUpdated}
               sectionHint={copy.title}
             />

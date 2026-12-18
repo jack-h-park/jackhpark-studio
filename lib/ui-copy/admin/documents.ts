@@ -9,6 +9,11 @@ export const documentsCopy = defineCopy({
   status: {
     /** Title-cased label for a document with no status (list and filters). */
     unknown: "Unknown",
+    /** A document's lifecycle status, keyed by the stored value. */
+    active: "Active",
+    missing: "Missing",
+    archived: "Archived",
+    softDeleted: "Soft deleted",
   },
   list: {
     page: "Documents",
@@ -77,6 +82,13 @@ export const documentsCopy = defineCopy({
     noRawId: "No raw ID",
     never: "Never",
     chunksTitle: (count: number) => `Chunks: ${count}`,
+    /** The pager under the table. */
+    pagination: {
+      previous: "Previous",
+      next: "Next",
+      pageOf: (page: string, totalPages: string) =>
+        `Page ${page} of ${totalPages}`,
+    },
   },
   idCell: {
     copyAriaLabel: {
@@ -103,8 +115,6 @@ export const documentsCopy = defineCopy({
     page: "Document details",
     subtitle:
       "Is this document ingested and current, and is its metadata right?",
-    /** Lower-case status shown in the detail page's pills. */
-    unknownStatus: "unknown",
     lastIngestedPrefix: "Last ingested",
     notIngested: "Not ingested yet",
     nextAction: {

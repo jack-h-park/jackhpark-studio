@@ -13,11 +13,9 @@ import {
 } from "@/components/ui/select";
 import { cn } from "@/components/ui/utils";
 import { EMBEDDING_MODEL_OPTIONS } from "@/lib/admin/recent-runs-filters";
-import { adminCopy } from "@/lib/ui-copy/admin";
+import { useAdminCopy } from "@/lib/ui-copy/admin/context";
 
 import manualStyles from "./ManualIngestionPanel.module.css";
-
-const copy = adminCopy.ingestion.syncStrategy;
 
 const manualEmbeddingLabelId = "manual-embedding-label";
 const manualEmbeddingHintId = "manual-embedding-hint";
@@ -29,6 +27,7 @@ export type ManualSyncStrategyStepProps = {
 export function ManualSyncStrategyStep({
   ingestion,
 }: ManualSyncStrategyStepProps): JSX.Element {
+  const copy = useAdminCopy().ingestion.syncStrategy;
   const currentScope =
     ingestion.mode === "notion_page"
       ? ingestion.notionScope

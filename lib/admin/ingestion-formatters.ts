@@ -1,5 +1,5 @@
 import type { Tone } from "@/lib/tone";
-import { adminCopy } from "@/lib/ui-copy/admin";
+import type { AdminCopy } from "@/lib/ui-copy/admin";
 
 import type { RunStatus } from "./ingestion-runs";
 import type { SnapshotSummary } from "./ingestion-types";
@@ -68,22 +68,22 @@ export function formatKpiValue(
 }
 
 export const MISSING_VALUE = EMPTY_VALUE;
-export const ALL_CLEAR_LABEL = adminCopy.ingestion.faultCount.allClear;
 
 export type FaultCountDisplay =
   | { state: "missing"; text: typeof MISSING_VALUE }
-  | { state: "all-clear"; text: typeof ALL_CLEAR_LABEL }
+  | { state: "all-clear"; text: string }
   | { state: "fault"; text: string };
 
 /** Errors, auth failures and the like: zero is an all-clear, not a blank. */
 export function formatFaultCount(
   value: number | null | undefined,
+  copy: AdminCopy,
 ): FaultCountDisplay {
   if (value === null || value === undefined || !Number.isFinite(value)) {
     return { state: "missing", text: MISSING_VALUE };
   }
   if (value <= 0) {
-    return { state: "all-clear", text: ALL_CLEAR_LABEL };
+    return { state: "all-clear", text: copy.ingestion.faultCount.allClear };
   }
   return { state: "fault", text: numberFormatter.format(value) };
 }
@@ -122,8 +122,9 @@ export const SNAPSHOT_HISTORY_LIMIT = 8;
 
 export function formatIngestionModeLabel(
   mode: string | null | undefined,
+  copy: AdminCopy,
 ): string {
-  const labels = adminCopy.ingestion.formats.ingestionMode;
+  const labels = copy.ingestion.formats.ingestionMode;
   switch (mode) {
     case "full":
       return labels.full;

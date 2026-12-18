@@ -16,9 +16,7 @@ import {
   getIngestionTypeLabel,
   getStatusLabel,
 } from "@/lib/admin/recent-runs-filters";
-import { adminCopy } from "@/lib/ui-copy/admin";
-
-const copy = adminCopy.ingestion.recentRuns.filters;
+import { useAdminCopy } from "@/lib/ui-copy/admin/context";
 
 export type RecentRunsFiltersProps = {
   statusFilter: RunStatus | typeof ALL_FILTER_VALUE;
@@ -73,6 +71,8 @@ export function RecentRunsFilters({
   activeFilterCount,
   className,
 }: RecentRunsFiltersProps): JSX.Element {
+  const adminCopy = useAdminCopy();
+  const copy = adminCopy.ingestion.recentRuns.filters;
   const filterItems: FilterBarItem[] = [
     {
       id: "recent-status-filter",
@@ -93,7 +93,7 @@ export function RecentRunsFilters({
             <SelectItem value={ALL_FILTER_VALUE}>{copy.status.all}</SelectItem>
             {statusOptions.map((status) => (
               <SelectItem key={status} value={status}>
-                {getStatusLabel(status)}
+                {getStatusLabel(status, adminCopy)}
               </SelectItem>
             ))}
           </SelectContent>
@@ -121,7 +121,7 @@ export function RecentRunsFilters({
             <SelectItem value={ALL_FILTER_VALUE}>{copy.type.all}</SelectItem>
             {ingestionTypeOptions.map((type) => (
               <SelectItem key={type} value={type}>
-                {getIngestionTypeLabel(type)}
+                {getIngestionTypeLabel(type, adminCopy)}
               </SelectItem>
             ))}
           </SelectContent>
@@ -171,7 +171,7 @@ export function RecentRunsFilters({
             </SelectItem>
             {embeddingProviderOptions.map((provider) => (
               <SelectItem key={provider} value={provider}>
-                {getEmbeddingFilterLabel(provider)}
+                {getEmbeddingFilterLabel(provider, adminCopy)}
               </SelectItem>
             ))}
           </SelectContent>

@@ -2,6 +2,7 @@ import type { JSX, ReactNode } from "react";
 import { FiCpu } from "@react-icons/all-files/fi/FiCpu";
 
 import type { SystemHealthOverview } from "@/lib/admin/ingestion-types";
+import type { AdminCopy } from "@/lib/ui-copy/admin";
 import { FaultCountValue } from "@/components/admin/states/FaultCountValue";
 import {
   CardContent,
@@ -29,11 +30,9 @@ import {
   formatExpectedInterval,
   type RunFreshness,
 } from "@/lib/admin/run-freshness";
-import { adminCopy } from "@/lib/ui-copy/admin";
+import { useAdminCopy } from "@/lib/ui-copy/admin/context";
 
 import styles from "./SystemHealthSection.module.css";
-
-const copy = adminCopy.ingestion.systemHealth;
 
 type SystemHealthStatTileProps = {
   label: ReactNode;
@@ -46,19 +45,27 @@ type SystemHealthStatTileProps = {
 /** The age line under Last Run: stale is warning, never danger or success. */
 export function describeRunFreshness(
   freshness: RunFreshness,
+  adminCopy: AdminCopy,
 ): NonNullable<DashboardStatTileProps["delta"]> {
-  const expected = formatExpectedInterval(freshness.expectedIntervalMs);
+  const copy = adminCopy.ingestion.systemHealth;
+  const expected = formatExpectedInterval(
+    freshness.expectedIntervalMs,
+    adminCopy,
+  );
   switch (freshness.state) {
     case "unknown":
       return { text: copy.lastRunAge.unknown, tone: "neutral" };
     case "stale":
       return {
-        text: copy.lastRunAge.stale(formatAge(freshness.ageMs), expected),
+        text: copy.lastRunAge.stale(
+          formatAge(freshness.ageMs, adminCopy),
+          expected,
+        ),
         tone: "warning",
       };
     case "fresh":
       return {
-        text: copy.lastRunAge.fresh(formatAge(freshness.ageMs)),
+        text: copy.lastRunAge.fresh(formatAge(freshness.ageMs, adminCopy)),
         tone: "neutral",
       };
   }
@@ -89,10 +96,12 @@ export function SystemHealthSection({
 }: {
   health: SystemHealthOverview;
 }): JSX.Element {
+  const adminCopy = useAdminCopy();
+  const copy = adminCopy.ingestion.systemHealth;
   const statusLabel =
     health.status === "unknown"
       ? copy.status.unknown
-      : getStatusLabel(health.status);
+      : getStatusLabel(health.status, adminCopy);
   const runTimestamp = health.endedAt ?? health.startedAt;
   const lastFailureTimestamp = health.lastFailureAt;
 
@@ -130,13 +139,13 @@ export function SystemHealthSection({
   const lastFailureTone =
     runStatusToneMap[health.lastFailureStatus ?? "failed"] ?? "neutral";
   const lastFailureLabel = health.lastFailureStatus
-    ? getStatusLabel(health.lastFailureStatus)
+    ? getStatusLabel(health.lastFailureStatus, adminCopy)
     : copy.status.failed;
   const lastFailureValueClassName = health.lastFailureRunId
     ? styles.kpiValuePillWrap
     : styles.kpiValueFallback;
 
-  const errorsDisplay = formatFaultCount(health.errorCount);
+  const errorsDisplay = formatFaultCount(health.errorCount, adminCopy);
   const skippedDocsValue = formatKpiValue(health.documentsSkipped);
   const queueDepthValue = formatKpiValue(health.queueDepth);
   const pendingRunsValue = formatKpiValue(health.pendingRuns);
@@ -163,12 +172,12 @@ export function SystemHealthSection({
       label: copy.tiles.lastRun,
       value: lastRunValue,
       valueClassName: styles.kpiValuePillWrap,
-      delta: describeRunFreshness(health.freshness),
+      delta: describeRunFreshness(health.freshness, adminCopy),
     },
     {
       key: "duration",
       label: copy.tiles.duration,
-      value: formatDuration(health.durationMs),
+      value: formatDuration(health.durationMs, adminCopy),
     },
     {
       key: "errors",

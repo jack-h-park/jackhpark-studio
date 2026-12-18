@@ -21,12 +21,9 @@ import {
   getDocumentStatusTone,
   isRetrievalEligible,
 } from "@/lib/admin/rag-document-display";
-import { adminCopy } from "@/lib/ui-copy/admin";
+import { useAdminCopy } from "@/lib/ui-copy/admin/context";
 import { cn } from "@/lib/utils";
 import styles from "@/pages/admin/documents.module.css";
-
-const copy = adminCopy.documents.table;
-const visibilityCopy = adminCopy.documents.visibility;
 
 export type DocumentsTableProps = {
   documents: DocumentRow[];
@@ -45,7 +42,10 @@ export function DocumentsTable({
   isLoading,
   onPageChange,
 }: DocumentsTableProps): JSX.Element {
+  const adminCopy = useAdminCopy();
   const columns = useMemo<DataTableColumn<DocumentRow>[]>(() => {
+    const copy = adminCopy.documents.table;
+    const visibilityCopy = adminCopy.documents.visibility;
     return [
       {
         header: <span className="sr-only">{copy.columns.preview}</span>,
@@ -164,7 +164,7 @@ export function DocumentsTable({
               <TooltipTrigger asChild>
                 <div className={styles.statusCell}>
                   <StatusPill tone={getDocumentStatusTone(doc.status)}>
-                    {formatStatusLabel(doc.status)}
+                    {formatStatusLabel(doc.status, adminCopy)}
                   </StatusPill>
                   <span className={styles.statusMetaText}>
                     {doc.status === "missing" && doc.missing_detected_at
@@ -248,7 +248,7 @@ export function DocumentsTable({
         skeletonWidth: "25%",
       },
     ];
-  }, []);
+  }, [adminCopy]);
 
   return (
     <DataTable
@@ -267,6 +267,7 @@ export function DocumentsTable({
         totalPages,
         onPageChange,
         summaryText,
+        labels: adminCopy.documents.table.pagination,
       }}
       paginationClassName={styles.tableFooter}
       isLoading={isLoading}

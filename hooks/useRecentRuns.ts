@@ -39,9 +39,7 @@ import {
   ALL_FILTER_VALUE,
   getEmbeddingSpaceOption,
 } from "@/lib/admin/recent-runs-filters";
-import { adminCopy } from "@/lib/ui-copy/admin";
-
-const copy = adminCopy.ingestion.recentRuns;
+import { useAdminCopy } from "@/lib/ui-copy/admin/context";
 
 type RunsQueryState = {
   page: number;
@@ -96,6 +94,7 @@ export type RecentRunsState = {
 };
 
 export function useRecentRuns(initial: RecentRunsSnapshot): RecentRunsState {
+  const copy = useAdminCopy().ingestion.recentRuns;
   const router = useRouter();
   const [runs, setRuns] = useState<RunRecord[]>(initial.runs);
   const [page, setPage] = useState<number>(initial.page);
@@ -419,6 +418,7 @@ export function useRecentRuns(initial: RecentRunsSnapshot): RecentRunsState {
     embeddingProviderFilter,
     initial.page,
     updateQuery,
+    copy,
   ]);
 
   const handleStatusChange = useCallback(
@@ -743,7 +743,7 @@ export function useRecentRuns(initial: RecentRunsSnapshot): RecentRunsState {
         });
       }
     },
-    [pageSize],
+    [copy, pageSize],
   );
 
   const handleDeleteRunClick = useCallback(

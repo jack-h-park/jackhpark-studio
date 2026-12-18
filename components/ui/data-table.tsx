@@ -22,6 +22,18 @@ export type DataTableColumn<T> = {
   skeletonWidth?: string;
 };
 
+export type DataTablePaginationLabels = {
+  previous: string;
+  next: string;
+  pageOf: (page: string, totalPages: string) => string;
+};
+
+const ENGLISH_PAGINATION_LABELS: DataTablePaginationLabels = {
+  previous: "Previous",
+  next: "Next",
+  pageOf: (page, totalPages) => `Page ${page} of ${totalPages}`,
+};
+
 export type DataTableProps<T> = {
   columns: DataTableColumn<T>[];
   data: T[];
@@ -38,6 +50,8 @@ export type DataTableProps<T> = {
     totalPages: number;
     onPageChange: (page: number) => void;
     summaryText?: React.ReactNode;
+    /** The pager's words; English when omitted. Admin passes its catalog's. */
+    labels?: DataTablePaginationLabels;
   };
   renderRowDetails?: (item: T, rowIndex: number) => React.ReactNode | null;
   rowDetailsClassName?: string;
@@ -279,11 +293,13 @@ export function DataTable<T>({
               }
               disabled={pagination.currentPage <= 1 || isLoading}
             >
-              Previous
+              {(pagination.labels ?? ENGLISH_PAGINATION_LABELS).previous}
             </Button>
             <span className="ai-meta-text whitespace-nowrap">
-              Page {pagination.currentPage.toLocaleString("en-US")} of{" "}
-              {pagination.totalPages.toLocaleString("en-US")}
+              {(pagination.labels ?? ENGLISH_PAGINATION_LABELS).pageOf(
+                pagination.currentPage.toLocaleString("en-US"),
+                pagination.totalPages.toLocaleString("en-US"),
+              )}
             </span>
             <Button
               type="button"
@@ -298,7 +314,7 @@ export function DataTable<T>({
                 pagination.currentPage >= pagination.totalPages || isLoading
               }
             >
-              Next
+              {(pagination.labels ?? ENGLISH_PAGINATION_LABELS).next}
             </Button>
           </div>
         </div>

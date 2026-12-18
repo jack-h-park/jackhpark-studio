@@ -37,16 +37,23 @@ import {
   formatCount,
   parseTimestamp,
 } from "@/lib/admin/format";
-import { getDocumentStatusTone } from "@/lib/admin/rag-document-display";
+import {
+  formatStatusLabel,
+  getDocumentStatusTone,
+} from "@/lib/admin/rag-document-display";
 import {
   normalizeRagDocument,
   type RagDocumentRecord,
 } from "@/lib/admin/rag-documents";
+import {
+  type AdminLocaleProps,
+  readAdminLocale,
+} from "@/lib/admin/request-locale";
 import { copyToClipboard } from "@/lib/clipboard";
 import { DOC_TYPE_OPTIONS, PERSONA_TYPE_OPTIONS } from "@/lib/rag/metadata";
 import { getSupabaseAdminClient } from "@/lib/supabase-admin";
 import { adminTabTitle } from "@/lib/tab-title";
-import { adminCopy } from "@/lib/ui-copy/admin";
+import { useAdminCopy } from "@/lib/ui-copy/admin/context";
 
 function highlightJson(json: string): React.ReactNode[] {
   // eslint-disable-next-line security/detect-unsafe-regex
@@ -107,24 +114,11 @@ function highlightJson(json: string): React.ReactNode[] {
   return parts;
 }
 
-const copy = adminCopy.documents.detail;
-const visibilityCopy = adminCopy.documents.visibility;
-const PAGE_NAME = copy.page;
-const PAGE_TAB_TITLE = adminTabTitle(PAGE_NAME);
-const PAGE_QUESTION = copy.subtitle;
-
-function formatStatusLabel(status: RagDocumentRecord["status"]): string {
-  if (!status) {
-    return copy.unknownStatus;
-  }
-  return status.replaceAll("_", " ");
-}
-
 function isRetrievalEligible(status: RagDocumentRecord["status"]): boolean {
   return status === "active";
 }
 
-type PageProps = {
+type PageProps = AdminLocaleProps & {
   document: RagDocumentRecord;
 };
 
@@ -203,6 +197,12 @@ function areTagListsEqual(a: string[], b: string[]) {
 }
 
 export default function AdminDocumentDetailPage({ document }: PageProps) {
+  const adminCopy = useAdminCopy();
+  const copy = adminCopy.documents.detail;
+  const visibilityCopy = adminCopy.documents.visibility;
+  const PAGE_NAME = copy.page;
+  const PAGE_TAB_TITLE = adminTabTitle(PAGE_NAME);
+  const PAGE_QUESTION = copy.subtitle;
   const router = useRouter();
   const [docType, setDocType] = useState(document.metadata?.doc_type ?? "");
   const [personaType, setPersonaType] = useState(
@@ -252,7 +252,7 @@ export default function AdminDocumentDetailPage({ document }: PageProps) {
       return copy.nextAction.notEligible;
     }
     return copy.nextAction.none;
-  }, [document.status, fetchStatus, retrievalEligible]);
+  }, [copy, document.status, fetchStatus, retrievalEligible]);
 
   const normalizedTagResult = useMemo(
     () => normalizeTagInput(tagsInput),
@@ -333,6 +333,7 @@ export default function AdminDocumentDetailPage({ document }: PageProps) {
       setSaving(false);
     }
   }, [
+    copy,
     docType,
     document.doc_id,
     isDirty,
@@ -357,7 +358,7 @@ export default function AdminDocumentDetailPage({ document }: PageProps) {
     if (confirmed) {
       void navigate();
     }
-  }, [isDirty, router]);
+  }, [copy, isDirty, router]);
 
   const headerMeta = document.last_ingested_at ? (
     <>
@@ -382,7 +383,7 @@ export default function AdminDocumentDetailPage({ document }: PageProps) {
   const handleCopyRawMetadata = useCallback(async () => {
     await copyToClipboard(rawMetadataJson);
     setToast({ variant: "success", message: copy.toast.rawCopied });
-  }, [rawMetadataJson]);
+  }, [copy, rawMetadataJson]);
 
   const lastIngestedText = document.last_ingested_at ? (
     <>
@@ -411,7 +412,7 @@ export default function AdminDocumentDetailPage({ document }: PageProps) {
     document.total_characters > 0 &&
     document.total_characters < 200
       ? copy.stats.shortDocument(
-          formatCharacterCount(document.total_characters),
+          formatCharacterCount(document.total_characters, adminCopy),
         )
       : undefined;
 
@@ -541,7 +542,7 @@ export default function AdminDocumentDetailPage({ document }: PageProps) {
                 </StatusPill>
                 <StatusPill tone={getDocumentStatusTone(document.status)}>
                   {copy.documentCard.statusPill(
-                    formatStatusLabel(document.status),
+                    formatStatusLabel(document.status, adminCopy),
                   )}
                 </StatusPill>
                 <StatusPill
@@ -695,7 +696,7 @@ export default function AdminDocumentDetailPage({ document }: PageProps) {
                 </StatusPill>
                 <StatusPill tone={getDocumentStatusTone(document.status)}>
                   {copy.documentCard.statusPill(
-                    formatStatusLabel(document.status),
+                    formatStatusLabel(document.status, adminCopy),
                   )}
                 </StatusPill>
                 {fetchStatus ? (
@@ -911,6 +912,7 @@ export default function AdminDocumentDetailPage({ document }: PageProps) {
 export const getServerSideProps: GetServerSideProps<PageProps> = async (
   context,
 ) => {
+  const { adminLocale } = readAdminLocale(context.req);
   const { id: rawId } = context.params ?? {};
   const docId =
     typeof rawId === "string"
@@ -945,6 +947,7 @@ export const getServerSideProps: GetServerSideProps<PageProps> = async (
   return {
     props: {
       document: normalized,
+      adminLocale,
     },
   };
 };

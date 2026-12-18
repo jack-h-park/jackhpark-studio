@@ -19,10 +19,7 @@ import {
   DEFAULT_MANUAL_EMBEDDING_SPACE_ID,
   getEmbeddingSpaceOption,
 } from "@/lib/admin/recent-runs-filters";
-import { adminCopy } from "@/lib/ui-copy/admin";
-
-const copy = adminCopy.ingestion.manualIngestion;
-const logCopy = adminCopy.ingestion.manualRunLog.lines;
+import { useAdminCopy } from "@/lib/ui-copy/admin/context";
 
 function createLogEntry(
   message: string,
@@ -100,6 +97,9 @@ export type ManualIngestionHookState = {
 };
 
 export function useManualIngestion(): ManualIngestionHookState {
+  const adminCopy = useAdminCopy();
+  const copy = adminCopy.ingestion.manualIngestion;
+  const logCopy = adminCopy.ingestion.manualRunLog.lines;
   const [mode, setMode] = useState<"notion_page" | "url">("notion_page");
   const [notionInput, setNotionInput] = useState("");
   const [notionScope, setNotionScope] = useState<"partial" | "full">("partial");
@@ -287,7 +287,7 @@ export function useManualIngestion(): ManualIngestionHookState {
           break;
       }
     },
-    [appendLog, scrollProgressIntoViewOnce, setFinalQueueSnapshot],
+    [appendLog, logCopy, scrollProgressIntoViewOnce, setFinalQueueSnapshot],
   );
 
   useEffect(() => {
@@ -567,6 +567,8 @@ export function useManualIngestion(): ManualIngestionHookState {
     handleEvent,
     appendLog,
     scrollProgressIntoViewOnce,
+    copy,
+    logCopy,
   ]);
 
   const handleSubmit = useCallback(

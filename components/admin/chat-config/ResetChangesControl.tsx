@@ -2,12 +2,14 @@ import { type JSX, useCallback, useEffect, useRef, useState } from "react";
 
 import styles from "@/components/admin/chat-config/chat-config.module.css";
 import { Button } from "@/components/ui/button";
-import { adminCopy } from "@/lib/ui-copy/admin";
+import { type AdminCopy } from "@/lib/ui-copy/admin";
+import { useAdminCopy } from "@/lib/ui-copy/admin/context";
 
-const copy = adminCopy.chatConfig.resetChanges;
-
-export function describeDiscardedSections(sections: string[]): string {
-  return copy.sectionList(sections);
+export function describeDiscardedSections(
+  sections: string[],
+  copy: AdminCopy,
+): string {
+  return copy.chatConfig.resetChanges.sectionList(sections);
 }
 
 /**
@@ -24,6 +26,8 @@ export function ResetChangesControl({
   disabled: boolean;
   onReset: () => void;
 }): JSX.Element {
+  const adminCopy = useAdminCopy();
+  const copy = adminCopy.chatConfig.resetChanges;
   const [isAsking, setIsAsking] = useState(false);
   const keepEditingRef = useRef<HTMLButtonElement | null>(null);
   const resetRef = useRef<HTMLButtonElement | null>(null);
@@ -62,7 +66,9 @@ export function ResetChangesControl({
         className={styles.resetConfirm}
       >
         <p className={styles.resetConfirmText}>
-          {copy.confirmPrompt(describeDiscardedSections(changedSections))}
+          {copy.confirmPrompt(
+            describeDiscardedSections(changedSections, adminCopy),
+          )}
         </p>
         <Button
           ref={keepEditingRef}
