@@ -39,8 +39,10 @@ export default siteConfig({
   // images remain available through the existing image path.
   isPreviewImageSupportEnabled: false,
 
-  // Keep cache expiry aligned with ISR so repeated page requests do not
-  // rehydrate Notion collections more than once per one-hour window.
+  // Deliberately shorter than the six-hour public page ISR window
+  // (lib/server/public-page-isr.ts): a regeneration reads Notion fresh instead
+  // of reusing an old record map, while repeated renders within one hour
+  // still do not rehydrate Notion collections more than once.
   notionPageCacheTTLSeconds: 3600,
 
   includeNotionIdInUrls: false,

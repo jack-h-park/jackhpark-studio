@@ -6,7 +6,7 @@ The `/chat` Pages Router shell uses explicit public configuration props and a
 chat-only cache tag. This change prepares a production rollout; it does not
 establish deployed CDN hits, effective purge propagation, or lower billing.
 Merge and deployment require separate authorization. Preview deployments remain
-suppressed, and public Notion ISR remains 3,600 seconds.
+suppressed, and public Notion ISR is outside the scope of this change.
 
 Completed local evidence is recorded in the implementation plan and task report.
 Independent JSDOM session stores exercise the real settings provider's custom
