@@ -4,7 +4,12 @@ import { notionLogger } from "@/lib/logging/logger";
 import { NotionHeaderCacheError } from "@/lib/server/notion-header-error";
 
 export const PUBLIC_CHAT_CACHE_TAG = "public-chat-shell-v1";
-export const PUBLIC_CHAT_CDN_TTL_SECONDS = 900;
+// Keep this well above the availability-probe interval (about 16 minutes
+// observed); a shorter TTL lets every probe land on an expired entry and
+// re-render the shell. Freshness after an admin save or a manual public-page
+// refresh comes from tag invalidation, not from this TTL. One hour matches the
+// Notion pages' ISR window.
+export const PUBLIC_CHAT_CDN_TTL_SECONDS = 3600;
 export const PUBLIC_CHAT_SWR_SECONDS = 60;
 export const PUBLIC_CHAT_TAG_REGISTRATION_TIMEOUT_MS = 500;
 

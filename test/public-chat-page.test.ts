@@ -7,6 +7,10 @@ import { setImmediate } from "node:timers/promises";
 import type { GetServerSidePropsContext } from "next";
 import type { ExtendedRecordMap } from "notion-types";
 
+import {
+  PUBLIC_CHAT_CDN_TTL_SECONDS,
+  PUBLIC_CHAT_SWR_SECONDS,
+} from "@/lib/server/public-chat-cache";
 import * as publicPage from "@/lib/server/public-chat-page";
 
 import {
@@ -172,13 +176,20 @@ function loader(
   });
 }
 
+void test("shell CDN TTL is one hour and outlasts the availability-probe interval", () => {
+  const observedProbeIntervalSeconds = 16 * 60;
+  assert.equal(PUBLIC_CHAT_CDN_TTL_SECONDS, 3600);
+  assert.equal(PUBLIC_CHAT_SWR_SECONDS, 60);
+  assert.ok(PUBLIC_CHAT_CDN_TTL_SECONDS > observedProbeIntervalSeconds);
+});
+
 for (const url of ["/chat", "/_next/data/build/chat.json"]) {
   void test(`empty-query anonymous shell is public and identical with cookies for ${url}`, async () => {
     const ctx = context(url);
     const result = await loader()(ctx);
     assert.equal(
       ctx.res.getHeader("Cache-Control"),
-      "public, max-age=0, s-maxage=900, stale-while-revalidate=60",
+      `public, max-age=0, s-maxage=${PUBLIC_CHAT_CDN_TTL_SECONDS}, stale-while-revalidate=${PUBLIC_CHAT_SWR_SECONDS}`,
     );
     assert.equal(ctx.res.getHeader("Vercel-Cache-Tag"), "public-chat-shell-v1");
     assert.equal(JSON.stringify(result).includes("SENTINEL"), false);

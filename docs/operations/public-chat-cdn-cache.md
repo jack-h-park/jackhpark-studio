@@ -37,7 +37,7 @@ Fast/Balanced selection, and citations override/reset in Chrome.
 
 | Request or outcome                                                                                                 | Cache policy                                                                   | Chat tag               |
 | ------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------ | ---------------------- |
-| Successful anonymous HTML or build-ID data request with empty query and valid header                               | `public, max-age=0, s-maxage=900, stale-while-revalidate=60`                   | `public-chat-shell-v1` |
+| Successful anonymous HTML or build-ID data request with empty query and valid header                               | `public, max-age=0, s-maxage=3600, stale-while-revalidate=60`                  | `public-chat-shell-v1` |
 | Any query key, authorization, draft/preview mode, personalization, `Set-Cookie`, non-200 result, or missing header | `private, no-store`                                                            | Absent                 |
 | Configuration/header load exception                                                                                | Starts private/no-store; framework error response must also remain uncacheable | Absent                 |
 
@@ -178,8 +178,8 @@ responses, not just the HTML page:
 
 | Origin response | TTL | Tag |
 | --- | --- | --- |
-| `/chat` HTML | 900 seconds, 60-second SWR | `public-chat-shell-v1` |
-| `/_next/data/<buildId>/chat.json` | 900 seconds, 60-second SWR | Same |
+| `/chat` HTML | 3600 seconds, 60-second SWR | `public-chat-shell-v1` |
+| `/_next/data/<buildId>/chat.json` | 3600 seconds, 60-second SWR | Same |
 | `/api/chat-config` | 60 seconds | Same |
 | `/api/chat-runtime` | 60 seconds | Same |
 
