@@ -56,6 +56,6 @@ The successful result is `invalidation-requested`, not proof of completed edge p
 
 When a public page refresh fails after page revalidation, its safe error message identifies only the stages confirmed complete and asks the operator to check refresh diagnostics before trying again. A header-stage failure does not claim that navigation refresh completed; a later chat-stage failure can confirm both page and navigation refresh. HTTP failure status and the audit request ID remain intact. The existing panel displays this message without an automatic retry or a permanent lock on future explicit actions.
 
-The response tag, 15-minute CDN TTL, SWR interval and durable header protocol are unchanged. A normal CDN HIT performs no authority query. No new database request, scheduled probe or broader invalidation is introduced by this correction.
+The response tag, CDN TTL (`PUBLIC_CHAT_CDN_TTL_SECONDS`), SWR interval and durable header protocol are unchanged. A normal CDN HIT performs no authority query. No new database request, scheduled probe or broader invalidation is introduced by this correction.
 
 The prior Production audit did not record purge capability or the tags attached to the cached response. The SDK no-op is a reproduced application failure mode, not a retrospective diagnosis of that platform request. After a separately authorized release, distinguish a capability failure from a dispatched invalidation and verify actual tagged-response revalidation; a successful acknowledgement or unchanged content hash alone is insufficient.
