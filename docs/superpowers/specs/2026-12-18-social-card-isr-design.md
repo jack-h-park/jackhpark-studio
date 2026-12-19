@@ -117,7 +117,7 @@ once.
    module (for example `lib/server/social-card.tsx`). The handler then only
    validates the id, calls the module and returns its `ImageResponse`. Code is
    moved, not duplicated. Set `preferredRegion` to `iad1` to keep the current
-   placement, unless the spike shows the project default region is closer to
+   placement, unless a measurement shows the project default region is closer to
    Notion.
 2. **ISR storage.** `export const dynamic = "force-static"`,
    `export const dynamicParams = true`, and `generateStaticParams` returning
@@ -138,7 +138,12 @@ once.
      `PublicPageRefreshFailure`, so a card failure after a successful page
      refresh is reported as a partial result, as the header and chat stages
      are today. Order it after the page revalidation and before the
-     `/studio` header and chat stages.
+     `/studio` header and chat stages. Use `res.revalidate`, not
+     `revalidatePath`. In the local spike `res.revalidate` regenerated the
+     card inside the admin request. When regeneration threw, the old card
+     stayed in the cache and the call rejected, so the failure was reported.
+     `revalidatePath` only dropped the entry, so while the card could not be
+     generated the next public request got a 500.
    - (b) each production deployment starts with an empty ISR cache.
 
    Accepted trade-off: a Notion edit to a title, cover, Social Image, Author
@@ -146,30 +151,45 @@ once.
    until the next deployment. The page itself still follows its six-hour ISR
    window, so for a while the page and its card can disagree.
 4. **One URL spelling.** `getSocialImageUrl(pageId)` returns
-   `${host}/social-card/<id>`, where `<id>` is the compact lowercase
-   32-character form (`parsePageId(pageId, { uuid: false })`). That is the
-   spelling production emits today (observed on `/studio`). Replace
-   `api.getSocialImage` in `lib/config.ts` with the new path. `og:image`,
-   `twitter:image`, the JSON-LD `image` and the feed enclosure all go through
-   this helper, so they move together. The handler accepts only that exact
-   spelling (`/^[0-9a-f]{32}$/`). Any other spelling returns 404, so that one
-   card has one ISR entry and one path to invalidate. While changing the feed,
-   correct the enclosure `type`: it says `image/jpeg`, but `next/og` returns
-   PNG.
+   `${host}/social-card/<id>`, where `<id>` is the dashed lowercase UUID
+   (`parsePageId(pageId, { uuid: true })`). Production emits both spellings
+   today. `/studio` passes the compact `rootNotionPageId`. Slug pages and the
+   feed pass sitemap ids, which `getAllPagesInSpace` stores dashed, and
+   `resolveNotionPage` dashes the ids it parses. The dashed form is chosen
+   because a redirect can rebuild it from a compact id but cannot remove the
+   dashes (item 5). Replace `api.getSocialImage` in `lib/config.ts` with the
+   new path. `og:image`, `twitter:image`, the JSON-LD `image` and the feed
+   enclosure all go through this helper, so they move together. The handler
+   accepts only that exact spelling
+   (`/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/`), so
+   that one card has one ISR entry and one path to invalidate. While changing
+   the feed, correct the enclosure `type`: it says `image/jpeg`, but `next/og`
+   returns PNG.
 5. **Old URLs.** Add `redirects()` to `next.config.js` (it has none today).
-   Vercel applies these at the routing layer, without a function:
-   - `/api/social-image` with an `id` query that matches a compact id goes to
-     `/social-card/:id`. A dashed UUID either has its own rule that rebuilds
-     the compact form from five captures, or is shown to be absent from
-     emitted URLs (see the open items).
-   - `/api/social-image` with no `id` goes to the root page's card. The old
-     route defaulted to `rootNotionPageId`. `next.config.js` cannot import
-     `site.config.ts`, so put the root id in a constant and add a unit test
-     that it equals `config.rootNotionPageId`.
+   Vercel applies these at the routing layer, without a function. Each `has`
+   value is anchored (`^…$`):
+   - A dashed `id` goes to `/social-card/:id`.
+   - A compact `id` is captured as five fixed-width groups and goes to
+     `/social-card/:a-:b-:c-:d-:e`. This passed the local spike. The reverse
+     (`/social-card/:a:b:c:d:e`) is rejected at build time ("Must have text
+     between two parameters").
+   - No `id` goes to the root page's card. The old route defaulted to
+     `rootNotionPageId`. `next.config.js` cannot import `site.config.ts`, so
+     keep the rules and the dashed root id in a small `.mjs` module that the
+     config imports, with a unit test that the root id equals
+     `config.rootNotionPageId`.
    - All of these use `permanent: false` (307), so crawlers do not pin the
      redirect and a rollback takes effect.
 
-   Any other `id` value matches no rule and gets the ordinary 404.
+   Any other `id` value (uppercase, extra characters, junk) matches no rule
+   and gets the static 404 page. The old route's lowercase-only parser never
+   accepted uppercase ids either. Next appends the source query to the
+   destination: the target is `/social-card/<id>?id=<…>`. A
+   `next.config.js` redirect cannot drop it, because Next merges the source
+   query into any destination query. Locally the ISR entry ignores the
+   query: a request with it was a HIT on the entry seeded without it. The
+   CDN will key it separately, which costs nothing as long as the ISR entry
+   serves it. That remains to be confirmed on production.
    `pages/api/social-image.tsx` is then unreachable and is deleted in the same
    change. It was the only Edge route. Update the comment in
    `instrumentation.ts` that names it: the edge-runtime guard stays, because
@@ -183,10 +203,18 @@ once.
    defects to avoid. It calls `res.status(...)`, but an Edge API route
    receives no response object, so the other-workspace path throws instead of
    returning 400. Its `parsePageId` call is an unanchored search, so any
-   string that contains 32 hex characters passes. How Next stores a non-200
-   or thrown result is an open item. The design requirement is that every
-   failure response is `cache-control: private, no-store` and is not written
-   to ISR.
+   string that contains 32 hex characters passes.
+
+   Mechanism (local spike, Next 15.5.28): **every failure throws.** A
+   returned 400 or 500 `Response`, a `Response` carrying
+   `cache-control: private, no-store`, and `notFound()` were all stored and
+   served as HITs on the next request. Calling `unstable_noStore()` or
+   `connection()` before returning did not prevent storage. A thrown error was
+   not stored: the response was a 500 with
+   `Cache-Control: private, no-cache, no-store, max-age=0, must-revalidate`,
+   and the next request ran the handler again. The cost: the body is the
+   Pages Router 500 page, rendered once per failing request, and Next prints
+   the error to the function log.
 7. **Logging and telemetry.** The current route logs nothing, and the new
    handler adds no ad-hoc logs. Any diagnostic that turns out to be needed
    uses the existing domain logger and follows the telemetry docs. Note that
@@ -223,6 +251,16 @@ These observations would falsify the estimate:
 - **Deploy-day burst.** After each deployment the first request for each card
   is a miss. If the crawler happens to sweep many cards on that day, the
   saving is lower for that day.
+- **Failures render the 500 page.** Because failures throw, each failing
+  request renders the Pages Router 500 page and writes an error to the
+  function log. Scanners using the new path therefore show up as runtime
+  errors.
+- **Failed refresh retries.** After a refresh whose regeneration fails, the
+  old card is served under a 3-second window. While the failure lasts, a
+  request after that window can start another background regeneration (local
+  observation).
+- **Client caches.** The card keeps the one-year `max-age`, as today, so a
+  crawler or browser that honors it keeps an old card after a refresh.
 - **Redirect hop.** Crawlers following an old URL take one 307 hop. Platforms
   that refuse to follow redirects for images would show no card for links
   shared before the change. Re-sharing or a platform cache refresh fixes it.
@@ -236,61 +274,70 @@ emits the old URL after its next ISR regeneration or the deployment.
 those crawlers refresh the page metadata. If that matters, keep a reverse
 redirect from `/social-card/:id` to `/api/social-image?id=:id` in the revert.
 
-## Open verification items for the builder
+## Spike results and remaining production checks
 
-1. **Does `res.revalidate("/social-card/<id>")` from the Pages API admin route
-   invalidate an App Router route handler's ISR entry?** Settle this with a
-   spike before building the rest. Build and `next start` locally with a
-   stubbed card, request the card, call `res.revalidate` from a throwaway
-   Pages API route, and confirm the next request regenerates (watch the
-   `x-nextjs-cache` header, or a render counter). Then repeat once on
-   production after merge. If it does not work, add a small App Router POST
-   handler that calls `revalidatePath("/social-card/<id>")`. Give it the same
-   admin and same-origin checks, or put it under `/api/admin/` so middleware
-   gates it, and call it only from the admin refresh.
-2. **Does Next 15.5 store a non-200 or thrown result of a static route
-   handler?** Test locally under `next start`: return 400 and 404, throw from
-   `getNotionPageInfo`, and check whether the next request runs the handler
-   again and what `cache-control` and `x-nextjs-cache` show. If a status
-   response is stored, return the error through a path Next does not cache
-   (for example a thrown error with a no-store response, or `notFound()` if
-   that proves uncached), and cover it with a test.
-3. **Does `next build` mark the route as ISR, and does a production hit run no
-   function?** The build output should list `/social-card/[id]` as SSG or ISR,
-   not dynamic. After deploy, Vercel observability should show no invocation
-   for a request whose response has `x-vercel-cache: HIT` or `STALE` coming
-   from ISR.
-4. **Is `/social-card/...` free of interception?** `pages/[pageId].tsx` is a
-   single-segment dynamic route and should not match two segments, and the
-   middleware matcher excludes the path. Confirm that the build reports no
-   route conflict and that a request reaches the new handler.
-5. **Old URL spellings and the redirect query.** Check that no page emits a
-   dashed id: fetch the sitemap pages' `og:image` and the feed. Then decide
-   whether the dashed-UUID redirect rule is needed. Next passes source query
-   parameters through to redirect destinations, so the target may become
-   `/social-card/<id>?id=<id>`. Confirm whether that shares one ISR entry and
-   one CDN key with `/social-card/<id>`.
-6. **Render cost and cold start on Node versus Edge** are unknown. Measure
-   after deploy from observability: CPU per generation, and cold versus warm.
+The spikes ran on 2026-12-18 against `next build` + `next start` (Next
+15.5.28), using a throwaway handler with the same route config. One run was in
+a minimal app. The other was in this project, built through the CI Notion
+fixture script, with a stubbed card that made no Notion calls. Local
+`next start` uses Next's own incremental cache, not Vercel's ISR, so every
+result below is local-only until it is repeated on production.
+
+1. **Admin invalidation.** `res.revalidate("/social-card/<id>")` from a Pages
+   API route regenerated the card during that call. The next request was a
+   HIT with the new body (render counter +1 inside the revalidate call). When
+   regeneration threw, the call rejected with
+   `Failed to revalidate … Invalid response 500`. The old card kept being
+   served with `cache-control: s-maxage=3`; once rendering worked again, the
+   first request after that short window regenerated it and the entry
+   returned to `s-maxage=31536000`. `revalidatePath` from an App Router
+   handler also worked, but it only dropped the entry: the next request
+   rendered, and while rendering threw, that request got a 500. Decision:
+   use `res.revalidate` in the existing admin route; no new handler. Still to
+   confirm on production: one refresh followed by one request with no new
+   invocation, and a changed card.
+2. **Failure storage.** See design item 6. Only a thrown error is not stored.
+   Still to confirm on production: a thrown request leaves no ISR entry and
+   the next request invokes the function again.
+3. **Build output.** The project build lists `○ /social-card/[id]`
+   (Static). `prerender-manifest.json` has it under `dynamicRoutes` with
+   `fallback: null` (blocking, on demand) and no entries under `routes`, and
+   the build made no extra Notion requests (the fixture script exits non-zero
+   on any request it does not support). Still to confirm on production: a
+   cached request runs no function.
+4. **Interception.** The build reported no route conflict with
+   `pages/[pageId].tsx`. Requests reached the handler, and `/social-card`
+   with no id returned the static 404. `middleware.ts` does not match the
+   path.
+5. **Spellings and query.** See design items 4 and 5. Still to confirm on
+   production: `/social-card/<id>?id=<id>` is served from the same ISR entry
+   with no invocation. It is also worth checking whether Vercel's redirect
+   keeps the query.
+6. **Rendering on Node.** `ImageResponse` rendered a 1200x630 PNG on the
+   Node runtime with `lib/fonts/inter-semibold.ts`: 84 ms for the first
+   render in a fresh server, 23 ms for the next, for a stub card with no
+   cover. The response keeps the `next/og` header
+   `public, immutable, no-transform, max-age=31536000` on HITs. Production
+   CPU per generation and cold start remain unknown; measure after deploy.
 
 ## Verification
 
 Unit tests (`node:test`, under `test/`):
 
-- `getSocialImageUrl` returns `/social-card/<compact id>` for compact, dashed
+- `getSocialImageUrl` returns `/social-card/<dashed id>` for compact, dashed
   and uppercase input, and `null` for no id.
-- The redirect config maps a compact `id` query, an absent `id`, and (if
-  kept) a dashed `id` to the expected 307 destinations. The root id constant
-  equals `config.rootNotionPageId`.
+- The redirect rules map a dashed `id`, a compact `id` and an absent `id` to
+  the expected 307 destinations, and match nothing for junk. The root id
+  constant equals `config.rootNotionPageId`.
 - Carry over `test/social-image-budget.test.ts`. It is not a bundle-size
   test: it bundles the route with esbuild, stubs `ky`, `next/og`,
   `@/lib/notion-api` and the font, and asserts the Notion read count, the
   read options, the cover HEAD count, cover priority and fallback, and the
   1200x630 render. Point it at the shared card module and at the new handler,
   which is invoked with a `Request` and `{ params }`.
-- Error cases: a malformed id makes no Notion read. A page from another
-  workspace, a missing block and a Notion failure each return a no-store
-  response and make no stored render (the mechanism found in open item 2).
+- Error cases: a malformed id makes no Notion read and throws. A page from
+  another workspace, a missing block and a Notion failure each throw rather
+  than return a `Response` (design item 6).
 - The admin refresh revalidates both the page path and the card path, and
   reports a card failure as its own stage.
 
