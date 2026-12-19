@@ -84,3 +84,10 @@
   display: inline-flex;
   font-size: 16px;
 }
+
+/* The language group sits under the theme group, divided by a rule. */
+.languageGroup {
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid var(--ai-role-border-muted);
+}

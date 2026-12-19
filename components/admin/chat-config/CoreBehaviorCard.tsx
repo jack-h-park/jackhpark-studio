@@ -9,9 +9,7 @@ import {
 import { Card } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { adminCopy } from "@/lib/ui-copy/admin";
-
-const copy = adminCopy.chatConfig.coreBehavior;
+import { useAdminCopy } from "@/lib/ui-copy/admin/context";
 
 export type CoreBehaviorCardProps = {
   config: AdminChatConfig;
@@ -22,6 +20,7 @@ export function CoreBehaviorCard({
   config,
   updateConfig,
 }: CoreBehaviorCardProps) {
+  const copy = useAdminCopy().chatConfig.coreBehavior;
   const handleBaseSummaryChange = (nextValue: string) => {
     updateConfig((prev) => ({
       ...prev,

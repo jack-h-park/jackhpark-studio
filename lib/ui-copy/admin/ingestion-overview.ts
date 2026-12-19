@@ -242,10 +242,18 @@ export const ingestionOverviewCopy = defineCopy({
     everyDays: (days: number) => `every ${days} days`,
     everyHours: (hours: number) => `every ${hours}h`,
     everyMinutes: (minutes: number) => `every ${minutes}m`,
+    /** A compact age: "45m", "26h", "3d". */
+    ageMinutes: (minutes: number) => `${minutes}m`,
+    ageHours: (hours: number) => `${hours}h`,
+    ageDays: (days: number) => `${days}d`,
   },
   formats: {
     /** Character counts are labelled in characters, not bytes. */
     characters: (formatted: string) => `${formatted} chars`,
+    /** A run's wall time: "45s", "2m 8s". */
+    durationSeconds: (seconds: number) => `${seconds}s`,
+    durationMinutes: (minutes: number, seconds: number) =>
+      `${minutes}m ${seconds}s`,
     ingestionMode: {
       full: "Full sync",
       partial: "Partial sync",

@@ -243,6 +243,17 @@ export const ingestionRunsCopy = defineCopy({
         `Page ${page} of ${totalPages}`,
     },
   },
+  /** A run's error-log button and the drawer it opens. */
+  errorLog: {
+    issueCount: (count: number) =>
+      count === 1 ? "1 issue" : `${count} issues`,
+    title: "Error logs",
+    titleForRun: (runId: string) => `Run ${runId} – Error logs`,
+    logCount: (count: number) => (count === 1 ? "1 log" : `${count} logs`),
+    dialogLabel: "Error log details",
+    close: "Close error log details",
+    empty: "No error logs recorded.",
+  },
   runDetail: {
     pageId: "Page ID",
     rootPageId: "Root page ID",

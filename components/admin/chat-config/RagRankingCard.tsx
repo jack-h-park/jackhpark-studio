@@ -13,9 +13,7 @@ import { Input } from "@/components/ui/input";
 import { RAG_WEIGHT_MAX, RAG_WEIGHT_MIN } from "@/hooks/use-admin-chat-config";
 import { DOC_TYPE_OPTIONS, PERSONA_TYPE_OPTIONS } from "@/lib/rag/metadata";
 import { DOC_TYPE_WEIGHTS, PERSONA_WEIGHTS } from "@/lib/rag/ranking";
-import { adminCopy } from "@/lib/ui-copy/admin";
-
-const copy = adminCopy.chatConfig.ragRanking;
+import { useAdminCopy } from "@/lib/ui-copy/admin/context";
 
 export type RagRankingCardProps = {
   ragRanking: AdminChatConfig["ragRanking"];
@@ -34,6 +32,7 @@ export function RagRankingCard({
   updateDocTypeWeight,
   updatePersonaWeight,
 }: RagRankingCardProps) {
+  const copy = useAdminCopy().chatConfig.ragRanking;
   return (
     <Card>
       <ChatConfigCardHeader

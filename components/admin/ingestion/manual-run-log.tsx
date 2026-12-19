@@ -10,7 +10,7 @@ import { CheckboxChoice } from "@/components/ui/checkbox";
 import { ManualLogEntry } from "@/components/ui/manual-log-entry";
 import { cn } from "@/components/ui/utils";
 import { formatClockTime } from "@/lib/admin/format";
-import { adminCopy } from "@/lib/ui-copy/admin";
+import { useAdminCopy } from "@/lib/ui-copy/admin/context";
 
 import manualStyles from "./ManualIngestionPanel.module.css";
 
@@ -23,8 +23,6 @@ const LOG_ICONS: Record<
   error: FiAlertCircle,
 };
 
-const copy = adminCopy.ingestion.manualRunLog;
-
 const manualRunLogSubtitleId = "manual-run-log-subtitle";
 
 export type ManualRunLogProps = {
@@ -32,6 +30,7 @@ export type ManualRunLogProps = {
 };
 
 export function ManualRunLog({ ingestion }: ManualRunLogProps): JSX.Element {
+  const copy = useAdminCopy().ingestion.manualRunLog;
   const runLogSubtitle =
     ingestion.logs.length === 0
       ? copy.noLogs

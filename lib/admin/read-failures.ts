@@ -6,9 +6,7 @@
  * reads failed).
  */
 
-import { adminCopy } from "@/lib/ui-copy/admin";
-
-const copy = adminCopy.states;
+import type { AdminCopy } from "@/lib/ui-copy/admin";
 
 export type AdminReadFailure = {
   /** Owner-facing name of what could not be read, e.g. "Run history". */
@@ -22,7 +20,11 @@ export type ReadErrorLike = {
   code?: string | null;
 } | null;
 
-export function describeReadError(error: ReadErrorLike): string {
+export function describeReadError(
+  error: ReadErrorLike,
+  adminCopy: AdminCopy,
+): string {
+  const copy = adminCopy.states;
   if (!error) {
     return copy.unknownError;
   }
@@ -34,8 +36,9 @@ export function describeReadError(error: ReadErrorLike): string {
 export function toReadFailure(
   source: string,
   error: ReadErrorLike,
+  adminCopy: AdminCopy,
 ): AdminReadFailure {
-  return { source, detail: describeReadError(error) };
+  return { source, detail: describeReadError(error, adminCopy) };
 }
 
 export type ReadFailureSummary =
@@ -51,7 +54,9 @@ export function summarizeReadFailures(
   failures: AdminReadFailure[],
   totalReads: number,
   subject: string,
+  adminCopy: AdminCopy,
 ): ReadFailureSummary {
+  const copy = adminCopy.states;
   if (failures.length === 0) {
     return { kind: "ok" };
   }

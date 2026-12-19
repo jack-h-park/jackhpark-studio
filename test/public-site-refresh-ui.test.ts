@@ -4,7 +4,7 @@ import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 
-import { adminCopy } from "@/lib/ui-copy/admin";
+import { adminCatalog } from "@/lib/ui-copy/admin";
 
 const repositoryRoot = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
@@ -21,7 +21,7 @@ void test("public site refresh UI submits one explicit public path", async () =>
     readSource("components/admin/ingestion/PublicSiteRefreshPanel.tsx"),
     readSource("pages/admin/ingestion.tsx"),
   ]);
-  const panelCopy = adminCopy.ingestion.publicSiteRefresh;
+  const panelCopy = adminCatalog.en.ingestion.publicSiteRefresh;
 
   assert.equal(panelCopy.title, "Public site refresh");
   assert.match(panel, /\{copy\.title\}/);

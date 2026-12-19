@@ -1,8 +1,6 @@
 import { useCallback, useState } from "react";
 
-import { adminCopy } from "@/lib/ui-copy/admin";
-
-const messages = adminCopy.ingestion.publicSiteRefresh.messages;
+import { useAdminCopy } from "@/lib/ui-copy/admin/context";
 
 export type RefreshStatus = "idle" | "refreshing" | "success" | "error";
 
@@ -43,6 +41,7 @@ function getRevalidatedPath(payload: unknown): string | null {
 }
 
 export function usePublicSiteRefresh(): PublicSiteRefreshState {
+  const messages = useAdminCopy().ingestion.publicSiteRefresh.messages;
   const [pathInput, setPath] = useState("/studio");
   const [status, setStatus] = useState<RefreshStatus>("idle");
   const [message, setMessage] = useState("");
@@ -101,7 +100,7 @@ export function usePublicSiteRefresh(): PublicSiteRefreshState {
     } finally {
       setIsRefreshing(false);
     }
-  }, [pathInput]);
+  }, [messages, pathInput]);
 
   return {
     path: pathInput,

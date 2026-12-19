@@ -11,7 +11,7 @@ import {
   formatKpiValue,
 } from "@/lib/admin/ingestion-formatters";
 import { formatEmbeddingSpaceLabel } from "@/lib/admin/recent-runs-filters";
-import { adminCopy } from "@/lib/ui-copy/admin";
+import { useAdminCopy } from "@/lib/ui-copy/admin/context";
 import previewStyles from "@/pages/admin/ingestion-preview.module.css";
 
 import {
@@ -24,30 +24,29 @@ import {
   type SnapshotEntry,
 } from "./DatasetSnapshotSection";
 
-const copy = adminCopy.ingestion.snapshotPreview;
-
 type SnapshotPreviewPanelProps = {
   overview: DatasetSnapshotOverview;
 };
 
-const deltaItems = [
-  { label: copy.deltas.docs, key: "deltaDocuments" as const },
-  { label: copy.deltas.chunks, key: "deltaChunks" as const },
-  { label: copy.deltas.characters, key: "deltaCharacters" as const },
-];
-
 function DeltaGrid({ snapshot }: { snapshot: SnapshotEntry }) {
+  const adminCopy = useAdminCopy();
+  const copy = adminCopy.ingestion.snapshotPreview;
+  const deltaItems = [
+    { label: copy.deltas.docs, key: "deltaDocuments" as const },
+    { label: copy.deltas.chunks, key: "deltaChunks" as const },
+    { label: copy.deltas.characters, key: "deltaCharacters" as const },
+  ];
   return (
     <div className={previewStyles.previewDeltaGrid}>
       {deltaItems.map((item) => {
         const rawValue = snapshot[item.key];
         const display =
           item.key === "deltaCharacters"
-            ? formatSignedCharacterDelta(rawValue)
+            ? formatSignedCharacterDelta(rawValue, adminCopy)
             : formatDeltaOrDash(rawValue);
         const title =
           item.key === "deltaCharacters"
-            ? formatCharacterDeltaTitleValue(rawValue)
+            ? formatCharacterDeltaTitleValue(rawValue, adminCopy)
             : formatDeltaTitleValue(rawValue);
         return (
           <div key={item.label} className={previewStyles.previewDeltaItem}>
@@ -72,6 +71,7 @@ function SnapshotPreviewHeader({
 }: {
   snapshot: SnapshotEntry | null;
 }) {
+  const copy = useAdminCopy().ingestion.snapshotPreview;
   return (
     <div className={previewStyles.previewHeader}>
       <p className={previewStyles.previewHeaderTitle}>{copy.title}</p>
@@ -98,13 +98,21 @@ function SnapshotPreviewHeader({
 }
 
 function SnapshotDetails({ snapshot }: { snapshot: SnapshotEntry }) {
+  const adminCopy = useAdminCopy();
+  const copy = adminCopy.ingestion.snapshotPreview;
   const docs = formatKpiValue(snapshot.totalDocuments);
   const chunks = formatKpiValue(snapshot.totalChunks);
-  const characterCountLabel = formatCharacterCount(snapshot.totalCharacters);
+  const characterCountLabel = formatCharacterCount(
+    snapshot.totalCharacters,
+    adminCopy,
+  );
   const rawEmbeddingLabel =
     snapshot.embeddingLabel ??
-    formatEmbeddingSpaceLabel(snapshot.embeddingSpaceId);
-  const embeddingLabel = formatEmbeddingDisplayLabel(rawEmbeddingLabel);
+    formatEmbeddingSpaceLabel(snapshot.embeddingSpaceId, adminCopy);
+  const embeddingLabel = formatEmbeddingDisplayLabel(
+    rawEmbeddingLabel,
+    adminCopy,
+  );
   const runLabel = snapshot.runId ?? "—";
 
   return (
@@ -145,7 +153,7 @@ function SnapshotDetails({ snapshot }: { snapshot: SnapshotEntry }) {
           {copy.fields.ingestionMode}
         </span>
         <span className={previewStyles.previewFieldValue}>
-          {formatIngestionModeLabel(snapshot.ingestionMode)}
+          {formatIngestionModeLabel(snapshot.ingestionMode, adminCopy)}
         </span>
       </div>
       <div className={previewStyles.previewField}>
@@ -188,6 +196,7 @@ function SnapshotDetails({ snapshot }: { snapshot: SnapshotEntry }) {
 }
 
 export function SnapshotPreviewPanel({ overview }: SnapshotPreviewPanelProps) {
+  const copy = useAdminCopy().ingestion.snapshotPreview;
   const [selectedSnapshot, setSelectedSnapshot] =
     useState<SnapshotEntry | null>(null);
 
@@ -208,7 +217,7 @@ export function SnapshotPreviewPanel({ overview }: SnapshotPreviewPanelProps) {
         <SnapshotDetails snapshot={selectedSnapshot} />
       </div>
     );
-  }, [selectedSnapshot]);
+  }, [copy, selectedSnapshot]);
 
   return (
     <div className="grid gap-4 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,0.65fr)]">

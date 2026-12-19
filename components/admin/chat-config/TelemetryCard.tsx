@@ -12,9 +12,7 @@ import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Radiobutton } from "@/components/ui/radiobutton";
-import { adminCopy } from "@/lib/ui-copy/admin";
-
-const copy = adminCopy.chatConfig.telemetry;
+import { useAdminCopy } from "@/lib/ui-copy/admin/context";
 
 export type TelemetryCardProps = {
   telemetry: AdminChatConfig["telemetry"];
@@ -27,6 +25,7 @@ export function TelemetryCard({
   isFormBusy,
   updateConfig,
 }: TelemetryCardProps) {
+  const copy = useAdminCopy().chatConfig.telemetry;
   const handleTelemetrySampleRateChange = (nextValue: string) => {
     updateConfig((prev) => ({
       ...prev,

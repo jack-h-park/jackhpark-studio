@@ -21,7 +21,9 @@ import {
   summarizeReadFailures,
   toReadFailure,
 } from "@/lib/admin/read-failures";
+import { adminCatalog } from "@/lib/ui-copy/admin";
 
+const en = adminCatalog.en;
 const HOUR = 60 * 60 * 1000;
 
 const dom = new JSDOM("<!doctype html><html><body></body></html>");
@@ -133,9 +135,10 @@ void test("AdminLoadAlert announces the failure with a retry and hidden details"
 
 void test("a partial failure renders as an alert naming what did not load", async () => {
   const summary = summarizeReadFailures(
-    [toReadFailure("Lifecycle counts", { message: "timeout" })],
+    [toReadFailure("Lifecycle counts", { message: "timeout" }, en)],
     4,
     "ingestion data",
+    en,
   );
   assert.equal(summary.kind, "partial");
   const view = await render(

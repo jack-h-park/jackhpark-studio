@@ -8,10 +8,8 @@ import {
   type DocumentRow,
 } from "@/lib/admin/rag-document-display";
 import { retryImageThroughProxy } from "@/lib/next-image-proxy";
-import { adminCopy } from "@/lib/ui-copy/admin";
+import { useAdminCopy } from "@/lib/ui-copy/admin/context";
 import styles from "@/pages/admin/documents.module.css";
-
-const copy = adminCopy.documents.preview;
 
 type DocumentPreviewOverlayProps = {
   doc: DocumentRow;
@@ -22,6 +20,7 @@ function DocumentPreviewOverlay({
   doc,
   info,
 }: DocumentPreviewOverlayProps): JSX.Element {
+  const copy = useAdminCopy().documents.preview;
   const snippet = buildPreviewSnippet(info.teaserText);
   const hasImagePreview = Boolean(info.previewImageUrl);
   const hasSnippet = Boolean(snippet);
@@ -75,6 +74,7 @@ export function DocumentPreviewThumbnail({
   doc,
   info,
 }: DocumentPreviewThumbnailProps): JSX.Element {
+  const copy = useAdminCopy().documents.preview;
   const [coverFailed, setCoverFailed] = useState(false);
   const [iconFailed, setIconFailed] = useState(false);
   const slot = pickDocumentPreviewSlot({

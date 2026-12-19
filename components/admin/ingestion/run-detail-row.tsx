@@ -6,11 +6,9 @@ import { cn } from "@/components/ui/utils";
 import { formatCharacterCount } from "@/lib/admin/format";
 import { numberFormatter } from "@/lib/admin/ingestion-formatters";
 import { getStringMetadata } from "@/lib/admin/ingestion-metadata";
-import { adminCopy } from "@/lib/ui-copy/admin";
+import { useAdminCopy } from "@/lib/ui-copy/admin/context";
 
 import recentStyles from "./RecentRunsPanel.module.css";
-
-const copy = adminCopy.ingestion.runDetail;
 
 type DetailStatLine = {
   label: string;
@@ -49,6 +47,10 @@ export type RunDetailRowProps = {
 };
 
 export function RunDetailRow({ run, pageUrl }: RunDetailRowProps): JSX.Element {
+  const adminCopy = useAdminCopy();
+  const copy = adminCopy.ingestion.runDetail;
+  const formatCharacters = (value: number) =>
+    formatCharacterCount(value, adminCopy);
   const pageId = getStringMetadata(run.metadata, "pageId");
   const rootPageId = getStringMetadata(run.metadata, "rootPageId");
   const notes = getStringMetadata(run.metadata, "notes");
@@ -134,12 +136,12 @@ export function RunDetailRow({ run, pageUrl }: RunDetailRowProps): JSX.Element {
     {
       label: copy.added,
       value: run.characters_added ?? 0,
-      format: formatCharacterCount,
+      format: formatCharacters,
     },
     {
       label: copy.updated,
       value: run.characters_updated ?? 0,
-      format: formatCharacterCount,
+      format: formatCharacters,
     },
   ];
   detailSections.push(renderDetailStatField(copy.data, dataStats));

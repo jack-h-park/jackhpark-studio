@@ -1,10 +1,10 @@
 import type { RagDocumentRecord } from "@/lib/admin/rag-documents";
 import type { Tone } from "@/lib/tone";
+import type { AdminCopy } from "@/lib/ui-copy/admin";
 import {
   parseRagDocumentMetadata,
   type RagDocumentMetadata,
 } from "@/lib/rag/metadata";
-import { adminCopy } from "@/lib/ui-copy/admin";
 
 export type DocumentRow = RagDocumentRecord & {
   displayTitle: string;
@@ -36,12 +36,23 @@ export function getDocumentStatusTone(
   }
 }
 
-export function formatStatusLabel(status: RagDocumentRecord["status"]): string {
-  if (!status) {
-    return adminCopy.documents.status.unknown;
+export function formatStatusLabel(
+  status: RagDocumentRecord["status"],
+  copy: AdminCopy,
+): string {
+  const labels = copy.documents.status;
+  switch (status) {
+    case "active":
+      return labels.active;
+    case "missing":
+      return labels.missing;
+    case "archived":
+      return labels.archived;
+    case "soft_deleted":
+      return labels.softDeleted;
+    default:
+      return labels.unknown;
   }
-  const label = status.replaceAll("_", " ");
-  return label.charAt(0).toUpperCase() + label.slice(1);
 }
 
 export function isRetrievalEligible(

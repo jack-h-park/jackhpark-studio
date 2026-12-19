@@ -43,6 +43,10 @@ import {
   summarizeReadFailures,
   toReadFailure,
 } from "@/lib/admin/read-failures";
+import {
+  type AdminLocaleProps,
+  readAdminLocale,
+} from "@/lib/admin/request-locale";
 import { assessRunFreshness } from "@/lib/admin/run-freshness";
 import {
   loadCanonicalPageLookup,
@@ -50,18 +54,9 @@ import {
 } from "@/lib/server/page-url";
 import { getSupabaseAdminClient } from "@/lib/supabase-admin";
 import { adminTabTitle } from "@/lib/tab-title";
-import { adminCopy } from "@/lib/ui-copy/admin";
+import { useAdminCopy } from "@/lib/ui-copy/admin/context";
 
-const copy = adminCopy.ingestion;
-const PAGE_NAME = copy.page.name;
-const PAGE_TAB_TITLE = adminTabTitle(PAGE_NAME);
-const PAGE_QUESTION = copy.page.subtitle;
-
-/** The independent reads behind this page, named for the owner. */
-const READ_SOURCES = copy.page.readSources;
-const INGESTION_READ_COUNT = Object.keys(READ_SOURCES).length;
-
-type PageProps = {
+type PageProps = AdminLocaleProps & {
   datasetSnapshot: DatasetSnapshotOverview;
   systemHealth: SystemHealthOverview;
   recentRuns: RecentRunsSnapshot;
@@ -81,11 +76,19 @@ function IngestionDashboard({
   lifecycleWindowLabel,
   readFailures,
 }: PageProps): JSX.Element {
+  const adminCopy = useAdminCopy();
+  const copy = adminCopy.ingestion;
+  const PAGE_NAME = copy.page.name;
+  const PAGE_TAB_TITLE = adminTabTitle(PAGE_NAME);
+  const PAGE_QUESTION = copy.page.subtitle;
+  /** The independent reads behind this page, named for the owner. */
+  const READ_SOURCES = copy.page.readSources;
   const router = useRouter();
   const loadSummary = summarizeReadFailures(
     readFailures,
-    INGESTION_READ_COUNT,
+    Object.keys(READ_SOURCES).length,
     copy.page.loadSubject,
+    adminCopy,
   );
   const failedSources = new Set(readFailures.map((f) => f.source));
 
@@ -138,9 +141,12 @@ function IngestionDashboard({
 }
 
 export const getServerSideProps: GetServerSideProps<PageProps> = async (
-  _context,
-  // No changes needed here for now, filtering will be client-driven
+  context,
 ) => {
+  const { adminLocale, copy: adminCopy } = readAdminLocale(context.req);
+  const copy = adminCopy.ingestion;
+  /** The independent reads behind this page, named for the owner. */
+  const READ_SOURCES = copy.page.readSources;
   const supabase = getSupabaseAdminClient();
   const pageSize = DEFAULT_RUNS_PAGE_SIZE;
   const canonicalLookupPromise = loadCanonicalPageLookup();
@@ -167,10 +173,12 @@ export const getServerSideProps: GetServerSideProps<PageProps> = async (
   ]);
   const canonicalLookup = await canonicalLookupPromise;
   if (snapshotError) {
-    readFailures.push(toReadFailure(READ_SOURCES.snapshots, snapshotError));
+    readFailures.push(
+      toReadFailure(READ_SOURCES.snapshots, snapshotError, adminCopy),
+    );
   }
   if (runsError) {
-    readFailures.push(toReadFailure(READ_SOURCES.runs, runsError));
+    readFailures.push(toReadFailure(READ_SOURCES.runs, runsError, adminCopy));
   }
 
   const runs: RunRecord[] = (runsData ?? []).map((run: unknown) =>
@@ -231,10 +239,14 @@ export const getServerSideProps: GetServerSideProps<PageProps> = async (
   ]);
 
   if (statsError) {
-    readFailures.push(toReadFailure(READ_SOURCES.documentStats, statsError));
+    readFailures.push(
+      toReadFailure(READ_SOURCES.documentStats, statsError, adminCopy),
+    );
   }
   if (docsError) {
-    readFailures.push(toReadFailure(READ_SOURCES.lifecycle, docsError));
+    readFailures.push(
+      toReadFailure(READ_SOURCES.lifecycle, docsError, adminCopy),
+    );
   }
 
   const documentsStats = statsError
@@ -313,6 +325,7 @@ export const getServerSideProps: GetServerSideProps<PageProps> = async (
 
   return {
     props: {
+      adminLocale,
       datasetSnapshot,
       systemHealth,
       recentRuns: {

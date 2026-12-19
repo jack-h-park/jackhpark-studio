@@ -11,7 +11,7 @@ import {
 } from "@/components/ui/tooltip";
 import { cn } from "@/components/ui/utils";
 import { copyToClipboard } from "@/lib/clipboard";
-import { adminCopy } from "@/lib/ui-copy/admin";
+import { useAdminCopy } from "@/lib/ui-copy/admin/context";
 
 type DocumentIdCellProps = {
   canonicalId: string;
@@ -40,11 +40,6 @@ function abbreviateId(value: string, short: boolean): string {
   return `${value.slice(0, ID_SHORT_HEAD)}…${value.slice(-ID_SHORT_TAIL)}`;
 }
 
-const copy = adminCopy.documents.idCell;
-
-const copyAriaLabel = (target: "canonical" | "raw") =>
-  copy.copyAriaLabel[target];
-
 export function DocumentIdCell({
   canonicalId,
   rawId,
@@ -56,6 +51,7 @@ export function DocumentIdCell({
   hideLabel = false,
   hideRawStatusIcon = false,
 }: DocumentIdCellProps) {
+  const copy = useAdminCopy().documents.idCell;
   const [copied, setCopied] = useState<"canonical" | "raw" | null>(null);
   const rawMissingText = rawMissingLabel ?? (short ? "—" : copy.rawMissing);
   const rawValue = rawId ?? null;
@@ -96,7 +92,7 @@ export function DocumentIdCell({
           type="button"
           onClick={() => handleCopy(target)}
           className={copyButtonClass}
-          aria-label={copyAriaLabel(target)}
+          aria-label={copy.copyAriaLabel[target]}
         >
           {copied === target ? (
             <FiCheck className="text-[var(--ai-success)]" />

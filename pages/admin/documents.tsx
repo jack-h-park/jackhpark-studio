@@ -23,21 +23,20 @@ import {
   type RagDocumentRecord,
 } from "@/lib/admin/rag-documents";
 import { describeReadError } from "@/lib/admin/read-failures";
+import {
+  type AdminLocaleProps,
+  readAdminLocale,
+} from "@/lib/admin/request-locale";
 import { parseRagDocumentMetadata } from "@/lib/rag/metadata";
 import { deriveTitleFromUrl } from "@/lib/rag/url-title";
 import { getSupabaseAdminClient } from "@/lib/supabase-admin";
 import { adminTabTitle } from "@/lib/tab-title";
-import { adminCopy } from "@/lib/ui-copy/admin";
+import { useAdminCopy } from "@/lib/ui-copy/admin/context";
 import { cn } from "@/lib/utils";
 
 import styles from "./documents.module.css";
 
-const copy = adminCopy.documents.list;
-const PAGE_NAME = copy.page;
-const PAGE_TAB_TITLE = adminTabTitle(PAGE_NAME);
-const PAGE_QUESTION = copy.subtitle;
-
-type PageProps = {
+type PageProps = AdminLocaleProps & {
   documents: DocumentRow[];
   totalCount: number;
   page: number;
@@ -80,6 +79,10 @@ export default function AdminDocumentsPage({
   filters,
   loadError,
 }: PageProps) {
+  const copy = useAdminCopy().documents.list;
+  const PAGE_NAME = copy.page;
+  const PAGE_TAB_TITLE = adminTabTitle(PAGE_NAME);
+  const PAGE_QUESTION = copy.subtitle;
   const router = useRouter();
   const [query, setQuery] = useState(search);
   const [docType, setDocType] = useState(filters.docType);
@@ -333,6 +336,7 @@ export default function AdminDocumentsPage({
 export const getServerSideProps: GetServerSideProps<PageProps> = async (
   context,
 ) => {
+  const { adminLocale, copy } = readAdminLocale(context.req);
   const supabase = getSupabaseAdminClient();
 
   const pageParam = Array.isArray(context.query.page)
@@ -403,7 +407,7 @@ export const getServerSideProps: GetServerSideProps<PageProps> = async (
   query = query.range(from, to);
 
   const { data, count, error } = await query;
-  const loadError = error ? describeReadError(error) : null;
+  const loadError = error ? describeReadError(error, copy) : null;
 
   const documents: DocumentRow[] =
     error || !data
@@ -434,6 +438,7 @@ export const getServerSideProps: GetServerSideProps<PageProps> = async (
         status,
       },
       loadError,
+      adminLocale,
     },
   };
 };

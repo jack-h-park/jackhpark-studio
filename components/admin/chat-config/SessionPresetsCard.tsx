@@ -41,7 +41,8 @@ import {
   type LlmModelId,
   type RankerId,
 } from "@/lib/shared/models";
-import { adminCopy } from "@/lib/ui-copy/admin";
+import { type AdminCopy } from "@/lib/ui-copy/admin";
+import { useAdminCopy } from "@/lib/ui-copy/admin/context";
 import {
   type AdminChatConfig,
   type AdminChatRuntimeMeta,
@@ -49,25 +50,25 @@ import {
   type SummaryLevel,
 } from "@/types/chat-config";
 
-const copy = adminCopy.chatConfig.sessionPresets;
-const effortCopy = adminCopy.chatConfig.generation.efforts;
-const backendCopy = adminCopy.chatConfig.localBackends;
-
 const summaryLevelOptions: SummaryLevel[] = ["off", "low", "medium", "high"];
 const EMBEDDING_MODEL_OPTIONS = listEmbeddingModelOptions();
 
 const INHERIT_REASONING_EFFORT = "inherit";
 
-const PRESET_REASONING_EFFORT_OPTIONS: Array<{
+function presetReasoningEffortOptions(
+  effortCopy: AdminCopy["chatConfig"]["generation"]["efforts"],
+): Array<{
   value: AdminReasoningEffort;
   label: string;
-}> = [
-  { value: "provider-default", label: effortCopy.providerDefault.label },
-  { value: "none", label: effortCopy.none.label },
-  { value: "low", label: effortCopy.low.label },
-  { value: "medium", label: effortCopy.medium.label },
-  { value: "high", label: effortCopy.high.label },
-];
+}> {
+  return [
+    { value: "provider-default", label: effortCopy.providerDefault.label },
+    { value: "none", label: effortCopy.none.label },
+    { value: "low", label: effortCopy.low.label },
+    { value: "medium", label: effortCopy.medium.label },
+    { value: "high", label: effortCopy.high.label },
+  ];
+}
 
 const SECTION_FIELD_LABEL_CLASS =
   "ai-label-overline ai-label-overline--small ai-label-overline--muted";
@@ -105,6 +106,7 @@ function RetrievalSection({
   onRankerChange,
   onSummaryLevelChange,
 }: RetrievalSectionProps) {
+  const copy = useAdminCopy().chatConfig.sessionPresets;
   const ragDisabled = !ragEnabled;
   const reverseDisabled = ragDisabled || !allowlist.allowReverseRAG;
   const hydeDisabled = ragDisabled || !allowlist.allowHyde;
@@ -263,6 +265,12 @@ export function SessionPresetsCard({
   localLlmBackendEnv,
   defaultLlmModelId,
 }: SessionPresetsCardProps) {
+  const adminCopy = useAdminCopy();
+  const copy = adminCopy.chatConfig.sessionPresets;
+  const effortCopy = adminCopy.chatConfig.generation.efforts;
+  const backendCopy = adminCopy.chatConfig.localBackends;
+  const PRESET_REASONING_EFFORT_OPTIONS =
+    presetReasoningEffortOptions(effortCopy);
   const normalizedAllowlistIds = config.allowlist.llmModels
     .map((id) => normalizeLlmModelId(id) ?? id)
     .filter((id): id is string => typeof id === "string" && id.length > 0);

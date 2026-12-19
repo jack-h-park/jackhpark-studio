@@ -8,17 +8,16 @@ import { RecentRunsTable } from "@/components/admin/ingestion/recent-runs-table"
 import { CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useRecentRuns } from "@/hooks/useRecentRuns";
 import { getStringMetadata } from "@/lib/admin/ingestion-metadata";
-import { adminCopy } from "@/lib/ui-copy/admin";
+import { useAdminCopy } from "@/lib/ui-copy/admin/context";
 
 import recentStyles from "./RecentRunsPanel.module.css";
-
-const copy = adminCopy.ingestion.recentRuns;
 
 export function RecentRunsSection({
   initial,
 }: {
   initial: RecentRunsSnapshot;
 }): JSX.Element {
+  const copy = useAdminCopy().ingestion.recentRuns;
   const runsState = useRecentRuns(initial);
 
   const resolvePageUrl = useCallback((run: RunRecord) => {

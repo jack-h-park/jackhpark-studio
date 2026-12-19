@@ -1,14 +1,19 @@
+import type { GetServerSideProps } from "next";
 import Head from "next/head";
 import { useRouter } from "next/router";
 import { signIn } from "next-auth/react";
 
+import {
+  type AdminLocaleProps,
+  readAdminLocale,
+} from "@/lib/admin/request-locale";
 import { adminTabTitle } from "@/lib/tab-title";
-import { adminCopy } from "@/lib/ui-copy/admin";
-
-const copy = adminCopy.signIn;
-const PAGE_TAB_TITLE = adminTabTitle(copy.page);
+import { useAdminCopy } from "@/lib/ui-copy/admin/context";
 
 export default function AdminSignInPage() {
+  const adminCopy = useAdminCopy();
+  const copy = adminCopy.signIn;
+  const PAGE_TAB_TITLE = adminTabTitle(copy.page);
   // NextAuth sends a refused sign-in back here with `?error=AccessDenied`.
   const { query } = useRouter();
   const refused = query.error === "AccessDenied";
@@ -61,3 +66,12 @@ export default function AdminSignInPage() {
     </>
   );
 }
+
+// Server-rendered only to read the Admin language cookie, so sign-in renders
+// in the language the owner chose.
+export const getServerSideProps: GetServerSideProps<AdminLocaleProps> = async (
+  context,
+) => {
+  const { adminLocale } = readAdminLocale(context.req);
+  return { props: { adminLocale } };
+};

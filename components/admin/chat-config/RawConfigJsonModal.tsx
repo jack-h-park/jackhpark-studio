@@ -4,10 +4,8 @@ import type { AdminChatConfig } from "@/types/chat-config";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
-import { adminCopy } from "@/lib/ui-copy/admin";
+import { useAdminCopy } from "@/lib/ui-copy/admin/context";
 import { cn } from "@/lib/utils";
-
-const copy = adminCopy.chatConfig.rawJson;
 
 export type RawConfigJsonModalProps = {
   config: AdminChatConfig;
@@ -24,6 +22,7 @@ export function RawConfigJsonModal({
   isWordWrapEnabled,
   onToggleWordWrap,
 }: RawConfigJsonModalProps) {
+  const copy = useAdminCopy().chatConfig.rawJson;
   if (!isOpen) return null;
 
   return (

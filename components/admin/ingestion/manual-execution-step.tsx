@@ -4,11 +4,9 @@ import type { ManualIngestionHookState } from "@/hooks/useManualIngestion";
 import { WorkflowStep } from "@/components/admin/workflow";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/components/ui/utils";
-import { adminCopy } from "@/lib/ui-copy/admin";
+import { useAdminCopy } from "@/lib/ui-copy/admin/context";
 
 import manualStyles from "./ManualIngestionPanel.module.css";
-
-const copy = adminCopy.ingestion.workflow.execution;
 
 export type ManualExecutionStepProps = {
   ingestion: ManualIngestionHookState;
@@ -17,6 +15,7 @@ export type ManualExecutionStepProps = {
 export function ManualExecutionStep({
   ingestion,
 }: ManualExecutionStepProps): JSX.Element {
+  const copy = useAdminCopy().ingestion.workflow.execution;
   const totalPages = ingestion.overallProgress.total;
   const stagePercent = Math.max(0, Math.min(100, ingestion.progress));
   const activePageTitle = ingestion.overallProgress.title ?? null;

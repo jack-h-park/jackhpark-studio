@@ -2,43 +2,48 @@ import { FiGrid } from "@react-icons/all-files/fi/FiGrid";
 import { type ReactNode, useMemo } from "react";
 
 import type { RagDocumentStats } from "@/lib/admin/rag-documents";
+import type { AdminCopy } from "@/lib/ui-copy/admin";
 import { AdminUnavailableNote } from "@/components/admin/states/AdminLoadAlert";
 import { CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { GridPanel } from "@/components/ui/grid-panel";
 import { LinkButton } from "@/components/ui/link-button";
 import { cn } from "@/components/ui/utils";
 import { numberFormatter } from "@/lib/admin/ingestion-formatters";
-import { adminCopy } from "@/lib/ui-copy/admin";
+import { useAdminCopy } from "@/lib/ui-copy/admin/context";
 
 import styles from "./RagDocumentsOverview.module.css";
 
-const copy = adminCopy.ingestion.ragDocumentsOverview;
+type RagDocumentsOverviewCopy = AdminCopy["ingestion"]["ragDocumentsOverview"];
 
-const DOC_TYPE_LABELS: Record<string, string> = {
+const docTypeLabels = (
+  copy: RagDocumentsOverviewCopy,
+): Record<string, string> => ({
   kb_article: copy.docTypes.kbArticle,
   insight_note: copy.docTypes.insightNote,
   project_article: copy.docTypes.projectArticle,
-};
+});
 
 type PersonaMetricType = "personal" | "professional" | "hybrid" | "unknown";
 type SourceMetricType = "notion" | "url" | "unknown";
 
-const personaMetricSpecs = [
-  { type: "personal", label: copy.persona.personal },
-  { type: "professional", label: copy.persona.professional },
-  { type: "hybrid", label: copy.persona.hybrid },
-] satisfies ReadonlyArray<{
-  type: Exclude<PersonaMetricType, "unknown">;
-  label: string;
-}>;
+const personaMetricSpecs = (copy: RagDocumentsOverviewCopy) =>
+  [
+    { type: "personal", label: copy.persona.personal },
+    { type: "professional", label: copy.persona.professional },
+    { type: "hybrid", label: copy.persona.hybrid },
+  ] satisfies ReadonlyArray<{
+    type: Exclude<PersonaMetricType, "unknown">;
+    label: string;
+  }>;
 
-const sourceMetricSpecs = [
-  { type: "notion", label: copy.source.notion },
-  { type: "url", label: copy.source.url },
-] satisfies ReadonlyArray<{
-  type: Exclude<SourceMetricType, "unknown">;
-  label: string;
-}>;
+const sourceMetricSpecs = (copy: RagDocumentsOverviewCopy) =>
+  [
+    { type: "notion", label: copy.source.notion },
+    { type: "url", label: copy.source.url },
+  ] satisfies ReadonlyArray<{
+    type: Exclude<SourceMetricType, "unknown">;
+    label: string;
+  }>;
 
 type RagDocumentsStatTileProps = {
   label: string;
@@ -73,6 +78,8 @@ export function RagDocumentsOverview({
   /** True when the read behind `stats` failed (null then means unknown). */
   loadFailed?: boolean;
 }) {
+  const copy = useAdminCopy().ingestion.ragDocumentsOverview;
+  const DOC_TYPE_LABELS = docTypeLabels(copy);
   const docTypeEntries = useMemo(() => {
     if (!stats) {
       return [];
@@ -94,7 +101,7 @@ export function RagDocumentsOverview({
           type: PersonaMetricType;
           label: string;
         }> = [
-          ...personaMetricSpecs.filter(
+          ...personaMetricSpecs(copy).filter(
             ({ type }) => stats.personaCounts[type] > 0,
           ),
           ...(stats.personaCounts.unknown > 0
@@ -104,7 +111,7 @@ export function RagDocumentsOverview({
 
         const sourceEntries: Array<{ type: SourceMetricType; label: string }> =
           [
-            ...sourceMetricSpecs,
+            ...sourceMetricSpecs(copy),
             ...(stats.sourceCounts.unknown > 0
               ? [{ type: "unknown" as const, label: copy.source.unknown }]
               : []),

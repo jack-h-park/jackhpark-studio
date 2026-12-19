@@ -8,15 +8,7 @@ import {
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { numericLimitLabels } from "@/hooks/use-admin-chat-config";
-import { adminCopy } from "@/lib/ui-copy/admin";
-
-const copy = adminCopy.chatConfig.numericLimits;
-
-const numericLimitDescriptions: Record<
-  keyof AdminChatConfig["numericLimits"],
-  string
-> = copy.descriptions;
+import { useAdminCopy } from "@/lib/ui-copy/admin/context";
 
 export type NumericLimitsCardProps = {
   numericLimits: AdminChatConfig["numericLimits"];
@@ -33,6 +25,15 @@ export function NumericLimitsCard({
   numericLimitErrors,
   updateNumericLimit,
 }: NumericLimitsCardProps) {
+  const copy = useAdminCopy().chatConfig.numericLimits;
+  const numericLimitLabels: Record<
+    keyof AdminChatConfig["numericLimits"],
+    string
+  > = copy.labels;
+  const numericLimitDescriptions: Record<
+    keyof AdminChatConfig["numericLimits"],
+    string
+  > = copy.descriptions;
   return (
     <Card>
       <ChatConfigCardHeader

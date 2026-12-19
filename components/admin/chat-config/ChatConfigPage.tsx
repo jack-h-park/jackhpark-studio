@@ -20,14 +20,12 @@ import { Button } from "@/components/ui/button";
 import { CardContent } from "@/components/ui/card";
 import { ClientSideDate } from "@/components/ui/client-side-date";
 import { useAdminChatConfig } from "@/hooks/use-admin-chat-config";
-import { adminCopy } from "@/lib/ui-copy/admin";
+import { useAdminCopy } from "@/lib/ui-copy/admin/context";
 import { cn } from "@/lib/utils";
 import {
   type AdminChatConfig,
   type AdminChatRuntimeMeta,
 } from "@/types/chat-config";
-
-const copy = adminCopy.chatConfig;
 
 export function ChatConfigPage({
   adminConfig,
@@ -40,6 +38,7 @@ export function ChatConfigPage({
   runtimeMeta: AdminChatRuntimeMeta;
   pageTitle: string;
 }) {
+  const copy = useAdminCopy().chatConfig;
   const {
     config,
     updateConfig,
