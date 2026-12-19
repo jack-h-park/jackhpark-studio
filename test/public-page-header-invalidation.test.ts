@@ -10,6 +10,9 @@ import { createRoot } from "react-dom/client";
 
 import { PublicSiteRefreshPanel } from "@/components/admin/ingestion/PublicSiteRefreshPanel";
 
+const rootCard = "/social-card/28299029-c0b4-81ce-8999-d425287d3db6";
+const belugaCard = "/social-card/11111111-1111-4111-8111-111111111111";
+
 async function refresh(
   path: string,
   failure = "",
@@ -28,7 +31,9 @@ async function refresh(
         name: "external-boundaries",
         setup(b) {
           const modules: Record<string, string> = {
-            "@/lib/get-site-map": `export async function getSiteMap() { ${failure === "resolve_target" ? "throw Error('SECRET_SENTINEL');" : ""} return {canonicalPageMap:{beluga:'fixture'}}; }`,
+            "@/lib/get-site-map": `export async function getSiteMap() { ${failure === "resolve_target" ? "throw Error('SECRET_SENTINEL');" : ""} return {canonicalPageMap:{beluga:'${failure === "bad-card-id" ? "fixture" : "11111111-1111-4111-8111-111111111111"}'}}; }`,
+            "@/lib/config":
+              "export const rootNotionPageId = '28299029c0b481ce8999d425287d3db6'; export const host = 'https://studio.example';",
             "@/lib/server/admin-auth":
               "export async function requireAdminApiAccess(){return {actorEmail:'admin@example.test',requestId:'fixture-request'};} export function requireSameOriginMutation(){return true;} export function auditAdminMutation(input){audits.push(input);}",
             "@/lib/server/notion-header-error":
@@ -62,6 +67,8 @@ async function refresh(
     revalidate: async (target: string) => {
       module.events.push(target);
       if (failure === "page") throw new Error("SECRET_SENTINEL");
+      if (failure === "card" && target.startsWith("/social-card/"))
+        throw new Error("SECRET_SENTINEL");
     },
     status(code: number) {
       status = code;
@@ -81,8 +88,57 @@ async function refresh(
 void test("successful root refresh invalidates the shared header and public chat shell", async () => {
   assert.deepEqual(await refresh("/studio"), {
     status: 200,
-    events: ["/studio", "header", "chat"],
+    events: ["/studio", "header", "chat", rootCard],
   });
+});
+
+void test("studio refresh revalidates the root card last", async () => {
+  const result = await refresh("/studio");
+  assert.equal(result.events.at(-1), rootCard);
+});
+
+void test("a studio card failure keeps the completed header and chat work and records it", async () => {
+  const result = await refresh("/studio", "card", ({ audits, payload }) => {
+    assert.equal(
+      (payload as { error: string }).error,
+      "The page and shared navigation refresh completed and the public chat cache refresh was requested, but the social card refresh was not confirmed. Check the refresh diagnostics before trying again.",
+    );
+    const audit = audits[0] as {
+      failure?: unknown;
+      cacheInvalidation?: unknown;
+    };
+    assert.deepEqual(audit.failure, {
+      stage: "card_revalidation",
+      code: "operation_failed",
+      pageRevalidated: true,
+    });
+    assert.equal(audit.cacheInvalidation, "invalidation-requested");
+  });
+  assert.deepEqual(result, {
+    status: 500,
+    events: ["/studio", "header", "chat", rootCard],
+  });
+});
+
+void test("a page card failure reports the page refresh as completed", async () => {
+  const result = await refresh("/beluga", "card", ({ payload }) => {
+    assert.equal(
+      (payload as { error: string }).error,
+      "The page refresh completed, but its social card refresh was not confirmed. Check the refresh diagnostics before trying again.",
+    );
+  });
+  assert.deepEqual(result, { status: 500, events: ["/beluga", belugaCard] });
+});
+
+void test("an unusable page id fails at the card stage", async () => {
+  const result = await refresh("/beluga", "bad-card-id", ({ audits }) => {
+    assert.deepEqual((audits[0] as { failure?: unknown }).failure, {
+      stage: "card_revalidation",
+      code: "operation_failed",
+      pageRevalidated: true,
+    });
+  });
+  assert.deepEqual(result, { status: 500, events: ["/beluga"] });
 });
 
 void test("root refresh records a requested CDN operation rather than completed propagation", async () => {
@@ -311,6 +367,7 @@ void test("unverified missing reads remain an explicitly ambiguous failure in au
 for (const [failure, stage, pageRevalidated] of [
   ["resolve_target", "resolve_target", false],
   ["page", "page_revalidation", false],
+  ["card", "card_revalidation", true],
   ["header", "header_invalidation", true],
   ["chat", "chat_invalidation", true],
 ] as const) {
@@ -367,7 +424,7 @@ void test("refreshing another page leaves the unrelated header and chat cache in
     }),
     {
       status: 200,
-      events: ["/beluga"],
+      events: ["/beluga", belugaCard],
     },
   );
 });

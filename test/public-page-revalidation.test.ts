@@ -4,6 +4,7 @@ import { describe, it } from "node:test";
 import { resolvePublicPageRevalidationTarget } from "@/lib/server/public-page-revalidation";
 
 const canonicalPageMap = { beluga: "notion-page-id" };
+const rootPageId = "rootid";
 
 void describe("public page revalidation targets", () => {
   void it("does not read inherited getters when resolving a public target", () => {
@@ -12,16 +13,24 @@ void describe("public page revalidation targets", () => {
         throw new Error("must not read inherited properties");
       },
     }) as Record<string, string>;
-    assert.equal(resolvePublicPageRevalidationTarget("/inherited", map), null);
+    assert.equal(resolvePublicPageRevalidationTarget("/inherited", map, rootPageId), null);
   });
   void it("accepts only studio or a canonical single-segment slug", () => {
     assert.deepEqual(
-      resolvePublicPageRevalidationTarget("/studio", canonicalPageMap),
-      { path: "/studio" },
+      resolvePublicPageRevalidationTarget(
+        "/studio",
+        canonicalPageMap,
+        rootPageId,
+      ),
+      { path: "/studio", pageId: "rootid" },
     );
     assert.deepEqual(
-      resolvePublicPageRevalidationTarget("/beluga", canonicalPageMap),
-      { path: "/beluga" },
+      resolvePublicPageRevalidationTarget(
+        "/beluga",
+        canonicalPageMap,
+        rootPageId,
+      ),
+      { path: "/beluga", pageId: "notion-page-id" },
     );
   });
 
@@ -39,7 +48,11 @@ void describe("public page revalidation targets", () => {
       "/a/b",
     ]) {
       assert.equal(
-        resolvePublicPageRevalidationTarget(target, canonicalPageMap),
+        resolvePublicPageRevalidationTarget(
+          target,
+          canonicalPageMap,
+          rootPageId,
+        ),
         null,
         target,
       );
@@ -55,7 +68,11 @@ void describe("public page revalidation targets", () => {
 
     for (const target of ["/constructor", "/admin", "/api"]) {
       assert.equal(
-        resolvePublicPageRevalidationTarget(target, reservedPageMap),
+        resolvePublicPageRevalidationTarget(
+          target,
+          reservedPageMap,
+          rootPageId,
+        ),
         null,
         target,
       );
