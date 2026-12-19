@@ -1,6 +1,8 @@
 import type { NextApiRequest, NextApiResponse } from "next";
 
+import { rootNotionPageId } from "@/lib/config";
 import { getSiteMap } from "@/lib/get-site-map";
+import { getSocialCardPath } from "@/lib/get-social-image-url";
 import {
   auditAdminMutation,
   type PublicPageRefreshFailure,
@@ -69,6 +71,7 @@ export default async function handler(
     target = resolvePublicPageRevalidationTarget(
       requestedPath,
       siteMap.canonicalPageMap,
+      rootNotionPageId,
     );
 
     if (!target) {
@@ -85,6 +88,13 @@ export default async function handler(
     stage = "page_revalidation";
     await res.revalidate(target.path);
     pageRevalidated = true;
+    // res.revalidate regenerates the card inside this request and keeps the
+    // previous card if that fails, so a failure is reported here instead of
+    // surfacing later as a 500 on the public card URL.
+    stage = "card_revalidation";
+    const cardPath = getSocialCardPath(target.pageId);
+    if (!cardPath) throw new Error("card path unavailable");
+    await res.revalidate(cardPath);
     if (target.path === "/studio") {
       stage = "header_invalidation";
       cacheVerification = await invalidateNotionNavigationHeader();
@@ -126,10 +136,12 @@ export default async function handler(
     // A late failure must not invite repeating already completed mutations.
     const message =
       pageRevalidated && stage === "chat_invalidation"
-        ? "The page and shared navigation refresh completed, but the public chat cache refresh was not confirmed. Check the refresh diagnostics before trying again."
+        ? "The page, social card and shared navigation refresh completed, but the public chat cache refresh was not confirmed. Check the refresh diagnostics before trying again."
         : pageRevalidated && stage === "header_invalidation"
-          ? "The page refresh completed, but the shared navigation and public chat cache refresh were not confirmed. Check the refresh diagnostics before trying again."
-          : "Unable to refresh the public page.";
+          ? "The page and social card refresh completed, but the shared navigation and public chat cache refresh were not confirmed. Check the refresh diagnostics before trying again."
+          : pageRevalidated && stage === "card_revalidation"
+            ? "The page refresh completed, but its social card refresh was not confirmed. Check the refresh diagnostics before trying again."
+            : "Unable to refresh the public page.";
     res.status(500).json({
       error: message,
       requestId: admin.requestId,

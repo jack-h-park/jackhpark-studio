@@ -56,6 +56,7 @@ void describe("production ISR budget", () => {
     assert.match(revalidationRoute, /requireSameOriginMutation/);
     assert.match(revalidationRoute, /auditAdminMutation/);
     assert.match(revalidationRoute, /await res\.revalidate\(target\.path\)/);
+    assert.match(revalidationRoute, /await res\.revalidate\(cardPath\)/);
     assert.match(
       revalidationRoute,
       /try \{\s+const siteMap = await getSiteMap\(\);\s+target = resolvePublicPageRevalidationTarget\(/,

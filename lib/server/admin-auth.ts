@@ -22,6 +22,7 @@ export type PublicPageRefreshFailure = {
   stage:
     | "resolve_target"
     | "page_revalidation"
+    | "card_revalidation"
     | "header_invalidation"
     | "chat_invalidation";
   code: NotionHeaderCacheErrorCode | "operation_failed";
