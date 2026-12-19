@@ -3,6 +3,8 @@ import { fileURLToPath } from "node:url";
 
 import bundleAnalyzer from "@next/bundle-analyzer";
 
+import { socialImageRedirects } from "./lib/social-card-redirects.mjs";
+
 /* eslint-disable no-process-env */
 const withBundleAnalyzer = bundleAnalyzer({
   enabled: process.env.ANALYZE === "true",
@@ -10,6 +12,9 @@ const withBundleAnalyzer = bundleAnalyzer({
 
 export default withBundleAnalyzer({
   compress: false,
+  async redirects() {
+    return socialImageRedirects();
+  },
   async rewrites() {
     return {
       beforeFiles: [

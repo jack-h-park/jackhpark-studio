@@ -9,7 +9,7 @@
  */
 export async function register(): Promise<void> {
   // Next.js evaluates this module on the edge runtime too, where NodeSDK cannot
-  // load. pages/api/social-image.tsx is the only edge route today.
+  // load. middleware.ts is the only edge code today.
   if (process.env.NEXT_RUNTIME !== "nodejs") {
     return;
   }
