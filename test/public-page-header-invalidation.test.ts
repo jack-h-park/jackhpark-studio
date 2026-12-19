@@ -88,23 +88,46 @@ async function refresh(
 void test("successful root refresh invalidates the shared header and public chat shell", async () => {
   assert.deepEqual(await refresh("/studio"), {
     status: 200,
-    events: ["/studio", rootCard, "header", "chat"],
+    events: ["/studio", "header", "chat", rootCard],
   });
 });
 
-void test("studio refresh revalidates the root card", async () => {
+void test("studio refresh revalidates the root card last", async () => {
   const result = await refresh("/studio");
-  assert.equal(result.events[1], rootCard);
+  assert.equal(result.events.at(-1), rootCard);
 });
 
-void test("a card failure stops before the header and chat stages with its own message", async () => {
-  const result = await refresh("/studio", "card", ({ payload }) => {
+void test("a studio card failure keeps the completed header and chat work and records it", async () => {
+  const result = await refresh("/studio", "card", ({ audits, payload }) => {
+    assert.equal(
+      (payload as { error: string }).error,
+      "The page and shared navigation refresh completed and the public chat cache refresh was requested, but the social card refresh was not confirmed. Check the refresh diagnostics before trying again.",
+    );
+    const audit = audits[0] as {
+      failure?: unknown;
+      cacheInvalidation?: unknown;
+    };
+    assert.deepEqual(audit.failure, {
+      stage: "card_revalidation",
+      code: "operation_failed",
+      pageRevalidated: true,
+    });
+    assert.equal(audit.cacheInvalidation, "invalidation-requested");
+  });
+  assert.deepEqual(result, {
+    status: 500,
+    events: ["/studio", "header", "chat", rootCard],
+  });
+});
+
+void test("a page card failure reports the page refresh as completed", async () => {
+  const result = await refresh("/beluga", "card", ({ payload }) => {
     assert.equal(
       (payload as { error: string }).error,
       "The page refresh completed, but its social card refresh was not confirmed. Check the refresh diagnostics before trying again.",
     );
   });
-  assert.deepEqual(result, { status: 500, events: ["/studio", rootCard] });
+  assert.deepEqual(result, { status: 500, events: ["/beluga", belugaCard] });
 });
 
 void test("an unusable page id fails at the card stage", async () => {
@@ -144,7 +167,7 @@ void test("unavailable CDN purge preserves partial completion and never retries"
     },
   );
   assert.equal(result.status, 500);
-  assert.deepEqual(result.events, ["/studio", rootCard, "header", "chat"]);
+  assert.deepEqual(result.events, ["/studio", "header", "chat"]);
 });
 
 void test("successful refresh distinguishes page completion from requested CDN propagation in the real panel", async () => {
@@ -274,8 +297,8 @@ for (const failure of ["header", "chat-context"] as const) {
       assert.deepEqual(
         result.events,
         failure === "header"
-          ? ["/studio", rootCard, "header"]
-          : ["/studio", rootCard, "header", "chat"],
+          ? ["/studio", "header"]
+          : ["/studio", "header", "chat"],
       );
       assert.equal(button.disabled, false);
       await act(async () => {
@@ -412,6 +435,6 @@ void test("page failure does not invalidate caches and header invalidation failu
   });
   assert.deepEqual(await refresh("/studio", "header"), {
     status: 500,
-    events: ["/studio", rootCard, "header"],
+    events: ["/studio", "header"],
   });
 });

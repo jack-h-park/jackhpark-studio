@@ -88,19 +88,21 @@ export default async function handler(
     stage = "page_revalidation";
     await res.revalidate(target.path);
     pageRevalidated = true;
-    // res.revalidate regenerates the card inside this request and keeps the
-    // previous card if that fails, so a failure is reported here instead of
-    // surfacing later as a 500 on the public card URL.
-    stage = "card_revalidation";
-    const cardPath = getSocialCardPath(target.pageId);
-    if (!cardPath) throw new Error("card path unavailable");
-    await res.revalidate(cardPath);
     if (target.path === "/studio") {
       stage = "header_invalidation";
       cacheVerification = await invalidateNotionNavigationHeader();
       stage = "chat_invalidation";
       cacheInvalidation = await invalidatePublicChatShell();
     }
+    // The card goes last so a card failure (a Notion or cover hiccup during
+    // regeneration) can never skip the navigation and chat invalidations.
+    // res.revalidate regenerates the card inside this request and keeps the
+    // previous card if that fails, so the failure is reported here instead of
+    // surfacing later as a 500 on the public card URL.
+    stage = "card_revalidation";
+    const cardPath = getSocialCardPath(target.pageId);
+    if (!cardPath) throw new Error("card path unavailable");
+    await res.revalidate(cardPath);
     const revalidatedAt = new Date().toISOString();
     auditAdminMutation({
       ...admin,
@@ -126,6 +128,7 @@ export default async function handler(
         err instanceof NotionHeaderCacheError
           ? (err.verification ?? cacheVerification)
           : cacheVerification,
+      cacheInvalidation,
       failure: {
         stage,
         code:
@@ -135,12 +138,14 @@ export default async function handler(
     });
     // A late failure must not invite repeating already completed mutations.
     const message =
-      pageRevalidated && stage === "chat_invalidation"
-        ? "The page, social card and shared navigation refresh completed, but the public chat cache refresh was not confirmed. Check the refresh diagnostics before trying again."
-        : pageRevalidated && stage === "header_invalidation"
-          ? "The page and social card refresh completed, but the shared navigation and public chat cache refresh were not confirmed. Check the refresh diagnostics before trying again."
-          : pageRevalidated && stage === "card_revalidation"
-            ? "The page refresh completed, but its social card refresh was not confirmed. Check the refresh diagnostics before trying again."
+      pageRevalidated && stage === "card_revalidation"
+        ? cacheInvalidation
+          ? "The page and shared navigation refresh completed and the public chat cache refresh was requested, but the social card refresh was not confirmed. Check the refresh diagnostics before trying again."
+          : "The page refresh completed, but its social card refresh was not confirmed. Check the refresh diagnostics before trying again."
+        : pageRevalidated && stage === "chat_invalidation"
+          ? "The page and shared navigation refresh completed, but the public chat cache refresh was not confirmed. Check the refresh diagnostics before trying again."
+          : pageRevalidated && stage === "header_invalidation"
+            ? "The page refresh completed, but the shared navigation and public chat cache refresh were not confirmed. Check the refresh diagnostics before trying again."
             : "Unable to refresh the public page.";
     res.status(500).json({
       error: message,
