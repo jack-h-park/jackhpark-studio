@@ -270,11 +270,13 @@ handlers), `next/og` `ImageResponse`, `notion-client`/`notion-utils`,
   - `resolvePublicPageRevalidationTarget(input: unknown, canonicalPageMap: Record<string, string>, rootPageId: string): PublicPageRevalidationTarget | null`.
     `/studio` maps to `{ path: "/studio", pageId: rootPageId }`, and a slug
     maps to `{ path: "/<slug>", pageId: canonicalPageMap[slug] }`.
-  - `PublicPageRefreshFailure["stage"]` gains `"card_revalidation"`, placed
-    between `page_revalidation` and `header_invalidation`. The failure shape
-    is otherwise unchanged (`pageRevalidated` stays the only completion
-    flag; the stage order implies the card finished before any
-    header/chat stage).
+  - `PublicPageRefreshFailure["stage"]` gains `"card_revalidation"`, which
+    is the last stage: page, then `header_invalidation` and
+    `chat_invalidation` for `/studio`, then card. A card failure must never
+    skip the navigation and chat invalidations. The failure shape is
+    otherwise unchanged. `pageRevalidated` stays the only completion flag;
+    on a `/studio` card failure the audit entry also carries the
+    `cacheVerification` and `cacheInvalidation` already obtained.
 
 - [ ] **Step 1: Write the failing tests.**
   - `test/public-page-revalidation.test.ts`: update the expected targets to
@@ -286,36 +288,40 @@ handlers), `next/og` `ImageResponse`, `notion-client`/`notion-utils`,
       `rootNotionPageId = "28299029c0b481ce8999d425287d3db6"` and
       `host = "https://studio.example"`. The `res.revalidate` mock throws
       when `failure === "card"` and the target starts with `/social-card/`.
-    - Update every expected `events` list so the card path follows the page
-      path. `/studio` gives
-      `["/studio", "/social-card/28299029-c0b4-81ce-8999-d425287d3db6", "header", "chat"]`,
+    - Update every expected `events` list so the card path comes last.
+      `/studio` gives
+      `["/studio", "header", "chat", "/social-card/28299029-c0b4-81ce-8999-d425287d3db6"]`,
       and `/beluga` gives
       `["/beluga", "/social-card/11111111-1111-4111-8111-111111111111"]`.
-    - Add `studio refresh revalidates the root card`, which asserts those
-      events.
-    - Add `["card", "card_revalidation", true]` to the stage table. Assert
-      status 500 and this exact error string:
-      `"The page refresh completed, but its social card refresh was not confirmed. Check the refresh diagnostics before trying again."`.
-      Also assert that no header or chat event ran.
+    - Add `studio refresh revalidates the root card last`.
+    - Add `["card", "card_revalidation", true]` to the stage table.
+    - Add `a studio card failure keeps the completed header and chat work and records it`:
+      status 500, events
+      `["/studio", "header", "chat", <root card>]`, the exact `/studio`
+      card message below, and an audit entry with
+      `cacheInvalidation: "invalidation-requested"`.
+    - Add `a page card failure reports the page refresh as completed`, for
+      `/beluga`, with the exact page card message below.
     - Add `an unusable page id fails at the card stage`. With the slug
       mapping to `"fixture"`, the audit failure stage is
       `card_revalidation`, `pageRevalidated` is `true`, and status is 500.
-    - The existing header and chat partial-completion regexes must still
-      pass against the new messages in Step 3.
+    - The existing header and chat failure tests and their messages are
+      unchanged; header and chat failures stop before the card stage.
   - `test/production-isr-budget.test.ts`: additionally match
     `/await res\.revalidate\(cardPath\)/` in the route source.
 - [ ] **Step 2: Run the three files; expect FAIL.**
-- [ ] **Step 3: Implement.** After `pageRevalidated = true`, set
+- [ ] **Step 3: Implement.** After `pageRevalidated = true` and, for
+  `/studio`, after the header and chat stages, set
   `stage = "card_revalidation"`, compute
   `const cardPath = getSocialCardPath(target.pageId)`, throw
   `new Error("card path unavailable")` when it is `null`, and
   `await res.revalidate(cardPath)`. The spike showed this regenerates in the
   request and keeps the old card if regeneration fails. Pass
-  `config.rootNotionPageId` to the resolver. Replace the late-failure
-  messages with this exact copy:
-  - `card_revalidation`: `The page refresh completed, but its social card refresh was not confirmed. Check the refresh diagnostics before trying again.`
-  - `header_invalidation`: `The page and social card refresh completed, but the shared navigation and public chat cache refresh were not confirmed. Check the refresh diagnostics before trying again.`
-  - `chat_invalidation`: `The page, social card and shared navigation refresh completed, but the public chat cache refresh was not confirmed. Check the refresh diagnostics before trying again.`
+  `config.rootNotionPageId` to the resolver. Pass `cacheInvalidation` in the
+  failure audit too. Add the card-stage messages with this exact copy, and
+  leave the header and chat messages as they are:
+  - `card_revalidation` on `/studio` (chat invalidation already requested): `The page and shared navigation refresh completed and the public chat cache refresh was requested, but the social card refresh was not confirmed. Check the refresh diagnostics before trying again.`
+  - `card_revalidation` on any other page: `The page refresh completed, but its social card refresh was not confirmed. Check the refresh diagnostics before trying again.`
 
   The Admin panel (`hooks/usePublicSiteRefresh.ts`) already shows the
   server's `error` string, and its success copy in

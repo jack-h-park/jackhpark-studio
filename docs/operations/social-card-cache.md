@@ -25,6 +25,14 @@ at the end of this document.
 | `/api/social-image?id=<compact or dashed id>` | 307 to `/social-card/<dashed id>?id=<original>` | Routing-layer redirect, no function |
 | `/api/social-image` without a usable `id` | Static 404 | No route matches |
 
+Rendering is lazy, but Next reads the whole body before storing it. In the
+local smoke run, a cover that failed during rendering (a 500, non-image
+bytes, or HTML behind a passing HEAD check) produced the same thrown 500 and
+nothing was stored. A truncated cover with a valid header renders a full
+card with a blank cover area, and that card is stored. A cover that never
+answers holds the render, and later requests for that card, until the
+function times out; nothing is stored.
+
 Next stores whatever a static route handler returns, including a 404 or 500
 `Response` and even one that declares `no-store`. Only a thrown error escapes
 the cache. That is why every failure for a well-formed id throws: a card that
@@ -43,8 +51,10 @@ Cards do not follow the six-hour page ISR window. An edit to a page's title,
 cover, Social Image, Author or publish date reaches its card only through the
 Admin public page refresh or the next production deployment.
 
-A refresh of one page path revalidates the page, then that page's card
-(`/studio` refreshes the root page's card). The card is regenerated inside the
+A refresh of one page path revalidates the page, then, for `/studio`, the
+shared navigation header and the public chat shell, and last the page's card
+(`/studio` refreshes the root page's card). The card goes last so a card
+failure never skips the navigation and chat invalidations. The card is regenerated inside the
 refresh request. In the local smoke run, the next card request was a HIT
 with the new image, and the old-format URL then led to the new image too.
 
@@ -53,11 +63,15 @@ keeps being served. The refresh then answers 500 with:
 
 > The page refresh completed, but its social card refresh was not confirmed. Check the refresh diagnostics before trying again.
 
-The audit entry records `stage: "card_revalidation"` with
-`pageRevalidated: true`. Check the cause (usually a Notion read) before
-refreshing again. Do not repeat the action just to check whether the card
-changed. For `/studio`, a later header or chat failure message confirms that
-the page and card refresh completed.
+On `/studio` the message instead says the page and shared navigation refresh
+completed and the public chat cache refresh was requested, and that the
+social card refresh was not confirmed. The audit entry records
+`stage: "card_revalidation"` with `pageRevalidated: true`. On `/studio` it
+also records the header verification and the chat invalidation result
+already obtained. Check the cause (usually a Notion read or the cover image)
+before refreshing again. Do not repeat the action just to check whether the
+card changed. A header or chat failure on `/studio` stops before the card
+stage, so the card was not refreshed in that case.
 
 ## Accepted Trade-offs
 

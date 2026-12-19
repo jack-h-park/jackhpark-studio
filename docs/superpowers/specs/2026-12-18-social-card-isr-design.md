@@ -147,8 +147,15 @@ on production.
      own failure stage (for example `card_revalidation`) in
      `PublicPageRefreshFailure`, so a card failure after a successful page
      refresh is reported as a partial result, as the header and chat stages
-     are today. Order it after the page revalidation and before the
-     `/studio` header and chat stages. Use `res.revalidate`, not
+     are today. Make it the last stage: page, then header and chat for
+     `/studio`, then card. Card regeneration reads Notion and fetches the
+     cover, so it can fail for reasons that have nothing to do with the page.
+     Placed before the header and chat stages, such a failure would skip the
+     navigation and chat invalidations that a `/studio` refresh performed
+     before cards existed. A card failure then reports the page (and, for
+     `/studio`, navigation and chat) as refreshed and the card as not
+     confirmed, and the audit entry keeps the header and chat results. Use
+     `res.revalidate`, not
      `revalidatePath`. In the local spike `res.revalidate` regenerated the
      card inside the admin request. When regeneration threw, the old card
      stayed in the cache and the call rejected, so the failure was reported.
@@ -275,6 +282,10 @@ These observations would falsify the estimate:
   old card is served under a 3-second window. While the failure lasts, a
   request after that window can start another background regeneration (local
   observation).
+- **Hanging cover image.** A cover URL that passes the HEAD check but never
+  answers the GET holds the render, and every request for that card, until
+  the function times out (spike result 6). Nothing is stored. Bound the
+  renderer's image fetch only if production shows this happening.
 - **Client caches.** The card keeps the one-year `max-age`, as today, so a
   crawler or browser that honors it keeps an old card after a refresh.
 - **Redirect hop.** Crawlers following an old URL take one 307 hop. Platforms
@@ -331,7 +342,31 @@ result below is local-only until it is repeated on production.
    production: `/social-card/<id>?id=<id>` is served from the same ISR entry
    with no invocation. It is also worth checking whether Vercel's redirect
    keeps the query.
-6. **Rendering on Node.** `ImageResponse` rendered a 1200x630 PNG on the
+6. **Render-time failures.** `ImageResponse` renders lazily, so this run
+   covered failures that happen after the handler returns. The project
+   fixture build
+   with a site-config override pointed the page cover at a local image
+   server whose HEAD always returns 200. Under `next start`:
+   - When the cover GET returned 500, non-image bytes labelled `image/png`,
+     or HTML, the renderer failed with
+     `Image size cannot be determined`. The response was a 500
+     `private, no-store`, nothing was stored, and the next request rendered
+     normally (MISS, then a full card).
+   - Next consumes the whole response body before storing it, so a lazy
+     render failure surfaces as a thrown error. No empty or truncated 200
+     was cached, and the handler needs no extra buffering.
+   - A truncated PNG with a valid header rendered a complete 1200x630 card
+     (title, author, logos) with the cover area left blank, and it was
+     stored. That card is a valid PNG that cannot be told apart from a
+     good one without decoding the cover again. The old Edge route
+     rendered it the same way. It stays until a refresh or the next
+     deployment.
+   - A cover GET that never answers left the request pending. A second
+     request for the same card waited on the same render instead of starting
+     a new one. Locally neither had finished after 15 s. On Vercel the
+     function duration limit ends it with an error, which is not stored.
+     The old route had the same unbounded renderer fetch.
+7. **Rendering on Node.** `ImageResponse` rendered a 1200x630 PNG on the
    Node runtime with `lib/fonts/inter-semibold.ts`: 84 ms for the first
    render in a fresh server, 23 ms for the next, for a stub card with no
    cover. The response keeps the `next/og` header
