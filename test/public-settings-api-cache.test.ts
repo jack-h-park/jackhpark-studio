@@ -9,6 +9,11 @@ import { pathToFileURL } from "node:url";
 import type { NextApiRequest, NextApiResponse } from "next";
 import { build } from "esbuild";
 
+import {
+  PUBLIC_CHAT_CDN_TTL_SECONDS,
+  PUBLIC_CHAT_SWR_SECONDS,
+} from "@/lib/server/public-chat-cache";
+
 type Handler = (req: NextApiRequest, res: NextApiResponse) => Promise<unknown>;
 type Bundle = {
   config: Handler;
@@ -181,7 +186,18 @@ function response(method = "GET", headers: Record<string, string> = {}) {
   return { req, res, body: () => payload };
 }
 
-void test("public settings success preserves both envelopes and a short tagged CDN lifetime", async () => {
+void test("settings CDN TTL is the shell's and outlasts the availability-probe interval", async () => {
+  const observedProbeIntervalSeconds = 16 * 60;
+  const module = await handlers();
+  const r = response();
+  await module.runtime(r.req, r.res);
+  const header = String(r.res.getHeader("Cache-Control"));
+  const settingsTtlSeconds = Number(/s-maxage=(\d+)/.exec(header)?.[1]);
+  assert.equal(settingsTtlSeconds, PUBLIC_CHAT_CDN_TTL_SECONDS);
+  assert.ok(settingsTtlSeconds > observedProbeIntervalSeconds);
+});
+
+void test("public settings success preserves both envelopes and the shell's tagged CDN lifetime", async () => {
   const module = await handlers();
   for (const [handler, key] of [
     [module.config, "models"],
@@ -193,7 +209,7 @@ void test("public settings success preserves both envelopes and a short tagged C
     assert.deepEqual(r.body(), { [key]: { version: 1 } });
     assert.equal(
       r.res.getHeader("Cache-Control"),
-      "public, max-age=0, s-maxage=60",
+      `public, max-age=0, s-maxage=${PUBLIC_CHAT_CDN_TTL_SECONDS}, stale-while-revalidate=${PUBLIC_CHAT_SWR_SECONDS}`,
     );
     assert.equal(r.res.getHeader("Vercel-Cache-Tag"), "public-chat-shell-v1");
   }
