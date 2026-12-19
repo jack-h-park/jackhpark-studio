@@ -31,14 +31,25 @@
   /* AA on --bg-page (4.90:1) and --bg-surface (4.53:1); matches the shared app kit (D4). */
   --text-tertiary:  #72716B;
 
-  /* 3.3 · Borders */
-  --border-subtle:  rgba(55, 53, 47, 0.09);
-  --border-default: #EFEEEA;
+  /* 3.3 · Borders and raised surfaces, by role (shared app kit D25):
+     subtle = dividers, default = card and panel edges, control = the edge of
+     an input, select, button or segmented group (3:1), strong = hover,
+     selected = the chosen option on --bg-selected. */
+  --border-subtle:   rgba(55, 53, 47, 0.12);
+  --border-default:  #D9D8D3;
+  --border-control:  #8A8984;
+  --border-strong:   var(--text-tertiary);
+  --border-selected: #3B6FD8;
+  --bg-raised:       #FFFFFF;
+  --bg-control:      #FFFFFF;
+  --bg-hover:        #F1F0EC;
+  --bg-selected:     #E8EFFD;
 
   /* 3.4 · Semantic status */
   --accent-info:    #0B6E99;
   --accent-success: #3B6D11;
-  --accent-warning: #BA7517;
+  --accent-warning: #BA7517;      /* fills, dots, borders (3.72:1) */
+  --accent-warning-text: #8F5A0E; /* warning as text (5.77:1), kit D2 */
   --accent-danger:  #A32D2D;
 
   /* 5.3 · Elevation */
@@ -64,9 +75,12 @@
   --t-eyebrow: 11px;  --tr-eyebrow: 0.10em;
   --t-mono:    12px;  --lh-mono:    1.50;
 
-  /* Font families — resolved from next/font CSS variables on the root element */
-  --font-sans: var(--font-geist-sans, ui-sans-serif, system-ui, -apple-system, sans-serif);
-  --font-mono: var(--font-geist-mono, ui-monospace, "SFMono-Regular", monospace);
+  /* Font families — the --font-geist-* variables are set on :root by
+     pages/_app.tsx (and by the App Router experience layout), so every
+     surface resolves Geist. Hangul falls back as in the shared app kit. */
+  --font-sans: var(--font-geist-sans, "Geist"), "Pretendard", "Apple SD Gothic Neo",
+    ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-mono: var(--font-geist-mono, "Geist Mono"), ui-monospace, "SFMono-Regular", monospace;
 
   /* ── --ai-* bridge ─────────────────────────────────────────────
      Re-maps the existing --ai-* tokens to J-P values so that
@@ -77,8 +91,10 @@
   --ai-accent-strong:   color-mix(in srgb, var(--brand-blue) 90%, transparent);
   --ai-accent-soft:     color-mix(in srgb, var(--brand-blue) 25%, transparent);
   --ai-accent-bg:       color-mix(in srgb, var(--brand-blue) 15%, transparent);
+  --ai-info:            var(--accent-info);
   --ai-success:         var(--accent-success);
   --ai-warning:         var(--accent-warning);
+  --ai-warning-text:    var(--accent-warning-text);
   --ai-error:           var(--accent-danger);
   --ai-radius-sm:       var(--radius-sm);
   --ai-radius-md:       var(--radius-md);
@@ -103,12 +119,19 @@ body.dark-mode [data-theme="jp"] {
   --text-primary:   #F2F0EA;
   --text-secondary: #B4B2A9;
   --text-tertiary:  #9B9A97;
-  --border-subtle:  rgba(255,255,255,0.10);
-  --border-default: #2A2A2A;
+  --border-subtle:   rgba(255,255,255,0.12);
+  --border-default:  #454545;
+  --border-control:  #807F79;
+  --border-selected: var(--brand-blue);
+  --bg-raised:       #2C2C2C;
+  --bg-control:      #1E1E1E;
+  --bg-hover:        #2E2E2E;
+  --bg-selected:     #313C51;
 
   --accent-info:    #529CCA;
   --accent-success: #97C459;
   --accent-warning: #FFA344;
+  --accent-warning-text: #FFA344;
   --accent-danger:  #FF7369;
 
   --shadow-card: var(--shadow-card-dark);
@@ -122,9 +145,9 @@ body.dark-mode [data-theme="jp"] {
   color: var(--text-primary);
 }
 
-/* Card: compact border and shallow shadow */
+/* Card: shallow shadow. A 1px edge (not 0.5px), so the border-first layout
+   still reads in dark mode, where the card and the page differ only slightly. */
 [data-theme="jp"] .ai-card {
-  border-width: 0.5px;
   box-shadow: var(--shadow-card);
 }
 
@@ -148,23 +171,6 @@ body.dark-mode [data-theme="jp"] {
   color: transparent;
 }
 
-
-/* Page header card — gradient top stripe */
-[data-theme="jp"] .ai-page-header-card {
-  position: relative;
-  overflow: visible;
-}
-[data-theme="jp"] .ai-page-header-card::before {
-  content: "";
-  position: absolute;
-  top: -1px;
-  left: 0;
-  right: 0;
-  height: 3px;
-  background: var(--gradient-full);
-  border-radius: var(--radius-lg, 14px) var(--radius-lg, 14px) 0 0;
-  pointer-events: none;
-}
 
 /* Gradient primary button — one per surface for the primary CTA */
 [data-theme="jp"] .ai-button-gradient {

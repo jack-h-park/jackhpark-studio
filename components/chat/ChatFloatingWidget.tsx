@@ -1,5 +1,6 @@
 "use client";
 
+import { FiMessageCircle } from "@react-icons/all-files/fi/FiMessageCircle";
 import { useState } from "react";
 
 import { ChatFloatingWindow } from "@/components/chat/ChatFloatingWindow";
@@ -18,11 +19,9 @@ export function ChatFloatingWidget() {
         onClick={() => setIsOpen((prev) => !prev)}
         aria-label={isOpen ? "Close chat assistant" : "Open chat assistant"}
       >
-        <img
-          src="/assets/avatar-favicon/android-chrome-512x512.png"
-          alt="Assistant Icon"
-          style={{ width: "100%", height: "100%" }}
-        />
+        {/* A chat glyph, not the cartoon avatar: the avatar is for people
+            only (guidelines § 3). */}
+        <FiMessageCircle className={styles.icon} aria-hidden="true" />
       </button>
     </div>
   );

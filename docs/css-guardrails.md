@@ -6,7 +6,7 @@ This repository enforces lightweight CSS guardrails to keep `styles/ai-design-sy
 
 1. **Feature keywords** (`admin`, `diagnostics`, `meta-card`, `documents`, `page-social`, `history-preview`, `preset-effects`, `allowlist`) are forbidden **only** in `styles/ai-design-system.css`. These selectors must live in feature-scoped stylesheets and be imported by their owning components.
 2. **Color literals** (`#fff`, `rgba(...)`, `rgb(...)`, `hsl(...)`, `hsla(...)`) are prohibited in **component rules**.
-   - **Allowed:** token definition blocks in `styles/ai-design-system.css` (e.g., shadows, tooltip backdrops), and token-driven functions such as `color-mix(...)` or `transparent`.
+   - **Allowed:** token definition blocks in `styles/primitives/ai-tokens.css`, which `styles/ai-design-system.css` imports (e.g., shadows, tooltip backdrops), and token-driven functions such as `color-mix(...)` or `transparent`.
    - **Disallowed:** introducing literals directly in primitives or feature CSS.
 3. **Role-token consumption** is enforced in `styles/ai-design-system.css`.
    - **Disallowed outside the token block:** legacy/raw tokens such as `--ai-bg*`, `--ai-fg*`, `--ai-border*`, `--ai-surface*`, or `hsl(var(--ai-*)))`.
@@ -41,7 +41,7 @@ If you relocate selectors out of `ai-design-system.css` or create feature-scoped
 
 ## Theme token files (exempt from color-literal rule)
 
-Some CSS files are **theme token definitions** — they declare CSS custom properties (variables) whose values are intentionally color literals, the same as the `:root` token block in `ai-design-system.css`. These files must **not** be added to `featureCssFiles` and are documented in the `themeFiles` comment in `scripts/check-css-guardrails.mjs`.
+Some CSS files are **theme token definitions** — they declare CSS custom properties (variables) whose values are intentionally color literals, the same as the `:root` token block in `styles/primitives/ai-tokens.css`. These files must **not** be added to `featureCssFiles` and are documented in the `themeFiles` comment in `scripts/check-css-guardrails.mjs`.
 
 | File | Scope | Purpose |
 |---|---|---|

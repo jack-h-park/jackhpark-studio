@@ -31,18 +31,30 @@ This document outlines the architecture and principles of the AI Design System, 
 > Source of truth: `jhp-studio-design-system` design file (Claude Design export).
 > CSS files:
 > - `styles/jp-theme.css` — `[data-theme="jp"]` token definitions + component overrides (J·P theme)
-> - `styles/ai-design-system.css` — shared `--ai-*` primitives + shared brand tokens in `:root`
+> - `styles/primitives/ai-tokens.css` — shared `--ai-*` tokens + shared brand tokens in `:root`
+> - `styles/ai-design-system.css` — entry point that imports the primitive files, `ai-tokens.css` included
 
-### 0-A. Two Surfaces, Two Themes
+### 0-A. Three Audiences, Two Themes
 
-| Surface | Theme | Applied via | Audience |
-|---|---|---|---|
-| **Studio** — public Notion pages | Notion (no `data-theme`) | `react-notion-x` + `styles/notion-brand.css` | Public visitors |
-| **Lab** — Admin + Chat UI | J·P (`data-theme="jp"`) | `AdminPageShell`, `ChatFullPage`, `ChatFloatingWindow` | Operator (Jack) |
+The app has two themes but three audiences. The theme follows the component
+tree; the audience decides which shared UX rules apply.
+
+| Surface | Routes | Theme | Applied via | Audience | Shared profile |
+|---|---|---|---|---|---|
+| **Public pages** | `/`, `/landing`, `/studio`, `/feed`, `/privacy`, `/[pageId]`, 404 | Notion (no `data-theme`) | `react-notion-x` + `styles/notion-brand.css` | Public visitors | Site |
+| **Public chat** | `/chat` and the floating chat window on public pages | J·P (`data-theme="jp"`) | `ChatFullPage`, `ChatFloatingWindow` | Public visitors | Site |
+| **Admin** | `/admin/*` | J·P (`data-theme="jp"`) | `AdminShell`, `AdminPageShell` | Owner only | Console |
+
+Which shared rules apply to each profile is defined in workspace-governance
+`docs/ux/guidelines.md` § 1 and decision D18, not here. The public chat shares
+Admin's theme but not its audience: it follows the Site rules. Admin has its
+own Console shell (`AdminShell`, #283), keeps its strings in the copy catalog
+under `lib/ui-copy/admin` (#285), and uses the kit's component names and
+props (#286).
 
 The J·P theme is scoped to `[data-theme="jp"]` in CSS. It never bleeds into
-Notion-rendered content. The floating Chat widget on public pages carries
-`data-theme="jp"` because it is Lab UI embedded in the Studio surface.
+Notion-rendered content. The floating chat window on public pages carries
+`data-theme="jp"` because it is the public chat embedded in a public page.
 
 ### 0-B. Shared Brand Tokens (`:root`, available everywhere)
 
@@ -57,8 +69,17 @@ Notion-rendered content. The floating Chat widget on public pages carries
 ```
 
 **Gradient usage rules (§3.2 of brand guide):**
-- `--gradient-full` — once per surface at first contact: logo, page header stripe, **one** primary CTA button. Never as a card background.
-- `--gradient-mini` — inside interactions only: eyebrow text, active nav pill border, link hover underline, focus rings. May repeat as long as each instance is contained.
+- `--gradient-full` — **at most once per screen**, at first contact: logo, page header stripe, **or one** primary CTA button. Never on a card (background or border), never animated.
+- `--gradient-mini` — inside interactions only: eyebrow text, active nav pill border, link hover underline. (Focus rings are solid `--brand-blue`, § 0-H.) May repeat as long as each instance is contained. It appears on hover or focus without a transition.
+
+Where each screen spends its one full gradient:
+
+| Screen | Full gradient | Not gradient |
+|---|---|---|
+| Landing page | Closing CTA button | Chain divider (hairline), pillar and work cards (border-first) |
+| Admin pages | Page header stripe | Primary buttons such as Save and Run manually (default accent) |
+| Every route change | — | Route progress bar (solid `--brand-blue`; near-instant under `prefers-reduced-motion`) |
+| Notion pages | — | Link hover and bookmark hover use `--gradient-mini`; highlights use the Notion palette tokens (`--notion-*_background`, light and dark in `styles/site-tokens.css`) |
 
 ### 0-C. J·P Theme Token Overrides (`[data-theme="jp"]`)
 
@@ -69,9 +90,28 @@ J·P values without any JSX changes**:
 | Bridge token | J·P value | Effect |
 |---|---|---|
 | `--ai-accent` | `var(--brand-blue)` | Buttons, links, focus rings → brand blue |
-| `--ai-success/warning/error` | Notion-ink palette | Status colors quieter, more editorial |
-| `--ai-radius-sm/md/lg` | 6 / 10 / 14 px | All radii compact (vs 8/12/24 legacy) |
+| `--ai-info/success/warning/error` | Notion-ink palette (`--accent-*`) | Status colors quieter, more editorial |
+| `--ai-warning-text` | `var(--accent-warning-text)` | Warning tone used as text |
+| `--ai-radius-sm/md/lg` | 6 / 10 / 14 px | All radii compact |
 | `--ai-shadow-soft` | `var(--shadow-popover)` | Drawer-level elevation only |
+
+Outside the J·P scope, `styles/primitives/ai-tokens.css` declares the same
+tone and radius values in `:root` (light and dark), taken from the shared app
+kit (workspace-governance `docs/ux/kit/jhp-app-theme.css`). A surface without
+`data-theme="jp"` (the 404 and error pages, `AiPageChrome`) therefore shows the
+same success, warning, danger, info and radii as Admin and the chat.
+`test/brand-token-parity.test.ts` fails if either file drifts from the kit.
+
+| Tone | Light | Dark | As text, light: on white / on its pill tint | As text, dark: on `#252525` / on its pill tint |
+|---|---|---|---|---|
+| info | `#0B6E99` | `#529CCA` | 5.67 / 4.78 | 5.09 / 4.53 |
+| success | `#3B6D11` | `#97C459` | 6.21 / 4.64 | 7.56 / 4.98 |
+| warning (fill, dot, border) | `#BA7517` | `#FFA344` | 3.72 / 2.96 — never text | — |
+| warning text (`--accent-warning-text`) | `#8F5A0E` | `#FFA344` | 5.77 / 4.59 | 7.72 / 5.10 |
+| danger | `#A32D2D` | `#FF7369` | 7.07 / 5.07 | 5.77 / 4.80 |
+
+Pill tints are 20% of the tone (info 12%) in light mode; in dark mode info uses
+8% and danger 12%, which keeps every pill label at or above 4.5:1.
 
 Full J·P token set (neutrals, elevation, type scale, font families) is declared
 inside `[data-theme="jp"]` in `styles/jp-theme.css`.
@@ -87,16 +127,36 @@ Use these classes inside `[data-theme="jp"]` surfaces instead of Tailwind
 | Class | Size | Weight | Usage |
 |---|---|---|---|
 | `.t-display` | 40 px | 500 | Hero blocks only |
-| `.t-h1` | 28 px | 500 | Page title (PageHeaderCard) |
-| `.t-h2` | 22 px | 500 | Section headings |
-| `.t-h3` | 18 px | 500 | Card/subsection headings |
+| `.t-h1` | 28 px | 500 | Page title (`PageHeader`) |
+| `.t-h2` | 22 px | 500 | Section headings (20 px in Admin) |
+| `.t-h3` | 18 px | 500 | Card/subsection headings (16 px in Admin) |
 | `.t-body` | 14 px | 400 | Body copy |
 | `.t-caption` | 12 px | 400 | Secondary text |
 | `.t-eyebrow` | 11 px | 500 | Overlines — renders as `--gradient-mini` text in J·P |
 | `.t-mono` | 12 px | 400 | Data, numbers (Geist Mono, tabular-nums) |
 
+Admin (`/admin/*`) is the shared guidelines' Console profile (D9, D18): its
+shell (`components/admin/layout/AdminShell.tsx`) sets `--t-h2` to 20 px and
+`--t-h3` to 16 px inside its own scope, so public J·P surfaces keep the scale
+above.
+
 **Weight rule:** 400 body / 500 headings + buttons + nav / 600 logo only.
-`font-semibold` (700) and `font-bold` are not used in J·P surfaces.
+`font-semibold` (600) and `font-bold` (700) are not used for UI text.
+
+The weight rule and the typeface are shared by every surface, not only the
+J·P scope:
+
+- **Typeface.** `pages/_app.tsx` declares `--font-geist-sans` and
+  `--font-geist-mono` on `:root`, so Notion pages (`--notion-font`), the chat,
+  the landing page and Admin all resolve Geist, with Pretendard and Apple SD
+  Gothic Neo as the Hangul fallbacks the shared app kit uses. The App Router
+  experience route sets the same variables in its own layout.
+- **Notion pages.** Page titles, h1–h3, collection headers and card titles
+  render at 500 (`styles/notion.css`, `styles/notion-parity.css`), overriding
+  react-notion-x's 600 and the earlier 620–700 parity weights.
+- **Exception: emphasis inside reading text.** Inline bold written by an
+  author (Notion `b`, the chat answer's `ai-strong`) keeps 600, because it is
+  content, not interface.
 
 ### 0-E. Gradient Button Variant
 
@@ -105,30 +165,47 @@ Use these classes inside `[data-theme="jp"]` surfaces instead of Tailwind
 ```
 
 `variant="gradient"` maps to `.ai-button-gradient`. Applies `--gradient-full`
-in J·P theme; falls back to default accent button in Legacy theme.
+in the J·P theme; outside it, the default accent button.
 **Use at most once per page** (primary CTA only).
 
-### 0-F. Admin Theme Toggle
+### 0-F. Admin Theme (fixed)
 
-Operators can toggle between J·P and Legacy themes from the Admin top nav
-(right side pill button). Preference is persisted in `localStorage('admin-theme')`.
-
-- **Hook:** `hooks/use-admin-theme.ts` — `useAdminTheme()` returns `{ isJpTheme, toggleTheme, mounted }`
-- **Wired in:** `components/admin/layout/AdminPageShell.tsx`
-- **External users** always see J·P theme (no access to admin, no localStorage key)
-- **Chat UI** is always J·P (hardcoded, no toggle)
+Admin always renders in the J·P theme. The J·P/Legacy toggle and its
+`localStorage('admin-theme')` preference were retired on 2026-11-26, because
+the Legacy theme showed a second set of tones and radii for the same brand.
+The Chat UI is J·P as well.
 
 ### 0-G. Application Scope Boundaries
 
 | Component/Area | Theme | Notes |
 |---|---|---|
-| `AdminPageShell` | J·P (toggleable) | All `/admin/*` pages |
+| `AdminPageShell` | J·P (fixed) | All `/admin/*` pages |
 | `ChatFullPage` | J·P (fixed) | `/chat` route |
 | `ChatFloatingWindow` | J·P (fixed) | Widget on public pages |
 | `NotionPage` body | Notion (fixed) | react-notion-x constraint |
 | `Footer`, `NotionPageHeader` | Notion (fixed) | Shown on Notion pages |
-| `AiPageChrome` chrome | `--ai-*` defaults | Wraps `/chat`; minimal visual impact |
-| `Page404` / `ErrorPage` | `--ai-*` defaults | Low priority |
+| `AiPageChrome` chrome | `--ai-*` defaults | Wraps `/chat`; tones and radii equal J·P |
+| `Page404` / `ErrorPage` | `--ai-*` defaults | Tones and radii equal J·P. `Page404` renders `ErrorPage` (404: Go home only, no code, page ID or upstream error) |
+
+### 0-G2. Light, Dark and the Theme Control
+
+- **One control.** Public pages carry a single theme control, `ThemeControl`,
+  in the page header (`NotionPageHeader`, and `AiPageChrome` on `/chat`): a
+  Display settings button that opens a System / Light / Dark radio group, as
+  the shared guidelines' D15 describes for the apps. The footer no longer has
+  a toggle. The button shows the icon of the current choice.
+- **Model.** `lib/theme.ts` stores the choice in `localStorage('themePreference')`;
+  System (no stored value) follows `prefers-color-scheme` live, Light and Dark
+  stay until changed. The pre-hydration script in `pages/_document.tsx`
+  resolves the same way, so the first paint is right. The earlier
+  `themeOverride` and `darkMode` keys are removed on load.
+- **Dark surface.** Dark Notion pages use the J·P and app-kit neutrals (D7):
+  page `#191919`, raised surface (`--bg-color-1`) `#252525`. `site-tokens.css`
+  declares them on `.dark` and `.dark-mode`; matching `.dark-mode` matters,
+  because react-notion-x puts its own `.dark-mode` palette (a blue-grey
+  `#2f3437` page) on the Notion root, which otherwise beats the inherited
+  value. The dark header and mobile menu use a translucent page colour instead
+  of a cool zinc tint.
 
 ### 0-H. Invariants Added by JHP Studio System
 
@@ -136,12 +213,20 @@ Operators can toggle between J·P and Legacy themes from the Admin top nav
 - `--gradient-full` must not appear on card backgrounds. Cards use `--bg-card` (#FFF / #252525).
 - The gradient never animates (per brand guide §2.8).
 - No bounce, spring, or parallax animations. Motion tokens: `--ease-std`, `--dur-1..4`.
+- `prefers-reduced-motion: reduce` is honoured globally (`styles/primitives/ai-controls-content.css`): every animation and transition runs for 0.01ms, once. Components do not need their own reduced-motion block unless they want a different reduced state.
+- Every interactive element shows the shared app kit's focus ring on `:focus-visible`: a 2px page-coloured gap and a 2px `--brand-blue` ring (tokens `--focus-ring-color`, `--focus-ring-width`, `--focus-ring-offset`). It is drawn as an outline with an offset so a component's own `box-shadow` cannot hide it and forced-colors mode keeps it. A component may restyle the ring but never removes an outline without a replacement; react-notion-x's `.notion *:focus { outline: 0 }` is overridden in `styles/notion.css`.
 
 ### 0-I. Favicons and Product App Icons
 
 > **Added 2026-11-14.** Brand guide §7.5 says to use the filled JHP mark for favicons and
 > app icons. That still holds for the Studio and its public front door. This section
 > covers the separate product apps that each run on their own host.
+
+**Tab titles (D19).** Every tab title is `<Page> · <App>` with one separator, `·`, built by
+`lib/tab-title.ts`: `publicTabTitle()` gives `<Page> · Jack H. Park Studio` on public pages
+(`Ask JackGPT · Jack H. Park Studio` for `/chat`, the bare `Jack H. Park Studio` for the
+home page) and `adminTabTitle()` gives `<Page> · Admin` on `/admin/*`. Link cards
+(`og:title`) keep the bare page title. `test/tab-title.test.ts` rejects a hand-written title.
 
 **Who uses which icon**
 
@@ -151,7 +236,12 @@ Operators can toggle between J·P and Legacy themes from the Admin top nav
 | A separate product app (a dashboard or tool on its own host) | A product app icon, built as described below | The official JHP mark in the app's header or sidebar |
 | A person (profile picture, byline, agent board) | Not used as an icon | The cartoon avatar |
 
-The cartoon avatar is never a favicon or app icon. Several apps sharing one icon cannot be
+The web manifest (`public/manifest.json`) names the site "Jack H. Park Studio", exactly as
+`site.config.ts` does, and lists only icons that exist in `public/`
+(`test/site-identity.test.ts`). The floating chat launcher on public pages is a chat glyph
+in `--brand-blue`, not the avatar.
+
+The cartoon avatar is never a favicon, app icon or launcher icon. Several apps sharing one icon cannot be
 told apart in a tab bar, so each product app gets its own icon. All of them are built the
 same way, so they still read as one family.
 
@@ -232,7 +322,7 @@ import { cn } from "@/lib/utils";
 
 ## 3. The Style Layer (Global CSS & Tokens)
 
-The foundational styles are defined in `styles/ai-design-system.css`.
+The foundational styles load through `styles/ai-design-system.css`, which imports the primitive files under `styles/primitives/`; the tokens are defined in `styles/primitives/ai-tokens.css`.
 
 ### A. Design Tokens
 
@@ -246,7 +336,7 @@ Always use tokens instead of hardcoded values.
 ### B. Global CSS Primitives
 
 - **Typography**: `.ai-label-overline` (metadata), `.ai-helper-text` (desc), `.ai-text-muted`.
-- **Interactivity**: `.focus-ring`, `.ai-selectable--active`.
+- **Interactivity**: `.focus-ring` (the shared ring; elements without the class get the same ring from the global `:focus-visible` rule), `.ai-selectable--active`.
 
 ---
 
@@ -354,6 +444,18 @@ Every "pick one or more options" surface uses exactly one of two components, cho
 
 Both consume the `.ai-selectable` contract (§3.D) for border/hover/active states, so the chrome stays identical across surfaces. Do not hand-roll new selection controls; extend these two.
 
+### D. Names Shared with the Kit (shared guidelines D20)
+
+The studio keeps its own copies of the shared UX kit's React components, but where a studio primitive plays the same part it takes the kit's name, props and tone names. Change the kit first when a shared name or prop should change.
+
+| Studio primitive | Kit counterpart | Shared surface |
+|---|---|---|
+| `PageHeader` (`components/ui/page-header.tsx`) | `PageHeader` | `title`, `subtitle`, `trail`, `actions`, `className` |
+| `FilterBar` (`components/ui/filter-bar.tsx`) | `FilterBar` | `layout` (`"stack"` or `"inline"`), `label` (group name for assistive technology), `className`. The studio adds an `items` list, a reset button and an active-filter count on top. |
+| `StatusPill` (`components/ui/status-pill.tsx`) | none yet (tone names from guidelines § 5) | `tone`: one of the five tones; `hollow` for the `unknown` service state |
+
+`DataTable`, `StatCard`, `DashboardStatTile` and the rest of `components/ui/` have no kit counterpart and keep their names. There is no studio `EmptyState`; admin empty states are local markup or `DataTable`'s `emptyMessage`, and the public chat's `ChatEmptyState` is a chat-specific welcome screen.
+
 ---
 
 ## 5. Naming & Engineering Conventions
@@ -396,7 +498,7 @@ This section captures the **surface**, **border**, **divider**, and **interactio
 - **Base and accent borders**: `--ai-border` is the default stroke, with `--ai-border-soft`, `--ai-border-muted`, and `--ai-border-strong` spacing the visual hierarchy.
 - **DO**
   - Apply `border-[color:var(--ai-border)]`, `border-ai`, `border-[color-mix(in srgb,var(--ai-border) 70%, transparent)]`, etc.
-  - For focus/hover outlines, use `focus-visible:ring-[color:var(--ai-ring)]` and keep `border` widths consistent with the Tailwind tokens.
+  - Leave keyboard focus to the global `:focus-visible` ring (§ 0-H); do not add `focus-visible:outline-none` with a fainter Tailwind ring. Keep `border` widths consistent with the Tailwind tokens.
   - Favor subtle divider strokes (`--ai-divider`) for lists and sheet separators.
 - **DON’T**
   - Mix custom border colors per component; we want one portable set so global themes can shift.
@@ -414,12 +516,13 @@ This section captures the **surface**, **border**, **divider**, and **interactio
 ### D. Interaction Roles
 
 - **Accent colors**: `--ai-accent`, `--ai-accent-strong`, `--ai-accent-soft`, `--ai-accent-bg` power links, primary buttons, and badges.
-- **Status colors**: `--ai-success`, `--ai-warning`, `--ai-error` plus their `*-muted` variants drive success/error/warning states.
-- **Focus/hover rings**: `--ai-ring` and `--ai-pill-*` tokens describe outlines and pill backgrounds.
+- **Status colors**: `--ai-info`, `--ai-success`, `--ai-warning`, `--ai-error` plus their `*-muted` variants drive the info/success/warning/danger states. Text in the warning tone uses `--ai-warning-text`; `--ai-warning` is for fills, dots and borders only.
+- **Tone names**: every tone prop (`StatusPill`, and the `delta.tone` of `StatCard` and `DashboardStatTile`) takes the guideline tone names `neutral`, `info`, `success`, `warning`, `danger`, typed as `Tone` from `lib/tone.ts`. The older `muted` and `error` names are retired. Each feature keeps its own table from a domain status to a tone (for example `runStatusToneMap`, `getDocumentStatusTone`).
+- **Focus/hover rings**: keyboard focus uses `--focus-ring-*` (§ 0-H); `--ai-ring` and `--ai-pill-*` describe hover outlines and pill backgrounds.
 - **DO**
-  - Tie `hover:bg`, `active:bg`, `focus:ring`, and `text` variants to the tokens above (e.g., `hover:bg-[color-mix(in srgb,var(--ai-accent),var(--ai-bg),15%)]`).
+  - Tie `hover:bg`, `active:bg`, and `text` variants to the tokens above (e.g., `hover:bg-[color-mix(in srgb,var(--ai-accent),var(--ai-bg),15%)]`).
   - Use semantic tokens like `bg-[var(--ai-error-muted)]` or `text-[var(--ai-success)]` for feedback messaging.
   - When necessary, use `color-mix` to adjust opacity while staying anchored to a base token.
 - **DON’T**
   - Use standalone interaction colors (e.g., `hover:text-[#1d4ed8]`) that bypass theme tokens.
-  - Re-implement accent shades per component; extend the existing tokens or add new ones to `styles/ai-design-system.css` before using them in UI code.
+  - Re-implement accent shades per component; extend the existing tokens or add new ones to `styles/primitives/ai-tokens.css` before using them in UI code.

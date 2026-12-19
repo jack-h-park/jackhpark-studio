@@ -1,5 +1,7 @@
 import { useCallback, useState } from "react";
 
+import { useAdminCopy } from "@/lib/ui-copy/admin/context";
+
 export type RefreshStatus = "idle" | "refreshing" | "success" | "error";
 
 export type PublicSiteRefreshState = {
@@ -39,6 +41,7 @@ function getRevalidatedPath(payload: unknown): string | null {
 }
 
 export function usePublicSiteRefresh(): PublicSiteRefreshState {
+  const messages = useAdminCopy().ingestion.publicSiteRefresh.messages;
   const [pathInput, setPath] = useState("/studio");
   const [status, setStatus] = useState<RefreshStatus>("idle");
   const [message, setMessage] = useState("");
@@ -48,7 +51,7 @@ export function usePublicSiteRefresh(): PublicSiteRefreshState {
     const path = pathInput.trim();
     if (!path) {
       setStatus("error");
-      setMessage("Enter a public page path.");
+      setMessage(messages.enterPath);
       return;
     }
 
@@ -66,14 +69,14 @@ export function usePublicSiteRefresh(): PublicSiteRefreshState {
 
       if (!response.ok) {
         setStatus("error");
-        setMessage(getResponseError(payload) ?? "Unable to refresh this page.");
+        setMessage(getResponseError(payload) ?? messages.refreshFailed);
         return;
       }
 
       const revalidatedPath = getRevalidatedPath(payload);
       if (!revalidatedPath) {
         setStatus("error");
-        setMessage("Unable to refresh this page.");
+        setMessage(messages.refreshFailed);
         return;
       }
 
@@ -84,20 +87,20 @@ export function usePublicSiteRefresh(): PublicSiteRefreshState {
         "chatCacheRefresh" in payload
           ? payload.chatCacheRefresh
           : undefined;
-      const chatNotice =
+      setMessage(
         chatCacheRefresh === "invalidation-requested"
-          ? " Chat cache refresh requested; propagation is not verified. Do not repeat this action to check it."
+          ? messages.refreshedChatRequested(revalidatedPath)
           : revalidatedPath === "/studio"
-            ? " Chat cache propagation is not verified. Do not repeat this action to check it."
-            : "";
-      setMessage(`Refreshed ${revalidatedPath}.${chatNotice}`);
+            ? messages.refreshedChatUnverified(revalidatedPath)
+            : messages.refreshed(revalidatedPath),
+      );
     } catch {
       setStatus("error");
-      setMessage("Unable to refresh this page.");
+      setMessage(messages.refreshFailed);
     } finally {
       setIsRefreshing(false);
     }
-  }, [pathInput]);
+  }, [messages, pathInput]);
 
   return {
     path: pathInput,

@@ -1,0 +1,225 @@
+/*
+ * Admin Console shell (shared guidelines D13, D18). Admin is the Console
+ * profile, so it gets its own bar instead of the public Notion header and
+ * footer: JHP mark › Admin › page on the left, display settings and Sign out
+ * on the right, no Apps disclosure. Content and bar share one 1280 px column
+ * with a 16 px gutter.
+ *
+ * The Console type scale (D9: section 20, panel 16) is applied here, scoped to
+ * Admin, so public J·P surfaces keep the studio scale (22 / 18).
+ */
+[data-theme="jp"].shell {
+  --admin-shell-width: 1280px;
+  --t-h2: 20px;
+  --lh-h2: 1.3;
+  --t-h3: 16px;
+  --lh-h3: 1.4;
+
+  min-height: 100vh;
+  background: var(--bg-page);
+  color: var(--text-primary);
+}
+
+/* Panel titles from the shared Card primitive follow the panel size. */
+[data-theme="jp"].shell :global(.ai-card-title) {
+  font-size: var(--t-h3);
+  line-height: var(--lh-h3);
+}
+
+/* Data cards are border-first (§11): a 1 px default border, no shadow. */
+[data-theme="jp"].shell :global(.ai-card) {
+  border-width: 1px;
+  border-color: var(--border-default);
+  box-shadow: none;
+}
+
+.column {
+  width: 100%;
+  max-width: calc(var(--admin-shell-width) + 32px);
+  margin-inline: auto;
+  padding-inline: 16px;
+}
+
+.bar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  border-bottom: 1px solid var(--border-default);
+  background: var(--bg-surface);
+}
+
+.barInner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 48px;
+}
+
+.crumbs {
+  min-width: 0;
+}
+
+.crumbList {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--t-body);
+  color: var(--text-secondary);
+}
+
+.crumbItem {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.crumbItem + .crumbItem::before {
+  content: "›";
+  color: var(--text-tertiary);
+}
+
+.crumbLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  border-radius: var(--radius-sm);
+  color: inherit;
+  text-decoration: none;
+}
+
+.crumbLink:hover {
+  color: var(--text-primary);
+}
+
+.mark {
+  display: block;
+  width: 24px;
+  height: 24px;
+  border-radius: var(--radius-sm);
+}
+
+.appName {
+  font-weight: 500;
+  color: var(--text-primary);
+}
+
+.pageCrumb {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-secondary);
+}
+
+/* Below 600 px the page crumb is hidden; the page heading names the page (§12). */
+@media (max-width: 599px) {
+  .pageItem {
+    display: none;
+  }
+}
+
+.barActions {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 4px;
+}
+
+.barButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 32px;
+  min-height: 32px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: var(--t-body);
+  cursor: pointer;
+}
+
+.barButton:hover {
+  background: var(--ai-role-surface-hover, var(--bg-page));
+  color: var(--text-primary);
+}
+
+/* The display settings button lives in the public header too; in the bar it
+   gets the same 32 px target as Sign out. */
+.theme :global(button) {
+  min-width: 32px;
+  min-height: 32px;
+  border-radius: var(--radius-sm);
+  color: var(--text-secondary);
+}
+
+.sections {
+  border-bottom: 1px solid var(--border-default);
+  background: var(--bg-surface);
+}
+
+.sectionsInner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.sectionList {
+  display: flex;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  overflow-x: auto;
+  list-style: none;
+}
+
+.sectionLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 10px;
+  border-bottom: 2px solid transparent;
+  color: var(--text-secondary);
+  font-size: var(--t-body);
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.sectionLink:hover {
+  color: var(--text-primary);
+}
+
+.sectionLink[aria-current] {
+  border-bottom-color: var(--text-primary);
+  color: var(--text-primary);
+}
+
+.loading {
+  display: inline-block;
+  flex-shrink: 0;
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--border-default);
+  border-top-color: var(--text-primary);
+  border-radius: 999px;
+  animation: admin-shell-spin 0.8s linear infinite;
+}
+
+@keyframes admin-shell-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.main {
+  padding-top: 24px;
+  padding-bottom: 48px;
+}

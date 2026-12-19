@@ -1,33 +1,27 @@
 import { type FormEvent, type JSX, useMemo } from "react";
 
+import type { Tone } from "@/lib/tone";
 import { Button } from "@/components/ui/button";
 import { CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import {
-  StatusPill,
-  type StatusPillVariant,
-} from "@/components/ui/status-pill";
+import { StatusPill } from "@/components/ui/status-pill";
 import {
   type RefreshStatus,
   usePublicSiteRefresh,
 } from "@/hooks/usePublicSiteRefresh";
+import { useAdminCopy } from "@/lib/ui-copy/admin/context";
 
-const statusVariantMap: Record<RefreshStatus, StatusPillVariant> = {
-  idle: "muted",
+const statusToneMap: Record<RefreshStatus, Tone> = {
+  idle: "neutral",
   refreshing: "info",
   success: "success",
-  error: "error",
-};
-
-const statusLabelMap: Record<RefreshStatus, string> = {
-  idle: "Ready",
-  refreshing: "Refreshing",
-  success: "Refreshed",
-  error: "Error",
+  error: "danger",
 };
 
 export function PublicSiteRefreshPanel(): JSX.Element {
+  const copy = useAdminCopy().ingestion.publicSiteRefresh;
+  const statusLabelMap: Record<RefreshStatus, string> = copy.status;
   const refresh = usePublicSiteRefresh();
   const isPathEmpty = useMemo(
     () => refresh.path.trim().length === 0,
@@ -43,13 +37,10 @@ export function PublicSiteRefreshPanel(): JSX.Element {
     <section className="ai-card space-y-4">
       <CardHeader className="flex flex-wrap items-start justify-between gap-5">
         <div className="flex flex-col gap-2">
-          <CardTitle>Public site refresh</CardTitle>
-          <CardDescription>
-            After editing Notion, enter /studio or another canonical public URL
-            path to refresh one page.
-          </CardDescription>
+          <CardTitle>{copy.title}</CardTitle>
+          <CardDescription>{copy.description}</CardDescription>
         </div>
-        <StatusPill variant={statusVariantMap[refresh.status]}>
+        <StatusPill tone={statusToneMap[refresh.status]}>
           {statusLabelMap[refresh.status]}
         </StatusPill>
       </CardHeader>
@@ -57,12 +48,13 @@ export function PublicSiteRefreshPanel(): JSX.Element {
       <form className="space-y-4 px-5 pb-5" onSubmit={handleSubmit}>
         <div className="ai-field">
           <Label htmlFor="public-site-refresh-path" className="ai-field__label">
-            Public path
+            {copy.pathLabel}
           </Label>
           <Input
             id="public-site-refresh-path"
             value={refresh.path}
             onChange={(event) => refresh.setPath(event.target.value)}
+            // copy-exempt: an example public path, shown as data
             placeholder="/studio"
             disabled={refresh.isRefreshing}
           />
@@ -74,7 +66,7 @@ export function PublicSiteRefreshPanel(): JSX.Element {
             loading={refresh.isRefreshing}
             disabled={isPathEmpty || refresh.isRefreshing}
           >
-            Refresh this page
+            {copy.submit}
           </Button>
           <p aria-live="polite" className="ai-meta-text" role="status">
             {refresh.message}

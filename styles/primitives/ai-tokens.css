@@ -41,15 +41,26 @@
   --dur-3: 250ms;
   --dur-4: 400ms;
 
+  /* Focus ring — the shared app kit's ring (2px page-colour gap, 2px brand
+     blue). Drawn as an outline with an offset rather than the kit's
+     box-shadow: the offset gap shows the page behind it, a component's own
+     box-shadow cannot hide it, and forced-colors mode keeps it. */
+  --focus-ring-color: var(--brand-blue);
+  --focus-ring-width: 2px;
+  --focus-ring-offset: 2px;
+
   /* ── Existing ai-* tokens follow ─────────────────────────────────── */
   --ai-bg: 0 0% 100%;
   --ai-bg-muted: 45 20% 96%;
   --ai-fg: 45 8% 20%;
   --ai-fg-muted: 42 7% 46%;
   --ai-border: 41 25% 85%;
-  --ai-radius-md: 0.75rem;
-  --ai-radius-lg: 1.5rem;
-  --ai-radius-sm: 0.5rem;
+  /* Radii and tones equal the shared app kit (workspace-governance
+     docs/ux/kit/jhp-app-theme.css), so surfaces outside [data-theme="jp"]
+     resolve to the same values as surfaces inside it. */
+  --ai-radius-md: 10px;
+  --ai-radius-lg: 14px;
+  --ai-radius-sm: 6px;
   --ai-radius-pill: 999px;
   --ai-shadow-soft: 0 18px 35px rgba(15, 15, 15, 0.08);
   --ai-shadow-elevated: 0 10px 20px rgba(15, 15, 15, 0.05);
@@ -76,16 +87,25 @@
   --ai-border-accent: color-mix(in srgb, var(--ai-text) 25%, transparent);
   --ai-divider: color-mix(in srgb, hsl(var(--ai-border)) 90%, transparent 10%);
   --ai-border-subtle: hsl(var(--ai-border));
+  /* The edge of an input, select, checkbox, switch or chip: 3:1 against the
+     surface in both themes (WCAG 1.4.11), the shared app kit's
+     --border-control (D25). Dividers and card edges keep the softer tokens. */
+  --ai-border-control: #8a8984;
   --ai-accent: var(--notion-blue);
   --ai-accent-strong: color-mix(in srgb, var(--ai-accent) 90%, transparent);
   --ai-accent-soft: color-mix(in srgb, var(--ai-accent) 25%, transparent);
   --ai-accent-bg: color-mix(in srgb, var(--ai-accent) 15%, transparent);
   --ai-accent-contrast: var(--ai-role-surface-1);
-  --ai-success: #16a34a;
+  --ai-info: #0b6e99;
+  --ai-info-muted: color-mix(in srgb, var(--ai-info) 12%, transparent);
+  --ai-success: #3b6d11;
   --ai-success-muted: color-mix(in srgb, var(--ai-success) 20%, transparent);
-  --ai-warning: #f97316;
+  /* Warning fill (dots, borders) is 3.72:1 on white: enough for an indicator,
+     not for text. Text in the warning tone uses --ai-warning-text. */
+  --ai-warning: #ba7517;
+  --ai-warning-text: #8f5a0e;
   --ai-warning-muted: color-mix(in srgb, var(--ai-warning) 20%, transparent);
-  --ai-error: #ef4444;
+  --ai-error: #a32d2d;
   --ai-error-muted: color-mix(in srgb, var(--ai-error) 20%, transparent);
   --ai-ring: var(--select-color-0);
   --ai-space-1: 0.25rem;
@@ -145,6 +165,7 @@
   --ai-role-border-subtle: var(--ai-border-subtle);
   --ai-role-border-muted: var(--ai-border-muted);
   --ai-role-border-strong: var(--ai-border-strong);
+  --ai-role-border-control: var(--ai-border-control);
   --ai-role-border-selected: color-mix(
     in srgb,
     var(--ai-role-interaction-active) 80%,
@@ -177,17 +198,23 @@ body.dark-mode {
   --ai-fg: 60 4% 90%;
   --ai-fg-muted: 0 0% 70%;
   --ai-border: 204 3% 36%;
+  --ai-border-control: #807f79;
   --ai-shadow-soft: 0 18px 35px rgba(0, 0, 0, 0.45);
   --ai-shadow-thumb: 0 1px 3px rgba(0, 0, 0, 0.45);
   --ai-shadow-overlay-panel:
     0 20px 40px -8px rgba(0, 0, 0, 0.5), 0 8px 16px -4px rgba(0, 0, 0, 0.35);
   --ai-accent: var(--notion-blue);
-  --ai-success: #34d399;
+  /* Lighter tints than in light mode: the dark info and danger tones lose
+     AA contrast on a 16-20% tint of themselves over #252525. */
+  --ai-info: #529cca;
+  --ai-info-muted: color-mix(in srgb, var(--ai-info) 8%, transparent);
+  --ai-success: #97c459;
   --ai-success-muted: color-mix(in srgb, var(--ai-success) 20%, transparent);
-  --ai-warning: #fb923c;
+  --ai-warning: #ffa344;
+  --ai-warning-text: #ffa344;
   --ai-warning-muted: color-mix(in srgb, var(--ai-warning) 20%, transparent);
-  --ai-error: #f87171;
-  --ai-error-muted: color-mix(in srgb, var(--ai-error) 20%, transparent);
+  --ai-error: #ff7369;
+  --ai-error-muted: color-mix(in srgb, var(--ai-error) 12%, transparent);
   --ai-overlay-scrim: rgba(0, 0, 0, 0.5);
   --ai-text: hsl(var(--ai-fg));
   --ai-text-strong: color-mix(in srgb, var(--ai-text) 96%, transparent);

@@ -9,7 +9,8 @@ import { WorkflowStep } from "@/components/admin/workflow";
 import { CheckboxChoice } from "@/components/ui/checkbox";
 import { ManualLogEntry } from "@/components/ui/manual-log-entry";
 import { cn } from "@/components/ui/utils";
-import { logTimeFormatter } from "@/lib/admin/ingestion-formatters";
+import { formatClockTime } from "@/lib/admin/format";
+import { useAdminCopy } from "@/lib/ui-copy/admin/context";
 
 import manualStyles from "./ManualIngestionPanel.module.css";
 
@@ -29,22 +30,21 @@ export type ManualRunLogProps = {
 };
 
 export function ManualRunLog({ ingestion }: ManualRunLogProps): JSX.Element {
+  const copy = useAdminCopy().ingestion.manualRunLog;
   const runLogSubtitle =
     ingestion.logs.length === 0
-      ? "No logs yet"
-      : `${ingestion.logs.length} entr${
-          ingestion.logs.length === 1 ? "y" : "ies"
-        }`;
+      ? copy.noLogs
+      : copy.entryCount(ingestion.logs.length);
 
   return (
     <section className={cn("ai-panel", manualStyles.runLogPanel)}>
       <WorkflowStep
-        title="Run Log"
+        title={copy.title}
         hint={runLogSubtitle}
         rightSlot={
           <CheckboxChoice
             className={cn("select-none", manualStyles.runLogToggle)}
-            label="Auto-scroll to latest"
+            label={copy.autoScroll}
             checked={ingestion.autoScrollLogs}
             onCheckedChange={ingestion.handleToggleAutoScroll}
           />
@@ -60,10 +60,10 @@ export function ManualRunLog({ ingestion }: ManualRunLogProps): JSX.Element {
               </span>
               <div className={manualStyles.runLogEmptyContent}>
                 <p className="ai-text text-[color:var(--ai-text-muted)]">
-                  No logs yet; run ingestion to populate entries.
+                  {copy.emptyTitle}
                 </p>
                 <p className={cn("ai-meta-text", manualStyles.runLogEmptyHint)}>
-                  Execution logs will stream here once you start a run.
+                  {copy.emptyHint}
                 </p>
               </div>
             </div>
@@ -81,9 +81,7 @@ export function ManualRunLog({ ingestion }: ManualRunLogProps): JSX.Element {
                       key={log.id}
                       level={log.level}
                       icon={<Icon aria-hidden={true} />}
-                      timestamp={logTimeFormatter.format(
-                        new Date(log.timestamp),
-                      )}
+                      timestamp={formatClockTime(log.timestamp)}
                       message={log.message}
                     />
                   );

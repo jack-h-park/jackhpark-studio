@@ -26,16 +26,26 @@ export function ErrorPage({ statusCode }: { statusCode?: number }) {
             className={styles.errorImage}
           />
 
+          {/* Retrying cannot find a missing page, so a 404 offers Go home
+              alone and shows no code. */}
           <div className={styles.actions}>
-            <a href="" className={styles.primaryAction}>
-              Try again
-            </a>
-            <a href="/" className={styles.secondaryAction}>
-              Go home
-            </a>
+            {isNotFound ? (
+              <a href="/" className={styles.primaryAction}>
+                Go home
+              </a>
+            ) : (
+              <>
+                <a href="" className={styles.primaryAction}>
+                  Try again
+                </a>
+                <a href="/" className={styles.secondaryAction}>
+                  Go home
+                </a>
+              </>
+            )}
           </div>
 
-          {statusCode && (
+          {statusCode && !isNotFound && (
             <p className={styles.errorCode}>Error code: {statusCode}</p>
           )}
         </main>

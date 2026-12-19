@@ -8,6 +8,7 @@ import {
   type DocumentRow,
 } from "@/lib/admin/rag-document-display";
 import { retryImageThroughProxy } from "@/lib/next-image-proxy";
+import { useAdminCopy } from "@/lib/ui-copy/admin/context";
 import styles from "@/pages/admin/documents.module.css";
 
 type DocumentPreviewOverlayProps = {
@@ -19,6 +20,7 @@ function DocumentPreviewOverlay({
   doc,
   info,
 }: DocumentPreviewOverlayProps): JSX.Element {
+  const copy = useAdminCopy().documents.preview;
   const snippet = buildPreviewSnippet(info.teaserText);
   const hasImagePreview = Boolean(info.previewImageUrl);
   const hasSnippet = Boolean(snippet);
@@ -26,7 +28,7 @@ function DocumentPreviewOverlay({
   if (!hasImagePreview && !hasSnippet) {
     return (
       <div className={styles.previewOverlay}>
-        <p className={styles.previewSubtitle}>No preview available.</p>
+        <p className={styles.previewSubtitle}>{copy.noPreview}</p>
       </div>
     );
   }
@@ -72,6 +74,7 @@ export function DocumentPreviewThumbnail({
   doc,
   info,
 }: DocumentPreviewThumbnailProps): JSX.Element {
+  const copy = useAdminCopy().documents.preview;
   const [coverFailed, setCoverFailed] = useState(false);
   const [iconFailed, setIconFailed] = useState(false);
   const slot = pickDocumentPreviewSlot({
@@ -124,7 +127,7 @@ export function DocumentPreviewThumbnail({
         return (
           <img
             src={slot.value}
-            alt={`${doc.displayTitle} icon`}
+            alt={copy.iconAlt(doc.displayTitle)}
             className="h-full w-full object-contain"
             loading="lazy"
             onError={(event) => {

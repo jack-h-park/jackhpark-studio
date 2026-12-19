@@ -3,11 +3,10 @@ import type { JSX } from "react";
 import type { RunRecord } from "@/lib/admin/ingestion-runs";
 import { ClientSideDate } from "@/components/ui/client-side-date";
 import { cn } from "@/components/ui/utils";
-import {
-  formatCharacters,
-  numberFormatter,
-} from "@/lib/admin/ingestion-formatters";
+import { formatCharacterCount } from "@/lib/admin/format";
+import { numberFormatter } from "@/lib/admin/ingestion-formatters";
 import { getStringMetadata } from "@/lib/admin/ingestion-metadata";
+import { useAdminCopy } from "@/lib/ui-copy/admin/context";
 
 import recentStyles from "./RecentRunsPanel.module.css";
 
@@ -48,6 +47,10 @@ export type RunDetailRowProps = {
 };
 
 export function RunDetailRow({ run, pageUrl }: RunDetailRowProps): JSX.Element {
+  const adminCopy = useAdminCopy();
+  const copy = adminCopy.ingestion.runDetail;
+  const formatCharacters = (value: number) =>
+    formatCharacterCount(value, adminCopy);
   const pageId = getStringMetadata(run.metadata, "pageId");
   const rootPageId = getStringMetadata(run.metadata, "rootPageId");
   const notes = getStringMetadata(run.metadata, "notes");
@@ -59,7 +62,7 @@ export function RunDetailRow({ run, pageUrl }: RunDetailRowProps): JSX.Element {
   if (pageId) {
     detailSections.push(
       <div className={recentStyles.detailField} key="page-id">
-        <span className={recentStyles.detailsLabel}>Page ID</span>
+        <span className={recentStyles.detailsLabel}>{copy.pageId}</span>
         <span
           className={cn(
             recentStyles.detailsValue,
@@ -75,7 +78,7 @@ export function RunDetailRow({ run, pageUrl }: RunDetailRowProps): JSX.Element {
   if (rootPageId) {
     detailSections.push(
       <div className={recentStyles.detailField} key="root-page-id">
-        <span className={recentStyles.detailsLabel}>Root page ID</span>
+        <span className={recentStyles.detailsLabel}>{copy.rootPageId}</span>
         <span
           className={cn(
             recentStyles.detailsValue,
@@ -91,7 +94,7 @@ export function RunDetailRow({ run, pageUrl }: RunDetailRowProps): JSX.Element {
   if (pageUrl) {
     detailSections.push(
       <div className={recentStyles.detailField} key="page-link">
-        <span className={recentStyles.detailsLabel}>Page link</span>
+        <span className={recentStyles.detailsLabel}>{copy.pageLink}</span>
         <a
           href={pageUrl}
           target="_blank"
@@ -108,7 +111,7 @@ export function RunDetailRow({ run, pageUrl }: RunDetailRowProps): JSX.Element {
   if (finishedAt) {
     detailSections.push(
       <div className={recentStyles.detailField} key="finished">
-        <span className={recentStyles.detailsLabel}>Finished</span>
+        <span className={recentStyles.detailsLabel}>{copy.finished}</span>
         <span className={recentStyles.detailsValue}>
           <ClientSideDate value={finishedAt} />
         </span>
@@ -117,42 +120,42 @@ export function RunDetailRow({ run, pageUrl }: RunDetailRowProps): JSX.Element {
   }
 
   const chunkStats: DetailStatLine[] = [
-    { label: "Added", value: run.chunks_added ?? 0 },
-    { label: "Updated", value: run.chunks_updated ?? 0 },
+    { label: copy.added, value: run.chunks_added ?? 0 },
+    { label: copy.updated, value: run.chunks_updated ?? 0 },
   ];
-  detailSections.push(renderDetailStatField("Chunks", chunkStats));
+  detailSections.push(renderDetailStatField(copy.chunks, chunkStats));
 
   const docStats: DetailStatLine[] = [
-    { label: "Added", value: run.documents_added ?? 0 },
-    { label: "Updated", value: run.documents_updated ?? 0 },
-    { label: "Skipped", value: run.documents_skipped ?? 0 },
+    { label: copy.added, value: run.documents_added ?? 0 },
+    { label: copy.updated, value: run.documents_updated ?? 0 },
+    { label: copy.skipped, value: run.documents_skipped ?? 0 },
   ];
-  detailSections.push(renderDetailStatField("Documents", docStats));
+  detailSections.push(renderDetailStatField(copy.documents, docStats));
 
   const dataStats: DetailStatLine[] = [
     {
-      label: "Added",
+      label: copy.added,
       value: run.characters_added ?? 0,
       format: formatCharacters,
     },
     {
-      label: "Updated",
+      label: copy.updated,
       value: run.characters_updated ?? 0,
       format: formatCharacters,
     },
   ];
-  detailSections.push(renderDetailStatField("Data", dataStats));
+  detailSections.push(renderDetailStatField(copy.data, dataStats));
 
   const detailNotes =
     notes || note || issue ? (
       <div className={recentStyles.detailNotes} key="notes">
-        <span className={recentStyles.detailsLabel}>Notes</span>
+        <span className={recentStyles.detailsLabel}>{copy.notes}</span>
         <div className={recentStyles.detailNotesContent}>
           {notes && <p>{notes}</p>}
           {note && note !== notes && <p>{note}</p>}
           {issue && (
             <p>
-              <span className="font-semibold">Issue:</span> {issue}
+              <span className="font-semibold">{copy.issue}</span> {issue}
             </p>
           )}
         </div>

@@ -4,6 +4,7 @@ import type { AdminChatConfig } from "@/types/chat-config";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
+import { useAdminCopy } from "@/lib/ui-copy/admin/context";
 import { cn } from "@/lib/utils";
 
 export type RawConfigJsonModalProps = {
@@ -21,6 +22,7 @@ export function RawConfigJsonModal({
   isWordWrapEnabled,
   onToggleWordWrap,
 }: RawConfigJsonModalProps) {
+  const copy = useAdminCopy().chatConfig.rawJson;
   if (!isOpen) return null;
 
   return (
@@ -29,18 +31,18 @@ export function RawConfigJsonModal({
         className="flex flex-col w-full max-w-4xl max-h-[85vh] overflow-hidden rounded-xl bg-[color:var(--ai-role-surface-2)] shadow-2xl border border-[color:var(--ai-role-border-subtle)]"
         role="dialog"
         aria-modal="true"
-        aria-label="Raw admin chat config"
+        aria-label={copy.ariaLabel}
       >
         <div className="flex items-center justify-between px-6 py-4 border-b border-[color:var(--ai-role-border-subtle)] bg-[color:var(--ai-role-surface-1)]">
           <div className="flex flex-col gap-0.5">
             <h2 className="t-h3 text-[var(--ai-text-strong)]">
-              Admin Chat Configuration Data{" "}
+              {copy.title}{" "}
               <span className="text-sm font-normal text-[var(--ai-text-muted)]">
-                (JSON)
+                {copy.format}
               </span>
             </h2>
             <p className="text-xs text-[var(--ai-text-muted)]">
-              This is for read-only.
+              {copy.readOnly}
             </p>
           </div>
           <div className="flex items-center gap-4">
@@ -55,7 +57,7 @@ export function RawConfigJsonModal({
                   htmlFor="word-wrap-toggle"
                   className="ai-choice__label cursor-pointer"
                 >
-                  Word Wrap
+                  {copy.wordWrap}
                 </Label>
               </div>
             </div>
@@ -67,7 +69,7 @@ export function RawConfigJsonModal({
               onClick={onClose}
             >
               <FiX aria-hidden="true" />
-              <span className="sr-only">Close</span>
+              <span className="sr-only">{copy.close}</span>
             </Button>
           </div>
         </div>

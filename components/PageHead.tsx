@@ -8,6 +8,7 @@ import {
   COVER_IMAGE_SIZES,
   getNotionCoverImage,
 } from "@/lib/notion-cover-image";
+import { publicTabTitle } from "@/lib/tab-title";
 
 export function PageHead({
   site,
@@ -133,7 +134,8 @@ export function PageHead({
 
       <meta property="og:title" content={title} />
       <meta name="twitter:title" content={title} />
-      <title>{title}</title>
+      {/* Link cards keep the bare page title; og:site_name carries the site. */}
+      <title>{publicTabTitle(title)}</title>
 
       {/* Better SEO for the blog posts */}
       {isBlogPost && (

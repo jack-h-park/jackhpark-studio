@@ -36,7 +36,7 @@ function createRepository(t: TestContext) {
     mkdirSync(path.dirname(destination), { recursive: true });
     writeFileSync(destination, content);
   };
-  const commit = () => {
+  const commit = (message = "fixture") => {
     git("add", "--all");
     git(
       "-c",
@@ -48,7 +48,7 @@ function createRepository(t: TestContext) {
       "commit",
       "--quiet",
       "-m",
-      "fixture",
+      message,
     );
     return git("rev-parse", "HEAD");
   };
@@ -69,6 +69,7 @@ function createRepository(t: TestContext) {
     previous = baseline,
     environment = "production",
     current = git("rev-parse", "HEAD"),
+    message = "",
   ) => {
     const result = spawnSync("sh", ["-c", config.ignoreCommand], {
       cwd: directory,
@@ -78,6 +79,7 @@ function createRepository(t: TestContext) {
         VERCEL_ENV: environment,
         VERCEL_GIT_PREVIOUS_SHA: previous,
         VERCEL_GIT_COMMIT_SHA: current,
+        VERCEL_GIT_COMMIT_MESSAGE: message,
       },
     });
     assert.equal(result.error, undefined);
@@ -90,6 +92,14 @@ void describe("Vercel deployment policy", () => {
   void it("skips Preview even without Git deployment metadata", (t) => {
     const fixture = createRepository(t);
     assert.equal(fixture.run("", "preview", ""), 0);
+  });
+
+  void it("honors an explicit production hold without previous Git metadata", (t) => {
+    const fixture = createRepository(t);
+    fixture.write("pages/index.tsx", "candidate to release separately");
+    fixture.commit("Source-only merge\n\nStudio-Release: source-only");
+    assert.equal(fixture.run("", "production", ""), 0);
+    assert.equal(fixture.run("", "production", "", "Promote later\n\nStudio-Release: source-only"), 0);
   });
 
   void it("skips verified documentation-only Production changes", (t) => {
@@ -211,6 +221,24 @@ void describe("Vercel deployment policy", () => {
       assert.equal(fixture.run(), 1);
     });
   }
+
+  void it("skips the source-only release tooling rollout", (t) => {
+    const fixture = createRepository(t);
+    fixture.write("scripts/ops/studio-production-release.mjs");
+    fixture.write("test/studio-production-release.test.ts");
+    fixture.write("test/vercel-preview-deployment-policy.test.ts");
+    const policy = "scripts/vercel-ignore-build.mjs";
+    fixture.write(
+      policy,
+      `${readFileSync(path.join(fixture.directory, policy), "utf8")}\n// Release tooling classification.\n`,
+    );
+    fixture.write("docs/operations/studio-production-release.md");
+    fixture.commit("Source-only merge\n\nStudio-Release: source-only");
+    assert.equal(fixture.run(), 0);
+    fixture.write("pages/index.tsx", "unreleased runtime change");
+    fixture.commit();
+    assert.equal(fixture.run(), 1);
+  });
 
   void it("builds when the deployment policy itself changes", (t) => {
     const fixture = createRepository(t);

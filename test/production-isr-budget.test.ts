@@ -4,37 +4,59 @@ import path from "node:path";
 import { describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
 
+import { PUBLIC_PAGE_ISR_REVALIDATE_SECONDS } from "@/lib/server/public-page-isr";
+
 const repoRoot = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
   "..",
 );
 
 void describe("production ISR budget", () => {
-  void it("keeps public Notion pages and their cache on a one-hour cadence", async () => {
-    const [siteConfig, studioPage, revalidationRoute] = await Promise.all([
-      readFile(path.join(repoRoot, "site.config.ts"), "utf8"),
-      readFile(
-        path.join(repoRoot, "lib", "server", "studio-static-props.ts"),
-        "utf8",
-      ),
-      readFile(
-        path.join(
-          repoRoot,
-          "pages",
-          "api",
-          "admin",
-          "revalidate-public-page.ts",
+  void it("regenerates public pages every six hours while the record-map and negative caches stay at one hour", async () => {
+    const [siteConfig, studioPage, dynamicPage, revalidationRoute] =
+      await Promise.all([
+        readFile(path.join(repoRoot, "site.config.ts"), "utf8"),
+        readFile(
+          path.join(repoRoot, "lib", "server", "studio-static-props.ts"),
+          "utf8",
         ),
-        "utf8",
-      ),
-    ]);
+        readFile(
+          path.join(
+            repoRoot,
+            "lib",
+            "server",
+            "dynamic-notion-static-props.ts",
+          ),
+          "utf8",
+        ),
+        readFile(
+          path.join(
+            repoRoot,
+            "pages",
+            "api",
+            "admin",
+            "revalidate-public-page.ts",
+          ),
+          "utf8",
+        ),
+      ]);
 
+    assert.equal(PUBLIC_PAGE_ISR_REVALIDATE_SECONDS, 21_600);
+    assert.match(
+      studioPage,
+      /return \{ props, revalidate: PUBLIC_PAGE_ISR_REVALIDATE_SECONDS \}/,
+    );
+    assert.match(
+      dynamicPage,
+      /revalidate: PUBLIC_PAGE_ISR_REVALIDATE_SECONDS,/,
+    );
+    assert.match(dynamicPage, /return \{ notFound: true, revalidate: 3600 \}/);
     assert.match(siteConfig, /notionPageCacheTTLSeconds:\s*3600/);
-    assert.match(studioPage, /return \{ props, revalidate: 3600 \}/);
     assert.match(revalidationRoute, /requireAdminApiAccess/);
     assert.match(revalidationRoute, /requireSameOriginMutation/);
     assert.match(revalidationRoute, /auditAdminMutation/);
     assert.match(revalidationRoute, /await res\.revalidate\(target\.path\)/);
+    assert.match(revalidationRoute, /await res\.revalidate\(cardPath\)/);
     assert.match(
       revalidationRoute,
       /try \{\s+const siteMap = await getSiteMap\(\);\s+target = resolvePublicPageRevalidationTarget\(/,

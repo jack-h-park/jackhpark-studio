@@ -5,6 +5,7 @@ import type {
   DOC_TYPE_OPTIONS,
   PERSONA_TYPE_OPTIONS,
 } from "@/lib/rag/metadata";
+import { listChangedConfigSections } from "@/lib/admin/chat-config-changes";
 import { normalizeLlmModelId } from "@/lib/core/llm-registry";
 import { PRESET_DISPLAY_ORDER, PRESET_LABELS } from "@/lib/shared/chat-labels";
 import { type ModelProvider } from "@/lib/shared/model-provider";
@@ -15,6 +16,7 @@ import {
   type LlmModelId,
   type RankerId,
 } from "@/lib/shared/models";
+import { useAdminCopy } from "@/lib/ui-copy/admin/context";
 import {
   type AdminChatConfig,
   type AdminChatRuntimeMeta,
@@ -58,17 +60,6 @@ const clamp = (value: number, min: number, max: number) =>
 const clampWeight = (value: number) =>
   clamp(Number.isFinite(value) ? value : 0, RAG_WEIGHT_MIN, RAG_WEIGHT_MAX);
 
-export const numericLimitLabels: Record<
-  keyof AdminChatConfig["numericLimits"],
-  string
-> = {
-  ragTopK: "RAG Top K",
-  similarityThreshold: "Similarity Threshold",
-  contextBudget: "Context Token Budget",
-  historyBudget: "History Budget",
-  clipTokens: "Clip Tokens",
-};
-
 export const presetDisplayNames: Record<PresetKey, string> = PRESET_LABELS;
 
 export const presetDisplayOrder: PresetKey[] = PRESET_DISPLAY_ORDER;
@@ -90,6 +81,8 @@ export function useAdminChatConfig({
   lastUpdatedAt,
   runtimeMeta,
 }: UseAdminChatConfigParams) {
+  const adminCopy = useAdminCopy();
+  const copy = adminCopy.chatConfig;
   const [config, setConfig] = useState<AdminChatConfig>(() => ({
     ...adminConfig,
   }));
@@ -117,16 +110,24 @@ export function useAdminChatConfig({
   );
 
   const numericLimitErrors = useMemo(() => {
+    const numericLimitLabels: Record<
+      keyof AdminChatConfig["numericLimits"],
+      string
+    > = copy.numericLimits.labels;
     const errors: string[] = [];
     for (const [key, limit] of Object.entries(config.numericLimits)) {
       const parsedKey = key as keyof AdminChatConfig["numericLimits"];
       if (limit.min > limit.max) {
-        errors.push(`${numericLimitLabels[parsedKey]} min must be ≤ max.`);
+        errors.push(
+          copy.numericLimits.errors.minAboveMax(numericLimitLabels[parsedKey]),
+        );
         continue;
       }
       if (limit.default < limit.min || limit.default > limit.max) {
         errors.push(
-          `${numericLimitLabels[parsedKey]} default must sit within the min/max range.`,
+          copy.numericLimits.errors.defaultOutOfRange(
+            numericLimitLabels[parsedKey],
+          ),
         );
         continue;
       }
@@ -137,17 +138,24 @@ export function useAdminChatConfig({
           limit.default < 0 ||
           limit.default > 1)
       ) {
-        errors.push("Similarity threshold values must stay between 0 and 1.");
+        errors.push(copy.numericLimits.errors.similarityRange);
       }
     }
     return errors;
-  }, [config.numericLimits]);
+  }, [config.numericLimits, copy]);
 
   const hasNumericErrors = numericLimitErrors.length > 0;
 
   const isFormBusy = saveStatus === "saving";
   const isSaveDisabled = hasNumericErrors || isFormBusy;
   const hasUnsavedChanges = savedSnapshot !== config;
+  const changedSections = useMemo(
+    () =>
+      hasUnsavedChanges
+        ? listChangedConfigSections(savedSnapshot, config, adminCopy)
+        : [],
+    [hasUnsavedChanges, savedSnapshot, config, adminCopy],
+  );
 
   const handleSave = async () => {
     if (isSaveDisabled) {
@@ -168,23 +176,20 @@ export function useAdminChatConfig({
         .json()
         .catch(() => null)) as SaveConfigResponse | null;
       if (!response.ok) {
-        throw new Error(payload?.error ?? "Unable to save chat config.");
+        throw new Error(payload?.error ?? copy.save.errors.saveFailed);
       }
       setLastSavedAt(payload?.updatedAt ?? new Date().toISOString());
       setSaveStatus("success");
       setSavedSnapshot(config);
       if (payload?.cacheRefresh === "failed") {
         setCacheRefreshWarning(
-          payload.warning ??
-            "Settings saved, but the public chat cache refresh failed.",
+          payload.warning ?? copy.save.errors.cacheRefreshFailed,
         );
       }
       setTimeout(() => setSaveStatus("idle"), 2500);
     } catch (err: unknown) {
       const message =
-        err instanceof Error
-          ? err.message
-          : "Failed to save chat configuration.";
+        err instanceof Error ? err.message : copy.save.errors.saveFailedUnknown;
       setErrorMessage(message);
       setSaveStatus("error");
     }
@@ -384,6 +389,7 @@ export function useAdminChatConfig({
     isFormBusy,
     isSaveDisabled,
     hasUnsavedChanges,
+    changedSections,
     handleReset,
     llmModelOptions,
     updateNumericLimit,

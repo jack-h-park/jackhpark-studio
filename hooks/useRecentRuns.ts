@@ -12,7 +12,7 @@ import type {
   RecentRunsSnapshot,
   RunsApiResponse,
 } from "@/lib/admin/ingestion-types";
-import { formatDate } from "@/lib/admin/ingestion-formatters";
+import { formatTimestamp } from "@/lib/admin/format";
 import {
   collectEmbeddingModels,
   collectSources,
@@ -39,6 +39,7 @@ import {
   ALL_FILTER_VALUE,
   getEmbeddingSpaceOption,
 } from "@/lib/admin/recent-runs-filters";
+import { useAdminCopy } from "@/lib/ui-copy/admin/context";
 
 type RunsQueryState = {
   page: number;
@@ -93,6 +94,7 @@ export type RecentRunsState = {
 };
 
 export function useRecentRuns(initial: RecentRunsSnapshot): RecentRunsState {
+  const copy = useAdminCopy().ingestion.recentRuns;
   const router = useRouter();
   const [runs, setRuns] = useState<RunRecord[]>(initial.runs);
   const [page, setPage] = useState<number>(initial.page);
@@ -128,7 +130,9 @@ export function useRecentRuns(initial: RecentRunsSnapshot): RecentRunsState {
     string[]
   >(() => collectEmbeddingModels(initial.runs));
   const [isLoading, setIsLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  // A failed server-side read arrives as initial.error, so the table opens
+  // in its error state instead of reading as "no runs".
+  const [error, setError] = useState<string | null>(initial.error ?? null);
   const [deletingRunIds, setDeletingRunIds] = useState<Record<string, boolean>>(
     {},
   );
@@ -351,7 +355,7 @@ export function useRecentRuns(initial: RecentRunsSnapshot): RecentRunsState {
         );
         if (!response.ok) {
           const message = await response.text();
-          throw new Error(message || "Failed to fetch runs.");
+          throw new Error(message || copy.errors.fetchFailed);
         }
         const payload = (await response.json()) as RunsApiResponse;
         if (cancelled) {
@@ -386,9 +390,7 @@ export function useRecentRuns(initial: RecentRunsSnapshot): RecentRunsState {
           return;
         }
         const message =
-          err instanceof Error
-            ? err.message
-            : "Unexpected error fetching runs.";
+          err instanceof Error ? err.message : copy.errors.fetchUnexpected;
         setError(message);
       } finally {
         if (!cancelled) {
@@ -416,6 +418,7 @@ export function useRecentRuns(initial: RecentRunsSnapshot): RecentRunsState {
     embeddingProviderFilter,
     initial.page,
     updateQuery,
+    copy,
   ]);
 
   const handleStatusChange = useCallback(
@@ -677,7 +680,7 @@ export function useRecentRuns(initial: RecentRunsSnapshot): RecentRunsState {
       if (
         typeof window !== "undefined" &&
         !window.confirm(
-          `Delete run ${run.id} from ${formatDate(run.started_at)}? This action cannot be undone.`,
+          copy.confirmDelete(run.id, formatTimestamp(run.started_at)),
         )
       ) {
         return;
@@ -692,7 +695,7 @@ export function useRecentRuns(initial: RecentRunsSnapshot): RecentRunsState {
         });
 
         if (!response.ok) {
-          let message = "Failed to delete run.";
+          let message: string = copy.errors.deleteFailed;
           const contentType = response.headers.get("content-type");
           if (contentType?.includes("application/json")) {
             try {
@@ -730,7 +733,7 @@ export function useRecentRuns(initial: RecentRunsSnapshot): RecentRunsState {
         });
       } catch (err) {
         const message =
-          err instanceof Error ? err.message : "Unexpected error deleting run.";
+          err instanceof Error ? err.message : copy.errors.deleteUnexpected;
         setError(message);
       } finally {
         setDeletingRunIds((current) => {
@@ -740,7 +743,7 @@ export function useRecentRuns(initial: RecentRunsSnapshot): RecentRunsState {
         });
       }
     },
-    [pageSize],
+    [copy, pageSize],
   );
 
   const handleDeleteRunClick = useCallback(

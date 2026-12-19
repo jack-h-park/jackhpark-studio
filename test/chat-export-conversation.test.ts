@@ -79,4 +79,11 @@ describe("formatMessageTime", () => {
     const out = formatMessageTime(at, now);
     assert.match(out, /Jul/);
   });
+
+  it("formats in English whatever the runtime's default locale", () => {
+    const now = new Date("2026-07-17T14:30:00").getTime();
+    const at = new Date("2026-07-15T09:15:00").getTime();
+    // \s also matches the narrow no-break space newer ICU puts before "AM".
+    assert.match(formatMessageTime(at, now), /^Jul 15, 9:15\sAM$/u);
+  });
 });

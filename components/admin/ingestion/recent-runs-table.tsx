@@ -5,6 +5,7 @@ import { type JSX, useCallback, useMemo } from "react";
 
 import type { RunRecord, RunStatus } from "@/lib/admin/ingestion-runs";
 import type { ModelProvider } from "@/lib/shared/model-provider";
+import type { AdminCopy } from "@/lib/ui-copy/admin";
 import { RunDetailRow } from "@/components/admin/ingestion/run-detail-row";
 import { Button } from "@/components/ui/button";
 import { ClientSideDate } from "@/components/ui/client-side-date";
@@ -13,38 +14,46 @@ import { ErrorLogSummary } from "@/components/ui/error-log-summary";
 import { StatusPill } from "@/components/ui/status-pill";
 import { cn } from "@/components/ui/utils";
 import {
-  formatCharacters,
+  formatCharacterCount,
+  formatCount,
   formatDuration,
+} from "@/lib/admin/format";
+import {
   numberFormatter,
-  runStatusVariantMap,
+  runStatusToneMap,
 } from "@/lib/admin/ingestion-formatters";
 import { getEmbeddingSpaceIdFromMetadata } from "@/lib/admin/ingestion-metadata";
-import { getEmbeddingSpaceOption } from "@/lib/admin/recent-runs-filters";
+import {
+  getEmbeddingSpaceOption,
+  getStatusLabel,
+} from "@/lib/admin/recent-runs-filters";
+import { useAdminCopy } from "@/lib/ui-copy/admin/context";
 
 import recentStyles from "./RecentRunsPanel.module.css";
 
-const EMBEDDING_PROVIDER_BADGES: Record<ModelProvider, string> = {
-  openai: "OpenAI",
-  gemini: "Gemini",
-  anthropic: "Anthropic",
-  ollama: "Ollama",
-  lmstudio: "LM Studio",
-};
-
-function getCompactEmbeddingLabel(embeddingSpaceId: string | null | undefined) {
+function getCompactEmbeddingLabel(
+  embeddingSpaceId: string | null | undefined,
+  embeddingCopy: AdminCopy["ingestion"]["runEmbedding"],
+) {
+  const EMBEDDING_PROVIDER_BADGES: Record<ModelProvider, string> =
+    embeddingCopy.providers;
   const option = getEmbeddingSpaceOption(embeddingSpaceId);
   const providerLabel = option
     ? (EMBEDDING_PROVIDER_BADGES[option.provider] ?? option.provider)
-    : "Model";
+    : embeddingCopy.genericProvider;
   const rawModel =
-    option?.model ?? option?.embeddingModelId ?? embeddingSpaceId ?? "Unknown";
+    option?.model ??
+    option?.embeddingModelId ??
+    embeddingSpaceId ??
+    embeddingCopy.unknown;
   const compactModel = rawModel.replace(/^text-embedding-/, "") || rawModel;
   const versionSuffix = option?.version ? ` (${option.version})` : "";
   const displayLabel =
     `${providerLabel} ${compactModel}${versionSuffix}`.trim();
-  const fullLabel = option?.label ?? embeddingSpaceId ?? "Unknown model";
+  const fullLabel =
+    option?.label ?? embeddingSpaceId ?? embeddingCopy.unknownModel;
   return {
-    displayLabel: displayLabel || "Unknown model",
+    displayLabel: displayLabel || embeddingCopy.unknownModel,
     fullLabel,
   };
 }
@@ -86,18 +95,28 @@ export function RecentRunsTable({
   onPageChange,
   onResetFilters,
 }: RecentRunsTableProps): JSX.Element {
+  const adminCopy = useAdminCopy();
+  const copy = adminCopy.ingestion.recentRuns.table;
+  const embeddingCopy = adminCopy.ingestion.runEmbedding;
+  const ingestionTypeCopy = adminCopy.ingestion.syncStrategy.ingestionType;
   const totalPagesSafe = Math.max(totalPages, 1);
   const startIndex = totalCount === 0 ? 0 : (page - 1) * pageSize + 1;
   const endIndex = totalCount === 0 ? 0 : Math.min(page * pageSize, totalCount);
-  const summaryText =
-    totalCount === 0
-      ? "No runs to display yet."
-      : `Showing ${numberFormatter.format(startIndex)}-${numberFormatter.format(endIndex)} of ${numberFormatter.format(totalCount)} run${totalCount === 1 ? "" : "s"}.`;
+  const summaryText = error
+    ? copy.summary.notLoaded
+    : totalCount === 0
+      ? copy.summary.empty
+      : copy.summary.showing(
+          numberFormatter.format(startIndex),
+          numberFormatter.format(endIndex),
+          numberFormatter.format(totalCount),
+          totalCount,
+        );
 
   const columns = useMemo<DataTableColumn<RunRecord>[]>(() => {
     return [
       {
-        header: "Started",
+        header: copy.columns.started,
         render: (run) => <ClientSideDate value={run.started_at} />,
         variant: "muted",
         size: "xs",
@@ -105,7 +124,7 @@ export function RecentRunsTable({
         width: "130px",
       },
       {
-        header: "Outcome",
+        header: copy.columns.outcome,
         render: (run) => {
           const errorCount = run.error_count ?? 0;
           const logs = run.error_logs ?? [];
@@ -117,21 +136,23 @@ export function RecentRunsTable({
             (run.chunks_updated ?? 0) === 0;
           const displayStatus = isFullySkipped ? "skipped" : run.status;
           const displayStatusLabel = isFullySkipped
-            ? "No changes"
-            : run.status.replaceAll("_", " ");
-          const statusVariant =
-            runStatusVariantMap[
+            ? copy.noChanges
+            : getStatusLabel(run.status, adminCopy);
+          const statusTone =
+            runStatusToneMap[
               (displayStatus ?? "unknown") as RunStatus | "unknown"
             ];
-          const typeVariant =
-            run.ingestion_type === "full" ? "info" : "warning";
-          const typeLabel = run.ingestion_type === "full" ? "Full" : "Partial";
+          const typeTone = run.ingestion_type === "full" ? "info" : "warning";
+          const typeLabel =
+            run.ingestion_type === "full"
+              ? ingestionTypeCopy.full
+              : ingestionTypeCopy.partial;
 
           return (
             <div className={recentStyles.outcomeCell}>
               <div className="flex flex-wrap items-center gap-2">
                 <StatusPill
-                  variant={statusVariant}
+                  tone={statusTone}
                   className={
                     displayStatus === "completed_with_errors"
                       ? "ai-status-pill--block"
@@ -140,7 +161,7 @@ export function RecentRunsTable({
                 >
                   {displayStatusLabel}
                 </StatusPill>
-                <StatusPill variant={typeVariant}>{typeLabel}</StatusPill>
+                <StatusPill tone={typeTone}>{typeLabel}</StatusPill>
                 <ErrorLogSummary
                   errorCount={errorCount}
                   logs={logs}
@@ -156,13 +177,15 @@ export function RecentRunsTable({
         width: "180px",
       },
       {
-        header: "Embedding",
+        header: copy.columns.embedding,
         render: (run) => {
           const embeddingSpaceId = getEmbeddingSpaceIdFromMetadata(
             run.metadata,
           );
-          const { displayLabel, fullLabel } =
-            getCompactEmbeddingLabel(embeddingSpaceId);
+          const { displayLabel, fullLabel } = getCompactEmbeddingLabel(
+            embeddingSpaceId,
+            embeddingCopy,
+          );
           return (
             <span
               className={cn(
@@ -181,8 +204,8 @@ export function RecentRunsTable({
         width: "160px",
       },
       {
-        header: "Duration",
-        render: (run) => formatDuration(run.duration_ms ?? 0),
+        header: copy.columns.duration,
+        render: (run) => formatDuration(run.duration_ms, adminCopy),
         align: "right",
         variant: "numeric",
         size: "xs",
@@ -190,13 +213,14 @@ export function RecentRunsTable({
         width: "124px",
       },
       {
-        header: "Chunks (+ / ~)",
+        header: copy.columns.chunks,
         render: (run) => {
           const added = run.chunks_added ?? 0;
           const updated = run.chunks_updated ?? 0;
-          const title = `Chunks — Added: ${numberFormatter.format(
-            added,
-          )}, Updated: ${numberFormatter.format(updated)}`;
+          const title = copy.chunksTitle(
+            numberFormatter.format(added),
+            numberFormatter.format(updated),
+          );
           const placeholderSlot = " · —";
           return (
             <span
@@ -221,18 +245,18 @@ export function RecentRunsTable({
         width: "164px",
       },
       {
-        header: "Docs (+ / ~ / −)",
+        header: copy.columns.docs,
         render: (run) => {
           const added = run.documents_added ?? 0;
           const updated = run.documents_updated ?? 0;
           const skipped = run.documents_skipped ?? 0;
           const skipPart =
             skipped > 0 ? ` −${numberFormatter.format(skipped)}` : "";
-          const title = `Docs — Added: ${numberFormatter.format(
-            added,
-          )}, Updated: ${numberFormatter.format(updated)}${
-            skipped > 0 ? `, Skipped: ${numberFormatter.format(skipped)}` : ""
-          }`;
+          const title = copy.docsTitle(
+            numberFormatter.format(added),
+            numberFormatter.format(updated),
+            skipped > 0 ? numberFormatter.format(skipped) : null,
+          );
           return (
             <span
               className={cn(
@@ -256,10 +280,10 @@ export function RecentRunsTable({
         width: "172px",
       },
       {
-        header: "Data Added",
+        header: copy.columns.dataAdded,
         render: (run) => {
           const value = run.characters_added ?? 0;
-          const detailText = formatCharacters(value);
+          const detailText = formatCharacterCount(value, adminCopy);
           const display = value > 0 ? detailText : "—";
           return (
             <span
@@ -281,10 +305,10 @@ export function RecentRunsTable({
         width: "142px",
       },
       {
-        header: "Data Updated",
+        header: copy.columns.dataUpdated,
         render: (run) => {
           const value = run.characters_updated ?? 0;
-          const detailText = formatCharacters(value);
+          const detailText = formatCharacterCount(value, adminCopy);
           const display = value > 0 ? detailText : "—";
           return (
             <span
@@ -306,7 +330,7 @@ export function RecentRunsTable({
         width: "160px",
       },
       {
-        header: "Actions",
+        header: copy.columns.actions,
         render: (run) => {
           const isDeleting = deletingRunIds[run.id] === true;
           const pageUrl = resolvePageUrl(run);
@@ -321,7 +345,7 @@ export function RecentRunsTable({
                   disabled={isDeleting}
                   className={recentStyles.deleteButton}
                 >
-                  {isDeleting ? "Deleting…" : "Delete"}
+                  {isDeleting ? copy.actions.deleting : copy.actions.delete}
                 </Button>
                 {pageUrl ? (
                   <a
@@ -329,14 +353,14 @@ export function RecentRunsTable({
                     target="_blank"
                     rel="noreferrer"
                     title={pageUrl}
-                    aria-label="Open page in a new tab"
+                    aria-label={copy.actions.openPageAriaLabel}
                     className={cn(
                       "ai-button ai-button-ghost ai-button-size-sm focus-ring flex-nowrap",
                       recentStyles.pageAction,
                     )}
                   >
                     <FiExternalLink aria-hidden="true" className="h-4 w-4" />
-                    <span>Page</span>
+                    <span>{copy.actions.page}</span>
                   </a>
                 ) : null}
               </div>
@@ -347,7 +371,9 @@ export function RecentRunsTable({
                 onClick={() => onToggleRunDetails(run.id)}
                 aria-expanded={isExpanded}
                 aria-label={
-                  isExpanded ? "Hide run details" : "Show run details"
+                  isExpanded
+                    ? copy.actions.hideDetails
+                    : copy.actions.showDetails
                 }
                 className={recentStyles.detailToggle}
               >
@@ -370,6 +396,10 @@ export function RecentRunsTable({
       },
     ];
   }, [
+    adminCopy,
+    copy,
+    embeddingCopy,
+    ingestionTypeCopy,
     deletingRunIds,
     onDeleteRun,
     expandedRunIds,
@@ -396,25 +426,27 @@ export function RecentRunsTable({
             data={runs}
             className={recentStyles.dataTable}
             emptyMessage={
-              <div className={recentStyles.emptyState}>
-                <span className={recentStyles.emptyStateIcon}>
-                  <FiLayers aria-hidden="true" />
-                </span>
-                <p className="font-semibold">No runs match your filters.</p>
-                {hasFiltersApplied ? (
-                  <button
-                    type="button"
-                    className="ai-button ai-button-ghost ai-button-size-sm"
-                    onClick={onResetFilters}
-                  >
-                    Clear filters ({activeFilterCount})
-                  </button>
-                ) : (
-                  <p className="ai-meta-text">
-                    No ingestion runs recorded yet.
-                  </p>
-                )}
-              </div>
+              error ? (
+                <p className="ai-meta-text">{copy.unknownHistory}</p>
+              ) : (
+                <div className={recentStyles.emptyState}>
+                  <span className={recentStyles.emptyStateIcon}>
+                    <FiLayers aria-hidden="true" />
+                  </span>
+                  <p className="font-semibold">{copy.noMatches}</p>
+                  {hasFiltersApplied ? (
+                    <button
+                      type="button"
+                      className="ai-button ai-button-ghost ai-button-size-sm"
+                      onClick={onResetFilters}
+                    >
+                      {copy.clearFilters(activeFilterCount)}
+                    </button>
+                  ) : (
+                    <p className="ai-meta-text">{copy.noRunsRecorded}</p>
+                  )}
+                </div>
+              )
             }
             errorMessage={error}
             isLoading={isLoading}
@@ -440,10 +472,10 @@ export function RecentRunsTable({
             onClick={() => onPageChange(Math.max(page - 1, 1))}
             disabled={page <= 1 || isLoading}
           >
-            Previous
+            {copy.previous}
           </Button>
           <span className="ai-meta-text whitespace-nowrap">
-            Page {page.toLocaleString()} of {totalPagesSafe.toLocaleString()}
+            {copy.pageOf(formatCount(page), formatCount(totalPagesSafe))}
           </span>
           <Button
             type="button"
@@ -452,7 +484,7 @@ export function RecentRunsTable({
             onClick={() => onPageChange(Math.min(page + 1, totalPagesSafe))}
             disabled={page >= totalPagesSafe || isLoading}
           >
-            Next
+            {copy.next}
           </Button>
         </div>
       </div>

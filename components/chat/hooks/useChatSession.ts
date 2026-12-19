@@ -8,6 +8,12 @@ import type {
   CitationPayload,
 } from "@/lib/types/citation";
 import { createChatSessionId, getVisitorId } from "@/lib/analytics/visitor-id";
+import {
+  type ChatErrorNotice,
+  chatErrorNoticeText,
+  ChatRequestError,
+  toChatErrorNotice,
+} from "@/lib/chat/chat-error";
 import { isClientLogLevelEnabled } from "@/lib/logging/client";
 import { PRESET_LABELS_SHORT } from "@/lib/shared/chat-labels";
 import {
@@ -102,6 +108,8 @@ export type ChatMessage = {
   // Set when the assistant turn failed and the content is an error notice
   // rather than a model answer. Drives the "Try again" affordance.
   isError?: boolean;
+  // What the visitor sees for a failed turn; `content` holds its plain text.
+  error?: ChatErrorNotice;
   // Langfuse traceId for this response, surfaced via the X-Trace-Id header.
   // Used to attach user feedback (👍/👎) to the originating trace.
   traceId?: string | null;
@@ -111,31 +119,6 @@ type ChatResponse = {
   answer: string;
   citations?: CitationPayload;
 };
-
-class ChatRequestError extends Error {
-  status?: number;
-  code?: string;
-
-  constructor(message: string, status?: number, code?: string) {
-    super(message);
-    this.name = "ChatRequestError";
-    this.status = status;
-    this.code = code;
-  }
-}
-
-const NETWORK_ERROR_MESSAGE =
-  "Unable to reach the chat service. Check your network connection or restart the dev server and try again.";
-
-const isLikelyNetworkError = (message: string) =>
-  [
-    "Failed to fetch",
-    "NetworkError",
-    "Connection error",
-    "TypeError: NetworkError",
-    "TypeError: Failed to fetch",
-    "Load failed",
-  ].some((fragment) => message.toLowerCase().includes(fragment.toLowerCase()));
 
 const parseErrorPayload = (
   raw?: string | null,
@@ -197,36 +180,6 @@ const buildResponseError = async (response: Response) => {
   } catch {
     return new ChatRequestError(fallback, response.status);
   }
-};
-
-const getUserFacingErrorMessage = (error: unknown) => {
-  if (error instanceof DOMException && error.name === "AbortError") {
-    return "The request was cancelled.";
-  }
-
-  if (error instanceof ChatRequestError) {
-    if (error.status === 429 || error.code === "RATE_LIMITED") {
-      return "The assistant is receiving too many requests right now. Please wait a moment and try again.";
-    }
-    const message = error.message || NETWORK_ERROR_MESSAGE;
-    if (isLikelyNetworkError(message)) {
-      return NETWORK_ERROR_MESSAGE;
-    }
-    return message;
-  }
-
-  if (error instanceof Error) {
-    if (isLikelyNetworkError(error.message)) {
-      return NETWORK_ERROR_MESSAGE;
-    }
-    return error.message || "Something went wrong.";
-  }
-
-  if (typeof error === "string" && isLikelyNetworkError(error)) {
-    return NETWORK_ERROR_MESSAGE;
-  }
-
-  return "Something went wrong while sending your message. Please try again.";
 };
 
 export type UseChatSessionOptions = {
@@ -554,15 +507,16 @@ export function useChatSession(
         return;
       }
       console.error("[useChatSession] chat request failed", err);
-      const message = getUserFacingErrorMessage(err);
+      const notice = toChatErrorNotice(err);
       setMessages((prev) =>
         prev.map((item) =>
           item.id === assistantMessageId
             ? {
                 ...item,
-                content: `Warning: ${message}`,
+                content: chatErrorNoticeText(notice),
                 isComplete: true,
                 isError: true,
+                error: notice,
                 metrics: { ...item.metrics, totalMs: Date.now() - timestamp },
               }
             : item,

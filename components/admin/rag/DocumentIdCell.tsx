@@ -11,6 +11,7 @@ import {
 } from "@/components/ui/tooltip";
 import { cn } from "@/components/ui/utils";
 import { copyToClipboard } from "@/lib/clipboard";
+import { useAdminCopy } from "@/lib/ui-copy/admin/context";
 
 type DocumentIdCellProps = {
   canonicalId: string;
@@ -39,9 +40,6 @@ function abbreviateId(value: string, short: boolean): string {
   return `${value.slice(0, ID_SHORT_HEAD)}…${value.slice(-ID_SHORT_TAIL)}`;
 }
 
-const copyAriaLabel = (target: "canonical" | "raw") =>
-  target === "raw" ? "Copy raw document ID" : "Copy canonical document ID";
-
 export function DocumentIdCell({
   canonicalId,
   rawId,
@@ -53,8 +51,9 @@ export function DocumentIdCell({
   hideLabel = false,
   hideRawStatusIcon = false,
 }: DocumentIdCellProps) {
+  const copy = useAdminCopy().documents.idCell;
   const [copied, setCopied] = useState<"canonical" | "raw" | null>(null);
-  const rawMissingText = rawMissingLabel ?? (short ? "—" : "(not available)");
+  const rawMissingText = rawMissingLabel ?? (short ? "—" : copy.rawMissing);
   const rawValue = rawId ?? null;
 
   const canonicalDisplay = useMemo(
@@ -81,11 +80,7 @@ export function DocumentIdCell({
   );
 
   const renderTooltipLabel = (target: "canonical" | "raw") =>
-    copied === target
-      ? "Copied!"
-      : target === "raw"
-        ? "Copy RAW ID"
-        : "Copy CANONICAL ID";
+    copied === target ? copy.copyTooltip.copied : copy.copyTooltip[target];
 
   const copyButtonClass =
     "flex h-6 w-6 flex-shrink-0 items-center justify-center rounded border border-[var(--ai-role-border-subtle)] text-[var(--ai-text-muted)] transition hover:border-[var(--ai-role-border-strong)] hover:text-[var(--ai-text)]";
@@ -97,7 +92,7 @@ export function DocumentIdCell({
           type="button"
           onClick={() => handleCopy(target)}
           className={copyButtonClass}
-          aria-label={copyAriaLabel(target)}
+          aria-label={copy.copyAriaLabel[target]}
         >
           {copied === target ? (
             <FiCheck className="text-[var(--ai-success)]" />
@@ -113,7 +108,7 @@ export function DocumentIdCell({
   const renderRawStatusIcon = () => {
     const hasRaw = Boolean(rawValue);
     const Icon = hasRaw ? FiCheckCircle : FiSlash;
-    const tooltipText = hasRaw ? "RAW available" : "RAW not available";
+    const tooltipText = hasRaw ? copy.rawAvailable : copy.rawUnavailable;
     const iconColor = hasRaw
       ? "text-[color:var(--ai-success)]"
       : "text-[color:var(--ai-text-muted)]";
@@ -191,7 +186,7 @@ export function DocumentIdCell({
         <div className="flex items-center justify-between gap-2">
           {!hideLabel ? (
             <span className="ai-label-overline text-[color:var(--ai-text-muted)]">
-              Identifier
+              {copy.identifier}
             </span>
           ) : (
             <span />
@@ -218,13 +213,13 @@ export function DocumentIdCell({
   return (
     <div className={cn(containerClass, className)}>
       {renderRow({
-        label: "Raw",
+        label: copy.raw,
         value: rawDisplay,
         title: rawValue ?? undefined,
         target: showRawCopy && rawValue ? "raw" : undefined,
       })}
       {renderRow({
-        label: "Canonical",
+        label: copy.canonical,
         value: canonicalDisplay,
         title: canonicalId,
         target: "canonical",

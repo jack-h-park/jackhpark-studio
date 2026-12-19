@@ -1,0 +1,48 @@
+/* Plain page header (kit `PageHeader`, shared guidelines D18): no card, no
+   overline or icon; the title wraps instead of truncating. */
+.header {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-bottom: 1.25rem;
+}
+
+@media (min-width: 600px) {
+  .header {
+    flex-direction: row;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 0.75rem;
+  }
+}
+
+.text {
+  min-width: 0;
+}
+
+.title {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-family: var(--font-sans);
+  font-size: var(--t-h1, 28px);
+  font-weight: 500;
+  line-height: var(--lh-h1, 1.18);
+  letter-spacing: var(--tr-h1, -0.02em);
+  color: var(--text-primary, var(--ai-text-strong));
+}
+
+.subtitle {
+  margin: 0.25rem 0 0;
+  max-width: 72ch;
+  font-size: var(--t-body, 14px);
+  line-height: 1.5;
+  color: var(--text-secondary, var(--ai-text-muted));
+}
+
+.actions {
+  display: flex;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+}

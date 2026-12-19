@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 
-import { formatDate } from "@/lib/admin/ingestion-formatters";
+import { EMPTY_VALUE, formatTimestamp } from "@/lib/admin/format";
 
 export function ClientSideDate({
   value,
@@ -14,8 +14,8 @@ export function ClientSideDate({
   }, []);
 
   if (!isMounted) {
-    return <span>--</span>;
+    return <span>{EMPTY_VALUE}</span>;
   }
 
-  return <>{formatDate(value)}</>;
+  return <>{formatTimestamp(value)}</>;
 }

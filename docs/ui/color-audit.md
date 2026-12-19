@@ -21,8 +21,8 @@ We scoped this audit to **ad-hoc background**, **border**, and **hover/active/fo
 
 ## Additional Observations
 
-- **`pages/api/social-image.tsx` (lines 49‑136)**  
-  The OG image generator applies `backgroundColor: "#1F2027"`, `backgroundColor: "#fff"`, and `border: "16px solid rgba(0,0,0,0.3)"`. Although this lives in the edge API rather than UI components, it is another place to standardize with the eventual color contract (if we ever need light/dark variants for social previews).
+- **`lib/server/social-card.tsx`**  
+  The OG image generator applies `backgroundColor: "#1F2027"`, `backgroundColor: "#fff"`, and `border: "16px solid rgba(0,0,0,0.3)"`. Although this lives in the social card renderer rather than UI components, it is another place to standardize with the eventual color contract (if we ever need light/dark variants for social previews).
 
 - **Areas still tokenized**  
   Many UI components already respect tokens (e.g., `components/ui/*`, `styles/ai-design-system.css`), but the files listed above represent the current “exceptions” that should be prioritized in Phase 2 (component refactors).

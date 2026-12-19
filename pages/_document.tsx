@@ -1,15 +1,47 @@
 import { IconContext } from "@react-icons/all-files";
-import Document, { Head, Html, Main, NextScript } from "next/document";
+import Document, {
+  type DocumentContext,
+  type DocumentInitialProps,
+  Head,
+  Html,
+  Main,
+  NextScript,
+} from "next/document";
 
 import { GoogleAnalyticsBootstrap } from "@/components/analytics/GoogleAnalyticsBootstrap";
 import { name } from "@/lib/config";
 import { THEME_NOFLASH_SCRIPT } from "@/lib/theme";
+import {
+  type AdminLocale,
+  adminLocaleFromCookieHeader,
+  DEFAULT_ADMIN_LOCALE,
+  isAdminPath,
+} from "@/lib/ui-copy/admin/locale";
 
-export default class MyDocument extends Document {
+type DocumentProps = DocumentInitialProps & { lang: AdminLocale };
+
+export default class MyDocument extends Document<DocumentProps> {
+  /**
+   * `<html lang>` follows the Admin language on `/admin/*` only; every other
+   * route is English (shared guidelines § 4, D1). Public pages are statically
+   * generated, so they reach this at build time with no request and stay
+   * English. Client-side navigation keeps the attribute in step through
+   * `AdminDocumentLang` in `_app`.
+   */
+  static override async getInitialProps(
+    ctx: DocumentContext,
+  ): Promise<DocumentProps> {
+    const initialProps = await Document.getInitialProps(ctx);
+    const lang = isAdminPath(ctx.pathname)
+      ? adminLocaleFromCookieHeader(ctx.req?.headers.cookie)
+      : DEFAULT_ADMIN_LOCALE;
+    return { ...initialProps, lang };
+  }
+
   override render() {
     return (
       <IconContext.Provider value={{ style: { verticalAlign: "middle" } }}>
-        <Html lang="en">
+        <Html lang={this.props.lang}>
           <Head>
             <meta name="application-name" content={name} />
             <meta name="apple-mobile-web-app-title" content={name} />

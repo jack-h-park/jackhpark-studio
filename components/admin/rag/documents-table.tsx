@@ -12,14 +12,16 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { EMPTY_VALUE, formatCount, formatDay } from "@/lib/admin/format";
 import {
   buildDocumentDisplayInfo,
   type DocumentRow,
   formatSourceUrlForDisplay,
   formatStatusLabel,
-  getStatusPillVariant,
+  getDocumentStatusTone,
   isRetrievalEligible,
 } from "@/lib/admin/rag-document-display";
+import { useAdminCopy } from "@/lib/ui-copy/admin/context";
 import { cn } from "@/lib/utils";
 import styles from "@/pages/admin/documents.module.css";
 
@@ -40,10 +42,13 @@ export function DocumentsTable({
   isLoading,
   onPageChange,
 }: DocumentsTableProps): JSX.Element {
+  const adminCopy = useAdminCopy();
   const columns = useMemo<DataTableColumn<DocumentRow>[]>(() => {
+    const copy = adminCopy.documents.table;
+    const visibilityCopy = adminCopy.documents.visibility;
     return [
       {
-        header: <span className="sr-only">Preview</span>,
+        header: <span className="sr-only">{copy.columns.preview}</span>,
         render: (doc) => {
           const info = buildDocumentDisplayInfo(doc);
           return <DocumentPreviewThumbnail doc={doc} info={info} />;
@@ -54,7 +59,7 @@ export function DocumentsTable({
         skeletonWidth: "32px",
       },
       {
-        header: "Title",
+        header: copy.columns.title,
         render: (doc) => {
           const info = buildDocumentDisplayInfo(doc);
           const docType = doc.metadata?.doc_type;
@@ -62,8 +67,8 @@ export function DocumentsTable({
           const visibility =
             typeof doc.metadata?.is_public === "boolean"
               ? doc.metadata.is_public
-                ? "Public"
-                : "Private"
+                ? visibilityCopy.public
+                : visibilityCopy.private
               : null;
           const metaBits = [docType, persona, visibility].filter(Boolean);
           return (
@@ -103,7 +108,7 @@ export function DocumentsTable({
         skeletonWidth: "70%",
       },
       {
-        header: "Source",
+        header: copy.columns.source,
         render: (doc) => {
           const info = buildDocumentDisplayInfo(doc);
           return (
@@ -136,7 +141,7 @@ export function DocumentsTable({
         skeletonWidth: "45%",
       },
       {
-        header: "Identifiers",
+        header: copy.columns.identifiers,
         render: (doc) => (
           <DocumentIdCell
             canonicalId={doc.doc_id}
@@ -152,19 +157,19 @@ export function DocumentsTable({
         skeletonWidth: "40%",
       },
       {
-        header: "Status",
+        header: copy.columns.status,
         render: (doc) =>
           doc.status ? (
             <Tooltip>
               <TooltipTrigger asChild>
                 <div className={styles.statusCell}>
-                  <StatusPill variant={getStatusPillVariant(doc.status)}>
-                    {formatStatusLabel(doc.status)}
+                  <StatusPill tone={getDocumentStatusTone(doc.status)}>
+                    {formatStatusLabel(doc.status, adminCopy)}
                   </StatusPill>
                   <span className={styles.statusMetaText}>
                     {doc.status === "missing" && doc.missing_detected_at
-                      ? `Since ${new Date(doc.missing_detected_at).toLocaleDateString()}`
-                      : `Fetch: ${doc.last_fetch_status ?? "—"}`}
+                      ? copy.missingSince(formatDay(doc.missing_detected_at))
+                      : copy.fetchStatus(doc.last_fetch_status ?? "—")}
                   </span>
                 </div>
               </TooltipTrigger>
@@ -172,13 +177,13 @@ export function DocumentsTable({
                 <div className="space-y-1 text-xs">
                   <p>
                     {isRetrievalEligible(doc.status)
-                      ? "Included in retrieval"
-                      : "Excluded from retrieval"}
+                      ? copy.includedInRetrieval
+                      : copy.excludedFromRetrieval}
                   </p>
-                  <p className="opacity-70">
+                  <p>
                     {(doc.raw_doc_id ?? doc.metadata?.raw_doc_id)
-                      ? "Raw ID available"
-                      : "No raw ID"}
+                      ? copy.rawIdAvailable
+                      : copy.noRawId}
                   </p>
                 </div>
               </TooltipContent>
@@ -193,12 +198,12 @@ export function DocumentsTable({
         skeletonWidth: "35%",
       },
       {
-        header: "Last Sync",
+        header: copy.columns.lastSync,
         render: (doc) =>
           doc.last_sync_success_at ? (
             <ClientSideDate value={doc.last_sync_success_at} />
           ) : (
-            <span className={styles.statusMetaText}>Never</span>
+            <span className={styles.statusMetaText}>{copy.never}</span>
           ),
         variant: "muted",
         size: "xs",
@@ -207,7 +212,7 @@ export function DocumentsTable({
         skeletonWidth: "50%",
       },
       {
-        header: "Last Ingested",
+        header: copy.columns.lastIngested,
         render: (doc) =>
           doc.last_ingested_at ? (
             <ClientSideDate value={doc.last_ingested_at} />
@@ -221,17 +226,17 @@ export function DocumentsTable({
         skeletonWidth: "55%",
       },
       {
-        header: "Chunks",
+        header: copy.columns.chunks,
         render: (doc) => {
           const rawValue = doc.chunk_count ?? 0;
           const hasChunks =
             typeof doc.chunk_count === "number" && doc.chunk_count > 0;
           return (
             <span
-              title={`Chunks: ${doc.chunk_count ?? 0}`}
+              title={copy.chunksTitle(doc.chunk_count ?? 0)}
               className="inline-flex min-w-[40px] justify-end"
             >
-              {hasChunks ? rawValue.toLocaleString() : "—"}
+              {hasChunks ? formatCount(rawValue) : EMPTY_VALUE}
             </span>
           );
         },
@@ -243,7 +248,7 @@ export function DocumentsTable({
         skeletonWidth: "25%",
       },
     ];
-  }, []);
+  }, [adminCopy]);
 
   return (
     <DataTable
@@ -262,6 +267,7 @@ export function DocumentsTable({
         totalPages,
         onPageChange,
         summaryText,
+        labels: adminCopy.documents.table.pagination,
       }}
       paginationClassName={styles.tableFooter}
       isLoading={isLoading}

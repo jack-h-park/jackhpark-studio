@@ -85,6 +85,45 @@
   font-style: italic;
 }
 
+/* Failed turn: danger tone (border + tint), text stays the body colour so it
+   keeps its contrast on the tint; the title carries the tone. */
+.errorNotice {
+  background: var(--ai-error-muted);
+  border: 1px solid var(--ai-error);
+}
+
+.errorTitle {
+  margin: 0;
+  font-weight: 500;
+  color: var(--ai-error);
+}
+
+.errorHint {
+  margin: 2px 0 0;
+}
+
+.errorHint:empty {
+  display: none;
+}
+
+.errorDetails {
+  margin-top: 6px;
+  font-size: 0.75rem;
+  color: hsl(var(--ai-fg-muted));
+}
+
+.errorDetails summary {
+  cursor: pointer;
+  width: fit-content;
+}
+
+.errorDetails code {
+  display: block;
+  margin-top: 4px;
+  font-family: var(--font-mono, ui-monospace, monospace);
+  word-break: break-word;
+}
+
 .assistantLoadingIndicator {
   position: absolute;
   inset: 0;
@@ -141,7 +180,7 @@
 }
 
 .metaCardBlockValue.warning {
-  color: var(--ai-warning); /* #b45309 previously */
+  color: var(--ai-warning-text);
 }
 
 .metaCardFooter {
@@ -212,7 +251,7 @@
 
 .metaChip.warning {
   background: color-mix(in srgb, var(--ai-warning) 15%, transparent);
-  color: var(--ai-warning);
+  color: var(--ai-warning-text);
 }
 
 .metaDebug {
@@ -236,7 +275,7 @@
   color: hsl(var(--ai-fg-muted));
 }
 .metaDebugValue {
-  font-weight: 600;
+  font-weight: 500;
   color: hsl(var(--ai-fg));
 }
 
@@ -280,7 +319,7 @@
 }
 
 .citationIndex {
-  font-weight: 700;
+  font-weight: 500;
   color: hsl(var(--ai-fg));
   min-width: 26px;
   font-size: 0.7rem;
@@ -330,7 +369,7 @@ a.sourcePreviewCard:hover {
 
 .sourcePreviewLabel {
   font-size: 0.5rem;
-  font-weight: 600;
+  font-weight: 500;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: hsl(var(--ai-fg-muted));
@@ -338,7 +377,7 @@ a.sourcePreviewCard:hover {
 
 .sourcePreviewTitle {
   font-size: 0.62rem;
-  font-weight: 600;
+  font-weight: 500;
   line-height: 1.35;
   display: -webkit-box;
   -webkit-line-clamp: 2;
@@ -362,7 +401,7 @@ a.sourcePreviewCard:hover {
 }
 
 .citationTitle {
-  font-weight: 600;
+  font-weight: 500;
   color: hsl(var(--ai-fg));
   display: flex;
   flex-wrap: wrap;
@@ -423,9 +462,8 @@ a.sourcePreviewCard:hover {
 }
 
 .citationDetails summary {
-  font-weight: 600;
+  font-weight: 500;
   cursor: pointer;
-  outline: none;
   color: hsl(var(--ai-fg));
 }
 
@@ -589,6 +627,11 @@ a.sourcePreviewCard:hover {
   outline: none;
 }
 
+.userEditTextarea:focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: var(--focus-ring-offset);
+}
+
 .userEditActions {
   display: flex;
   justify-content: flex-end;
@@ -681,7 +724,7 @@ a.sourcePreviewCard:hover {
 
 .feedbackCommentInput {
   flex: 1;
-  border: 1px solid hsl(var(--ai-border));
+  border: 1px solid var(--ai-role-border-control);
   background: hsl(var(--ai-bg-muted));
   color: hsl(var(--ai-fg));
   border-radius: var(--ai-radius-pill);
@@ -692,6 +735,11 @@ a.sourcePreviewCard:hover {
 .feedbackCommentInput:focus {
   outline: none;
   border-color: var(--ai-accent);
+}
+
+.feedbackCommentInput:focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: var(--focus-ring-offset);
 }
 
 .feedbackCommentSend,

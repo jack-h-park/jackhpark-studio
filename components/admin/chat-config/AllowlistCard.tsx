@@ -25,7 +25,7 @@ import {
   RANKER_OPTIONS,
   type RankerId,
 } from "@/lib/shared/models";
-
+import { useAdminCopy } from "@/lib/ui-copy/admin/context";
 
 const EMBEDDING_MODEL_OPTIONS = listEmbeddingModelOptions();
 
@@ -57,6 +57,9 @@ export function AllowlistCard({
   toggleAllowlistValue,
   updateConfig,
 }: AllowlistCardProps) {
+  const adminCopy = useAdminCopy();
+  const copy = adminCopy.chatConfig.allowlist;
+  const backendCopy = adminCopy.chatConfig.localBackends;
   const normalizedAllowlistIds = allowlist.llmModels
     .map((id) => normalizeLlmModelId(id) ?? id)
     .filter((id): id is string => typeof id === "string" && id.length > 0);
@@ -91,9 +94,7 @@ export function AllowlistCard({
             isActive ? styles.statusDotActive : styles.statusDotInactive
           }`}
         />
-        <span>
-          {label}: {isActive ? "Configured" : "Not configured"}
-        </span>
+        <span>{copy.backendStatus(label, isActive)}</span>
       </span>
     );
   };
@@ -107,9 +108,9 @@ export function AllowlistCard({
         const backend = option.isLocal ? option.provider : undefined;
         const backendLabel =
           backend === "ollama"
-            ? "Ollama"
+            ? backendCopy.ollama
             : backend === "lmstudio"
-              ? "LM Studio"
+              ? backendCopy.lmstudio
               : undefined;
         const disabledByEnv =
           backend === "ollama"
@@ -118,14 +119,17 @@ export function AllowlistCard({
               ? !lmstudioConfigured
               : false;
         const tooltip = disabledByEnv
-          ? `${backendLabel ?? "Local backend"} is unavailable in this environment. Using ${defaultLlmModelId} instead.`
+          ? backendCopy.unavailable(
+              backendLabel ?? backendCopy.fallback,
+              defaultLlmModelId,
+            )
           : undefined;
         const label = (
           <span className="inline-flex items-center gap-1">
             {option.label}
             {option.deprecated && (
               <span className="ai-label-overline ai-label-overline--small text-[color:var(--ai-text-muted)]">
-                Legacy
+                {copy.legacyBadge}
               </span>
             )}
             {tooltip && (
@@ -147,12 +151,11 @@ export function AllowlistCard({
             subtitle={option.subtitle ?? option.id}
             description={
               option.deprecated
-                ? (tooltip ?? `${option.id} is a legacy model — prefer a newer model.`)
+                ? (tooltip ?? copy.legacyModel(option.id))
                 : tooltip
             }
             selected={isSelected}
             disabled={disabledByEnv}
-            className={option.deprecated ? "opacity-70" : undefined}
             onClick={() =>
               toggleAllowlistValue("llmModels", option.id, !isSelected)
             }
@@ -166,53 +169,44 @@ export function AllowlistCard({
     <Card>
       <ChatConfigCardHeader
         icon={<FiShield aria-hidden="true" />}
-        title="Allowlist"
-        description="Control which models and rankers visitors can pick."
+        title={copy.title}
+        description={copy.description}
         status={
           <div className="flex max-w-xs flex-wrap gap-3 ai-helper-text">
-            {renderBackendStatus("Ollama", "ollama")}
-            {renderBackendStatus("LM Studio", "lmstudio")}
+            {renderBackendStatus(backendCopy.ollama, "ollama")}
+            {renderBackendStatus(backendCopy.lmstudio, "lmstudio")}
           </div>
         }
       />
       <ChatConfigCardContent className="space-y-5">
         <ConfigBox className="space-y-4">
           <p className="ai-label-overline ai-label-overline--muted">
-            LLM models
+            {copy.llmModels.heading}
           </p>
           <div className="space-y-4">
             <div className="space-y-1">
-              <Label>Cloud models</Label>
+              <Label>{copy.llmModels.cloud}</Label>
               {cloudModels.length > 0 ? (
                 renderModelTiles(cloudModels)
               ) : (
-                <p className="ai-helper-text">
-                  No cloud models are available in the allowlist.
-                </p>
+                <p className="ai-helper-text">{copy.llmModels.cloudEmpty}</p>
               )}
             </div>
             <div className="space-y-1">
-              <Label>Local models</Label>
+              <Label>{copy.llmModels.local}</Label>
               {localModels.length > 0 ? (
                 renderModelTiles(localModels)
               ) : (
-                <p className="ai-helper-text">
-                  Add at least one local model to enable “Require local
-                  backend”.
-                </p>
+                <p className="ai-helper-text">{copy.llmModels.localEmpty}</p>
               )}
             </div>
           </div>
-          <p className="ai-helper-text">
-            Choose which LLM models visitors can select. Values like
-            “gpt-4o-mini” or “mistral-ollama” (legacy “mistral”) are stored and
-            used directly.
-          </p>
+          <p className="ai-helper-text">{copy.llmModels.help}</p>
         </ConfigBox>
 
         <ConfigBox className="space-y-4">
           <p className="ai-label-overline ai-label-overline--muted">
-            Embedding models
+            {copy.embeddingModels.heading}
           </p>
           <div className="grid auto-rows-min gap-2 sm:grid-cols-2">
             {EMBEDDING_MODEL_OPTIONS.map((space) => {
@@ -225,7 +219,7 @@ export function AllowlistCard({
                   id={space.embeddingSpaceId}
                   label={space.label}
                   subtitle={space.embeddingSpaceId}
-                  description={`Enable ${space.label}`}
+                  description={copy.embeddingModels.enable(space.label)}
                   selected={isSelected}
                   onClick={() =>
                     toggleAllowlistValue(
@@ -238,15 +232,12 @@ export function AllowlistCard({
               );
             })}
           </div>
-          <p className="ai-helper-text">
-            Embedding model used for RAG. This is a canonical space ID, such as
-            “openai_te3s_v1.”
-          </p>
+          <p className="ai-helper-text">{copy.embeddingModels.help}</p>
         </ConfigBox>
 
         <ConfigBox className="space-y-4">
           <p className="ai-label-overline ai-label-overline--muted">
-            Ranker allowlist
+            {copy.rankers.heading}
           </p>
           <div className="grid auto-rows-min gap-2 sm:grid-cols-2 lg:grid-cols-3">
             {RANKER_OPTIONS.map((ranker) => {
@@ -275,8 +266,8 @@ export function AllowlistCard({
 
         <div className="space-y-3">
           <ToggleRow
-            label="Allow Reverse RAG"
-            description="Include retrieved chunks in the prompt whenever visitors opt in."
+            label={copy.reverseRag.label}
+            description={copy.reverseRag.description}
             control={
               <Switch
                 checked={allowlist.allowReverseRAG}
@@ -285,8 +276,8 @@ export function AllowlistCard({
             }
           />
           <ToggleRow
-            label="Allow HyDE"
-            description="Let workers add hallucination-reduction prompts before retrieval."
+            label={copy.hyde.label}
+            description={copy.hyde.description}
             control={
               <Switch
                 checked={allowlist.allowHyde}

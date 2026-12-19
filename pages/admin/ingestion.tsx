@@ -1,11 +1,11 @@
 import type { GetServerSideProps } from "next";
 import type { JSX } from "react";
-import { FiPlayCircle } from "@react-icons/all-files/fi/FiPlayCircle";
 import Head from "next/head";
-import { type ExtendedRecordMap } from "notion-types";
+import { useRouter } from "next/router";
 
 import type {
   DatasetSnapshotOverview,
+  LifecycleSummary,
   RecentRunsSnapshot,
   SystemHealthOverview,
 } from "@/lib/admin/ingestion-types";
@@ -17,8 +17,7 @@ import { RecentRunsSection } from "@/components/admin/ingestion/RecentRunsSectio
 import { SnapshotPreviewPanel } from "@/components/admin/ingestion/SnapshotPreviewPanel";
 import { SystemHealthSection } from "@/components/admin/ingestion/SystemHealthSection";
 import { AdminPageShell } from "@/components/admin/layout/AdminPageShell";
-import { IngestionSubNav } from "@/components/admin/navigation/IngestionSubNav";
-import { AiPageChrome } from "@/components/AiPageChrome";
+import { AdminLoadAlert } from "@/components/admin/states/AdminLoadAlert";
 import {
   SNAPSHOT_HISTORY_LIMIT,
   toSnapshotSummary,
@@ -39,122 +38,148 @@ import {
   normalizeSnapshotRecord,
   type SnapshotRecord,
 } from "@/lib/admin/rag-snapshot";
-import { loadNotionNavigationHeader } from "@/lib/server/notion-header";
+import {
+  type AdminReadFailure,
+  summarizeReadFailures,
+  toReadFailure,
+} from "@/lib/admin/read-failures";
+import {
+  type AdminLocaleProps,
+  readAdminLocale,
+} from "@/lib/admin/request-locale";
+import { assessRunFreshness } from "@/lib/admin/run-freshness";
 import {
   loadCanonicalPageLookup,
   resolvePublicPageUrl,
 } from "@/lib/server/page-url";
 import { getSupabaseAdminClient } from "@/lib/supabase-admin";
+import { adminTabTitle } from "@/lib/tab-title";
+import { useAdminCopy } from "@/lib/ui-copy/admin/context";
 
-const PAGE_TITLE = "Ingestion Dashboard";
-const PAGE_TAB_TITLE = `Admin · ${PAGE_TITLE} — Jack H. Park`;
-
-type PageProps = {
+type PageProps = AdminLocaleProps & {
   datasetSnapshot: DatasetSnapshotOverview;
   systemHealth: SystemHealthOverview;
   recentRuns: RecentRunsSnapshot;
-  headerRecordMap: ExtendedRecordMap | null;
-  headerBlockId: string;
   documentsStats: RagDocumentStats | null;
-  lifecycleSummary: {
-    recentMissingCount: number;
-    softDeletedCount: number;
-    recentAuthErrorCount: number;
-    recentWindowLabel: string;
-  };
+  /** Null when the lifecycle read failed: the counts are unknown, not zero. */
+  lifecycleSummary: LifecycleSummary | null;
+  lifecycleWindowLabel: string;
+  readFailures: AdminReadFailure[];
 };
 
 function IngestionDashboard({
   datasetSnapshot,
   systemHealth,
   recentRuns,
-  headerRecordMap,
-  headerBlockId,
   documentsStats,
   lifecycleSummary,
+  lifecycleWindowLabel,
+  readFailures,
 }: PageProps): JSX.Element {
+  const adminCopy = useAdminCopy();
+  const copy = adminCopy.ingestion;
+  const PAGE_NAME = copy.page.name;
+  const PAGE_TAB_TITLE = adminTabTitle(PAGE_NAME);
+  const PAGE_QUESTION = copy.page.subtitle;
+  /** The independent reads behind this page, named for the owner. */
+  const READ_SOURCES = copy.page.readSources;
+  const router = useRouter();
+  const loadSummary = summarizeReadFailures(
+    readFailures,
+    Object.keys(READ_SOURCES).length,
+    copy.page.loadSubject,
+    adminCopy,
+  );
+  const failedSources = new Set(readFailures.map((f) => f.source));
+
   return (
     <>
       <Head>
         <title>{PAGE_TAB_TITLE}</title>
       </Head>
 
-      <AiPageChrome
-        headerRecordMap={headerRecordMap}
-        headerBlockId={headerBlockId}
+      <AdminPageShell
+        section="ingestion"
+        page={PAGE_NAME}
+        header={{ title: PAGE_NAME, subtitle: PAGE_QUESTION }}
       >
-        <AdminPageShell
-          section="ingestion"
-          header={{
-            icon: <FiPlayCircle aria-hidden="true" />,
-            overline: "ADMIN · INGESTION",
-            title: PAGE_TITLE,
-            description:
-              "Monitor ingestion health, trigger manual runs, and review the latest dataset snapshot.",
-          }}
-        >
-          <div className="mb-6 space-y-8">
-            <IngestionSubNav />
+        <div className="mb-6 space-y-8">
+          {loadSummary.kind === "ok" ? null : (
+            <AdminLoadAlert
+              title={loadSummary.title}
+              hint={loadSummary.hint}
+              details={loadSummary.details}
+              onRetry={() => router.reload()}
+            />
+          )}
 
-            <div className="space-y-3">
-              <p className="ai-label-overline ai-label-overline--small ai-label-overline--muted pl-1 opacity-70">
-                Pipeline Health
-              </p>
-              <SystemHealthSection health={systemHealth} />
-              <LifecycleSummarySection
-                recentMissingCount={lifecycleSummary.recentMissingCount}
-                softDeletedCount={lifecycleSummary.softDeletedCount}
-                recentAuthErrorCount={lifecycleSummary.recentAuthErrorCount}
-                recentWindowLabel={lifecycleSummary.recentWindowLabel}
-              />
-            </div>
-
-            <div className="space-y-3">
-              <p className="ai-label-overline ai-label-overline--small ai-label-overline--muted pl-1 opacity-70">
-                Dataset
-              </p>
-              <SnapshotPreviewPanel overview={datasetSnapshot} />
-              <RagDocumentsOverview stats={documentsStats} />
-            </div>
-
-            <PublicSiteRefreshPanel />
-            <ManualIngestionPanel />
-            <RecentRunsSection initial={recentRuns} />
+          <div className="space-y-3">
+            <h2 className="t-h2 pl-1">{copy.sections.pipelineHealth}</h2>
+            <SystemHealthSection health={systemHealth} />
+            <LifecycleSummarySection
+              summary={lifecycleSummary}
+              recentWindowLabel={lifecycleWindowLabel}
+            />
           </div>
-        </AdminPageShell>
-      </AiPageChrome>
+
+          <div className="space-y-3">
+            <h2 className="t-h2 pl-1">{copy.sections.dataset}</h2>
+            <SnapshotPreviewPanel overview={datasetSnapshot} />
+            <RagDocumentsOverview
+              stats={documentsStats}
+              loadFailed={failedSources.has(READ_SOURCES.documentStats)}
+            />
+          </div>
+
+          <PublicSiteRefreshPanel />
+          <ManualIngestionPanel />
+          <RecentRunsSection initial={recentRuns} />
+        </div>
+      </AdminPageShell>
     </>
   );
 }
 
 export const getServerSideProps: GetServerSideProps<PageProps> = async (
-  _context,
-  // No changes needed here for now, filtering will be client-driven
+  context,
 ) => {
-  const headerRecordMapPromise = loadNotionNavigationHeader();
-
+  const { adminLocale, copy: adminCopy } = readAdminLocale(context.req);
+  const copy = adminCopy.ingestion;
+  /** The independent reads behind this page, named for the owner. */
+  const READ_SOURCES = copy.page.readSources;
   const supabase = getSupabaseAdminClient();
   const pageSize = DEFAULT_RUNS_PAGE_SIZE;
   const canonicalLookupPromise = loadCanonicalPageLookup();
-  const [{ data: snapshotRows }, { data: runsData, count: runsCount }] =
-    await Promise.all([
-      supabase
-        .from("rag_snapshot")
-        .select(
-          "id, captured_at, schema_version, run_id, run_status, run_started_at, run_ended_at, run_duration_ms, run_error_count, run_documents_skipped, embedding_provider, ingestion_mode, total_documents, total_chunks, total_characters, delta_documents, delta_chunks, delta_characters, error_count, skipped_documents, queue_depth, retry_count, pending_runs, metadata",
-        )
-        .order("captured_at", { ascending: false })
-        .limit(SNAPSHOT_HISTORY_LIMIT),
-      supabase
-        .from("rag_ingest_runs")
-        .select(
-          "id, source, ingestion_type, partial_reason, status, started_at, ended_at, duration_ms, documents_processed, documents_added, documents_updated, documents_skipped, chunks_added, chunks_updated, characters_added, characters_updated, error_count, error_logs, metadata",
-          { count: "exact" },
-        )
-        .order("started_at", { ascending: false })
-        .range(0, pageSize - 1),
-    ]);
+  const readFailures: AdminReadFailure[] = [];
+  const [
+    { data: snapshotRows, error: snapshotError },
+    { data: runsData, count: runsCount, error: runsError },
+  ] = await Promise.all([
+    supabase
+      .from("rag_snapshot")
+      .select(
+        "id, captured_at, schema_version, run_id, run_status, run_started_at, run_ended_at, run_duration_ms, run_error_count, run_documents_skipped, embedding_provider, ingestion_mode, total_documents, total_chunks, total_characters, delta_documents, delta_chunks, delta_characters, error_count, skipped_documents, queue_depth, retry_count, pending_runs, metadata",
+      )
+      .order("captured_at", { ascending: false })
+      .limit(SNAPSHOT_HISTORY_LIMIT),
+    supabase
+      .from("rag_ingest_runs")
+      .select(
+        "id, source, ingestion_type, partial_reason, status, started_at, ended_at, duration_ms, documents_processed, documents_added, documents_updated, documents_skipped, chunks_added, chunks_updated, characters_added, characters_updated, error_count, error_logs, metadata",
+        { count: "exact" },
+      )
+      .order("started_at", { ascending: false })
+      .range(0, pageSize - 1),
+  ]);
   const canonicalLookup = await canonicalLookupPromise;
+  if (snapshotError) {
+    readFailures.push(
+      toReadFailure(READ_SOURCES.snapshots, snapshotError, adminCopy),
+    );
+  }
+  if (runsError) {
+    readFailures.push(toReadFailure(READ_SOURCES.runs, runsError, adminCopy));
+  }
 
   const runs: RunRecord[] = (runsData ?? []).map((run: unknown) =>
     normalizeRunRecord(run),
@@ -186,6 +211,7 @@ export const getServerSideProps: GetServerSideProps<PageProps> = async (
   const datasetSnapshot: DatasetSnapshotOverview = {
     latest: snapshotSummaries[0] ?? null,
     history: snapshotSummaries,
+    loadFailed: Boolean(snapshotError),
   };
 
   const latestSnapshotRecord = snapshotRecords[0] ?? null;
@@ -212,6 +238,17 @@ export const getServerSideProps: GetServerSideProps<PageProps> = async (
       .limit(2000),
   ]);
 
+  if (statsError) {
+    readFailures.push(
+      toReadFailure(READ_SOURCES.documentStats, statsError, adminCopy),
+    );
+  }
+  if (docsError) {
+    readFailures.push(
+      toReadFailure(READ_SOURCES.lifecycle, docsError, adminCopy),
+    );
+  }
+
   const documentsStats = statsError
     ? null
     : computeDocumentStats(
@@ -223,14 +260,12 @@ export const getServerSideProps: GetServerSideProps<PageProps> = async (
           ),
       );
 
-  const normalizedDocs: RagDocumentRecord[] = docsError
-    ? []
-    : (docsData ?? [])
-        .map((row: unknown) => normalizeRagDocument(row))
-        .filter(
-          (doc: RagDocumentRecord | null): doc is RagDocumentRecord =>
-            doc !== null && typeof doc.doc_id === "string",
-        );
+  const normalizedDocs: RagDocumentRecord[] = (docsData ?? [])
+    .map((row: unknown) => normalizeRagDocument(row))
+    .filter(
+      (doc: RagDocumentRecord | null): doc is RagDocumentRecord =>
+        doc !== null && typeof doc.doc_id === "string",
+    );
 
   const recentWindowDays = 7;
   const recentWindowMs = recentWindowDays * 24 * 60 * 60 * 1000;
@@ -249,6 +284,13 @@ export const getServerSideProps: GetServerSideProps<PageProps> = async (
   const recentAuthErrorCount = recentAttempts.filter(
     (doc) => doc.last_fetch_status === 401 || doc.last_fetch_status === 403,
   ).length;
+
+  const lastResultAt =
+    latestSnapshotRecord?.runEndedAt ??
+    latestRun?.ended_at ??
+    latestSnapshotRecord?.runStartedAt ??
+    latestRun?.started_at ??
+    null;
 
   const systemHealth: SystemHealthOverview = {
     runId: latestSnapshotRecord?.runId ?? latestRun?.id ?? null,
@@ -278,12 +320,12 @@ export const getServerSideProps: GetServerSideProps<PageProps> = async (
       lastFailureRun?.ended_at ?? lastFailureRun?.started_at ?? null,
     lastFailureStatus: lastFailureRun?.status ?? null,
     snapshotCapturedAt: latestSnapshotRecord?.capturedAt ?? null,
+    freshness: assessRunFreshness({ lastResultAt, nowMs: Date.now() }),
   };
-
-  const { headerRecordMap, headerBlockId } = await headerRecordMapPromise;
 
   return {
     props: {
+      adminLocale,
       datasetSnapshot,
       systemHealth,
       recentRuns: {
@@ -292,16 +334,20 @@ export const getServerSideProps: GetServerSideProps<PageProps> = async (
         pageSize,
         totalCount,
         totalPages,
+        error: runsError ? copy.page.runHistoryUnreadable : null,
       },
-      headerRecordMap,
-      headerBlockId,
       documentsStats,
-      lifecycleSummary: {
-        recentMissingCount,
-        softDeletedCount,
-        recentAuthErrorCount,
-        recentWindowLabel: `${recentWindowDays}d`,
-      },
+      lifecycleSummary: docsError
+        ? null
+        : {
+            recentMissingCount,
+            softDeletedCount,
+            recentAuthErrorCount,
+            recentWindowLabel:
+              copy.lifecycleSummary.windowLabel(recentWindowDays),
+          },
+      lifecycleWindowLabel: copy.lifecycleSummary.windowLabel(recentWindowDays),
+      readFailures,
     },
   };
 };

@@ -16,7 +16,9 @@ export default function PrivacyPolicyPage() {
   return (
     <>
       <Head>
-        <title>Privacy Policy | {config.name}</title>
+        {/* D19 by hand: this page may import only next/head and lib/config,
+            so the deployment sweep can verify it as an independent page. */}
+        <title>{`Privacy policy · ${config.name}`}</title>
         <meta
           name="description"
           content="Privacy policy for a personal home-camera app that connects to a Google Nest Doorbell."

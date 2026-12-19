@@ -6,17 +6,31 @@
   z-index: 20;
   padding: 0.75rem 1.5rem;
   border-top: 1px solid transparent;
-  transition: background-color 0.15s ease, border-color 0.15s ease;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease;
   backdrop-filter: blur(8px) saturate(1.5);
 }
 
 .stickyBarClean {
-  background-color: color-mix(in srgb, var(--ai-role-surface-0) 85%, transparent 15%);
-  border-color: color-mix(in srgb, var(--ai-role-border-muted) 40%, transparent 60%);
+  background-color: color-mix(
+    in srgb,
+    var(--ai-role-surface-0) 85%,
+    transparent 15%
+  );
+  border-color: color-mix(
+    in srgb,
+    var(--ai-role-border-muted) 40%,
+    transparent 60%
+  );
 }
 
 .stickyBarDirty {
-  background-color: color-mix(in srgb, var(--ai-role-surface-1) 95%, transparent 5%);
+  background-color: color-mix(
+    in srgb,
+    var(--ai-role-surface-1) 95%,
+    transparent 5%
+  );
   border-color: var(--ai-role-border-muted);
 }
 
@@ -31,4 +45,25 @@
 
 .statusDotInactive {
   background-color: var(--ai-text-muted);
+}
+
+/* In-place Reset confirmation in the sticky bar. */
+.resetConfirm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--ai-space-2);
+}
+
+.resetConfirmText {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--ai-text-strong);
+  max-width: 36rem;
+}
+
+.resetConfirmDiscard {
+  color: var(--ai-error);
+  border-color: var(--ai-error);
 }

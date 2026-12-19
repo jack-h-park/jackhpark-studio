@@ -313,8 +313,7 @@
 }
 
 .runLogEmptyHint {
-  color: var(--ai-text-soft);
-  opacity: 0.9;
+  color: var(--text-tertiary);
   margin: 0;
 }
 
@@ -367,7 +366,7 @@
 }
 
 .metricCardZero {
-  opacity: 0.9;
+  color: var(--text-tertiary);
 }
 
 .runSummaryStatTile {

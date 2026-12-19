@@ -6,7 +6,7 @@ The `/chat` Pages Router shell uses explicit public configuration props and a
 chat-only cache tag. This change prepares a production rollout; it does not
 establish deployed CDN hits, effective purge propagation, or lower billing.
 Merge and deployment require separate authorization. Preview deployments remain
-suppressed, and public Notion ISR remains 3,600 seconds.
+suppressed, and public Notion ISR is outside the scope of this change.
 
 Completed local evidence is recorded in the implementation plan and task report.
 Independent JSDOM session stores exercise the real settings provider's custom
@@ -37,7 +37,7 @@ Fast/Balanced selection, and citations override/reset in Chrome.
 
 | Request or outcome                                                                                                 | Cache policy                                                                   | Chat tag               |
 | ------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------ | ---------------------- |
-| Successful anonymous HTML or build-ID data request with empty query and valid header                               | `public, max-age=0, s-maxage=900, stale-while-revalidate=60`                   | `public-chat-shell-v1` |
+| Successful anonymous HTML or build-ID data request with empty query and valid header                               | `public, max-age=0, s-maxage=3600, stale-while-revalidate=60`                  | `public-chat-shell-v1` |
 | Any query key, authorization, draft/preview mode, personalization, `Set-Cookie`, non-200 result, or missing header | `private, no-store`                                                            | Absent                 |
 | Configuration/header load exception                                                                                | Starts private/no-store; framework error response must also remain uncacheable | Absent                 |
 
@@ -178,10 +178,19 @@ responses, not just the HTML page:
 
 | Origin response | TTL | Tag |
 | --- | --- | --- |
-| `/chat` HTML | 900 seconds, 60-second SWR | `public-chat-shell-v1` |
-| `/_next/data/<buildId>/chat.json` | 900 seconds, 60-second SWR | Same |
-| `/api/chat-config` | 60 seconds | Same |
-| `/api/chat-runtime` | 60 seconds | Same |
+| `/chat` HTML | 3600 seconds, 60-second SWR | `public-chat-shell-v1` |
+| `/_next/data/<buildId>/chat.json` | 3600 seconds, 60-second SWR | Same |
+| `/api/chat-config` | 3600 seconds, 60-second SWR | Same |
+| `/api/chat-runtime` | 3600 seconds, 60-second SWR | Same |
+
+The settings APIs share the shell's TTL constant rather than a shorter one. The
+availability probe requests `/api/chat-runtime` at an interval well under the
+TTL, so a shorter TTL made every probe a CDN MISS and a function invocation.
+Freshness after an admin save or a `/studio` refresh comes from invalidating
+this tag, not from the TTL. The cost is the same exposure the shell already
+accepts: if an invalidation fails, or a response rendered before a save is
+stored after its invalidation, old public settings can stay cached for up to
+one TTL. Server policy remains authoritative for chat requests.
 
 Query-bearing, authorization, and other private responses are not tagged.
 Notion page ISR, image optimization, conversation responses, and the separately

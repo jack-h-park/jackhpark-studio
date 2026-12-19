@@ -50,7 +50,7 @@ export function ChatEmptyState({
             <button
               key={prompt}
               type="button"
-              className="rounded-full border border-ai-border px-3 py-1 text-sm text-ai-fg-muted transition hover:border-ai-accent hover:text-ai hover:bg-[color-mix(in_srgb,var(--ai-accent),var(--ai-bg))] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ai-accent"
+              className="rounded-full border border-ai-border-control px-3 py-1 text-sm text-ai-fg-muted transition hover:border-ai-accent hover:text-ai hover:bg-[color-mix(in_srgb,var(--ai-accent),var(--ai-bg))] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ai-accent"
               onClick={() => onSelectPrompt?.(prompt)}
             >
               {prompt}

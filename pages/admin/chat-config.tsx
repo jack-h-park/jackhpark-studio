@@ -2,7 +2,10 @@ import type { GetServerSideProps } from "next";
 import Head from "next/head";
 
 import { ChatConfigPage as AdminChatConfigPage } from "@/components/admin/chat-config/ChatConfigPage";
-import { AiPageChrome } from "@/components/AiPageChrome";
+import {
+  type AdminLocaleProps,
+  readAdminLocale,
+} from "@/lib/admin/request-locale";
 import {
   DEFAULT_LLM_MODEL_ID,
   IS_DEFAULT_MODEL_EXPLICIT,
@@ -15,10 +18,8 @@ import {
   getAdminChatConfigMetadata,
 } from "@/lib/server/admin-chat-config";
 import { buildPresetModelResolutions } from "@/lib/server/model-resolution";
-import {
-  loadNotionNavigationHeader,
-  type NotionNavigationHeader,
-} from "@/lib/server/notion-header";
+import { adminTabTitle } from "@/lib/tab-title";
+import { useAdminCopy } from "@/lib/ui-copy/admin/context";
 import {
   type AdminChatConfig,
   type AdminChatRuntimeMeta,
@@ -28,43 +29,37 @@ export type PageProps = {
   adminConfig: AdminChatConfig;
   lastUpdatedAt: string | null;
   runtimeMeta: AdminChatRuntimeMeta;
-} & NotionNavigationHeader;
-
-const PAGE_TITLE = "Chat Configuration";
-const PAGE_TAB_TITLE = `Admin · ${PAGE_TITLE} — Jack H. Park`;
+} & AdminLocaleProps;
 
 export default function ChatConfigPage({
   adminConfig,
   lastUpdatedAt,
   runtimeMeta,
-  headerRecordMap,
-  headerBlockId,
 }: PageProps) {
+  const PAGE_NAME = useAdminCopy().chatConfig.page.name;
+  const PAGE_TAB_TITLE = adminTabTitle(PAGE_NAME);
   return (
     <>
       <Head>
         <title>{PAGE_TAB_TITLE}</title>
       </Head>
-      <AiPageChrome
-        headerRecordMap={headerRecordMap}
-        headerBlockId={headerBlockId}
-      >
-        <AdminChatConfigPage
-          adminConfig={adminConfig}
-          lastUpdatedAt={lastUpdatedAt}
-          runtimeMeta={runtimeMeta}
-          pageTitle={PAGE_TITLE}
-        />
-      </AiPageChrome>
+      <AdminChatConfigPage
+        adminConfig={adminConfig}
+        lastUpdatedAt={lastUpdatedAt}
+        runtimeMeta={runtimeMeta}
+        pageTitle={PAGE_NAME}
+      />
     </>
   );
 }
 
-export const getServerSideProps: GetServerSideProps<PageProps> = async () => {
-  const [adminConfig, metadata, header] = await Promise.all([
+export const getServerSideProps: GetServerSideProps<PageProps> = async (
+  context,
+) => {
+  const { adminLocale } = readAdminLocale(context.req);
+  const [adminConfig, metadata] = await Promise.all([
     getAdminChatConfig({ forceRefresh: true }),
     getAdminChatConfigMetadata({ forceRefresh: true }),
-    loadNotionNavigationHeader(),
   ]);
   const runtimeMeta: AdminChatRuntimeMeta = {
     defaultLlmModelId:
@@ -80,7 +75,7 @@ export const getServerSideProps: GetServerSideProps<PageProps> = async () => {
       adminConfig,
       lastUpdatedAt: metadata.updatedAt,
       runtimeMeta,
-      ...header,
+      adminLocale,
     },
   };
 };

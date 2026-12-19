@@ -1,5 +1,4 @@
 import ky from "ky";
-import { type NextApiRequest, type NextApiResponse } from "next";
 import { ImageResponse } from "next/og";
 import { type PageBlock } from "notion-types";
 import { getPageProperty, parsePageId } from "notion-utils";
@@ -10,7 +9,7 @@ import { getPageTitle } from "@/lib/get-page-title";
 import { mapImageUrl } from "@/lib/map-image-url";
 import { notion } from "@/lib/notion-api";
 import { normalizeNotionRecordMap } from "@/lib/rag/notion-record-value";
-import { type NotionPageInfo, type PageError } from "@/lib/types";
+import { type NotionPageInfo } from "@/lib/types";
 
 // Brand palette, sourced from public/assets/brand-design-system-guide.html.
 const SIGNATURE_GRADIENT =
@@ -62,27 +61,20 @@ function StudioLogoMark({ size = 72 }: { size?: number }) {
   );
 }
 
-export const runtime = "edge";
+export type SocialCardErrorCode = "other_workspace" | "missing_block";
 
-export default async function OGImage(
-  req: NextApiRequest,
-  res: NextApiResponse,
-) {
-  const { searchParams } = new URL(req.url!);
-  const pageId = parsePageId(
-    searchParams.get("id") || libConfig.rootNotionPageId,
-  );
-  if (!pageId) {
-    return new Response("Invalid notion page id", { status: 400 });
-  }
+/** A well-formed page id whose card cannot be built; callers must throw it. */
+export class SocialCardError extends Error {
+  readonly code: SocialCardErrorCode;
 
-  const pageInfoOrError = await getNotionPageInfo({ pageId });
-  if (pageInfoOrError.type === "error") {
-    return res.status(pageInfoOrError.error.statusCode).send({
-      error: pageInfoOrError.error.message,
-    });
+  constructor(code: SocialCardErrorCode, message: string) {
+    super(message);
+    this.name = "SocialCardError";
+    this.code = code;
   }
-  const pageInfo = pageInfoOrError.data;
+}
+
+export function renderSocialCard(pageInfo: NotionPageInfo): ImageResponse {
   const hasTitle = pageInfo.title.trim().length > 0;
   const author = pageInfo.author || libConfig.author;
   const domain = libConfig.domain.replace(/^www\./, "");
@@ -267,10 +259,7 @@ export async function getNotionPageInfo({
   pageId,
 }: {
   pageId: string;
-}): Promise<
-  | { type: "success"; data: NotionPageInfo }
-  | { type: "error"; error: PageError }
-> {
+}): Promise<NotionPageInfo> {
   const normalized = normalizeNotionRecordMap(
     await notion.getPage(pageId, {
       chunkLimit: 1,
@@ -292,7 +281,10 @@ export async function getNotionPageInfo({
   const block = rootEntry?.value;
 
   if (!block) {
-    throw new Error("Invalid recordMap for page");
+    throw new SocialCardError(
+      "missing_block",
+      `Notion page "${pageId}" is missing from its record map.`,
+    );
   }
 
   const blockSpaceId = block.space_id;
@@ -302,13 +294,10 @@ export async function getNotionPageInfo({
     libConfig.rootNotionSpaceId &&
     blockSpaceId !== libConfig.rootNotionSpaceId
   ) {
-    return {
-      type: "error",
-      error: {
-        statusCode: 400,
-        message: `Notion page "${pageId}" belongs to a different workspace.`,
-      },
-    };
+    throw new SocialCardError(
+      "other_workspace",
+      `Notion page "${pageId}" belongs to a different workspace.`,
+    );
   }
 
   const isBlogPost =
@@ -369,10 +358,7 @@ export async function getNotionPageInfo({
     detail,
   };
 
-  return {
-    type: "success",
-    data: pageInfo,
-  };
+  return pageInfo;
 }
 
 async function isUrlReachable(

@@ -1,4 +1,6 @@
 import type { RagDocumentRecord } from "@/lib/admin/rag-documents";
+import type { Tone } from "@/lib/tone";
+import type { AdminCopy } from "@/lib/ui-copy/admin";
 import {
   parseRagDocumentMetadata,
   type RagDocumentMetadata,
@@ -17,9 +19,9 @@ export type DocumentDisplayInfo = {
   teaserText?: string;
 };
 
-export function getStatusPillVariant(
+export function getDocumentStatusTone(
   status: RagDocumentRecord["status"],
-): "success" | "warning" | "error" | "info" | "muted" {
+): Tone {
   switch (status) {
     case "active":
       return "success";
@@ -28,18 +30,29 @@ export function getStatusPillVariant(
     case "archived":
       return "info";
     case "soft_deleted":
-      return "muted";
+      return "neutral";
     default:
-      return "muted";
+      return "neutral";
   }
 }
 
-export function formatStatusLabel(status: RagDocumentRecord["status"]): string {
-  if (!status) {
-    return "Unknown";
+export function formatStatusLabel(
+  status: RagDocumentRecord["status"],
+  copy: AdminCopy,
+): string {
+  const labels = copy.documents.status;
+  switch (status) {
+    case "active":
+      return labels.active;
+    case "missing":
+      return labels.missing;
+    case "archived":
+      return labels.archived;
+    case "soft_deleted":
+      return labels.softDeleted;
+    default:
+      return labels.unknown;
   }
-  const label = status.replaceAll("_", " ");
-  return label.charAt(0).toUpperCase() + label.slice(1);
 }
 
 export function isRetrievalEligible(
@@ -59,7 +72,9 @@ export function formatSourceUrlForDisplay(sourceUrl: string): string {
   }
 }
 
-export function buildDocumentDisplayInfo(doc: DocumentRow): DocumentDisplayInfo {
+export function buildDocumentDisplayInfo(
+  doc: DocumentRow,
+): DocumentDisplayInfo {
   const metadata = parseRagDocumentMetadata(doc.metadata);
   const breadcrumbSubtitle =
     metadata.breadcrumb && metadata.breadcrumb.length > 0

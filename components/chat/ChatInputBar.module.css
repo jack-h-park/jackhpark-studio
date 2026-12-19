@@ -16,7 +16,7 @@
 .chatInput {
   display: block;
   width: 100%;
-  border: 1px solid hsl(var(--ai-border));
+  border: 1px solid var(--ai-role-border-control);
   background: hsl(var(--ai-bg-muted));
   color: hsl(var(--ai-fg));
   border-radius: 20px;
@@ -41,6 +41,11 @@
 .chatInput:focus {
   outline: none;
   border-color: var(--ai-accent);
+}
+
+.chatInput:focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: var(--focus-ring-offset);
 }
 
 .chatSubmitButton {

@@ -1,101 +1,12 @@
-import type { StatusPillVariant } from "@/components/ui/status-pill";
+import type { Tone } from "@/lib/tone";
+import type { AdminCopy } from "@/lib/ui-copy/admin";
 
 import type { RunStatus } from "./ingestion-runs";
 import type { SnapshotSummary } from "./ingestion-types";
 import type { SnapshotRecord } from "./rag-snapshot";
+import { ADMIN_LOCALE, EMPTY_VALUE } from "./format";
 
-export const numberFormatter = new Intl.NumberFormat("en-US");
-
-export const dateFormatter = new Intl.DateTimeFormat("en-US", {
-  dateStyle: "medium",
-  timeStyle: "short",
-});
-
-export const logTimeFormatter = new Intl.DateTimeFormat("en-US", {
-  hour: "2-digit",
-  minute: "2-digit",
-  second: "2-digit",
-  hour12: false,
-});
-
-export function formatDate(value: string | null | undefined): string {
-  if (!value) {
-    return "--";
-  }
-
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) {
-    return value;
-  }
-
-  return dateFormatter.format(date);
-}
-
-export function formatDuration(durationMs: number | null | undefined): string {
-  if (!durationMs || durationMs < 0) {
-    return "--";
-  }
-
-  const seconds = Math.floor(durationMs / 1000);
-  const minutes = Math.floor(seconds / 60);
-  const remainingSeconds = seconds % 60;
-
-  if (minutes === 0) {
-    return `${seconds}s`;
-  }
-
-  return `${minutes}m ${remainingSeconds}s`;
-}
-
-export function formatCharacters(
-  characters: number | null | undefined,
-): string {
-  if (!characters || characters <= 0) {
-    return "0 chars";
-  }
-
-  const approxBytes = characters;
-  const units = ["B", "KB", "MB", "GB"];
-  let size = approxBytes;
-  let unitIndex = 0;
-
-  while (size >= 1024 && unitIndex < units.length - 1) {
-    size /= 1024;
-    unitIndex += 1;
-  }
-
-  return `${numberFormatter.format(characters)} chars (${size.toFixed(1)} ${
-    units[unitIndex]
-  })`;
-}
-
-export function formatBytesFromCharacters(
-  characters: number | null | undefined,
-): string {
-  if (!characters || characters <= 0) {
-    return "—";
-  }
-
-  const units = ["B", "KB", "MB", "GB"];
-  let size = characters;
-  let unitIndex = 0;
-
-  while (size >= 1024 && unitIndex < units.length - 1) {
-    size /= 1024;
-    unitIndex += 1;
-  }
-
-  return `${size.toFixed(1)} ${units[unitIndex]}`;
-}
-
-export function formatCharacterCountLabel(
-  characters: number | null | undefined,
-): string {
-  if (!characters || characters <= 0) {
-    return "0 chars";
-  }
-  return `${numberFormatter.format(characters)} chars`;
-}
+export const numberFormatter = new Intl.NumberFormat(ADMIN_LOCALE);
 
 export function formatDeltaLabel(delta: number | null): string | null {
   if (delta === null || delta === 0) {
@@ -141,14 +52,40 @@ export function buildSparklineData(
   return { path, min, max };
 }
 
+/**
+ * `—` is reserved for data that is truly missing (null/undefined). A zero is
+ * a real observation and renders as "0"; counts of faults use
+ * `formatFaultCount` so zero reads as an explicit all-clear.
+ */
 export function formatKpiValue(
   value: number | null | undefined,
   format: (value: number) => string = (val) => numberFormatter.format(val),
 ): string {
-  if (value === null || value === undefined || value === 0) {
-    return "—";
+  if (value === null || value === undefined) {
+    return MISSING_VALUE;
   }
   return format(value);
+}
+
+export const MISSING_VALUE = EMPTY_VALUE;
+
+export type FaultCountDisplay =
+  | { state: "missing"; text: typeof MISSING_VALUE }
+  | { state: "all-clear"; text: string }
+  | { state: "fault"; text: string };
+
+/** Errors, auth failures and the like: zero is an all-clear, not a blank. */
+export function formatFaultCount(
+  value: number | null | undefined,
+  copy: AdminCopy,
+): FaultCountDisplay {
+  if (value === null || value === undefined || !Number.isFinite(value)) {
+    return { state: "missing", text: MISSING_VALUE };
+  }
+  if (value <= 0) {
+    return { state: "all-clear", text: copy.ingestion.faultCount.allClear };
+  }
+  return { state: "fault", text: numberFormatter.format(value) };
 }
 
 export function toSnapshotSummary(snapshot: SnapshotRecord): SnapshotSummary {
@@ -171,31 +108,31 @@ export function toSnapshotSummary(snapshot: SnapshotRecord): SnapshotSummary {
   };
 }
 
-export const runStatusVariantMap: Record<
-  RunStatus | "unknown" | "skipped",
-  StatusPillVariant
-> = {
-  success: "success",
-  completed_with_errors: "warning",
-  failed: "error",
-  in_progress: "info",
-  skipped: "muted",
-  unknown: "muted",
-};
+export const runStatusToneMap: Record<RunStatus | "unknown" | "skipped", Tone> =
+  {
+    success: "success",
+    completed_with_errors: "warning",
+    failed: "danger",
+    in_progress: "info",
+    skipped: "neutral",
+    unknown: "neutral",
+  };
 
 export const SNAPSHOT_HISTORY_LIMIT = 8;
 
 export function formatIngestionModeLabel(
   mode: string | null | undefined,
+  copy: AdminCopy,
 ): string {
+  const labels = copy.ingestion.formats.ingestionMode;
   switch (mode) {
     case "full":
-      return "Full sync";
+      return labels.full;
     case "partial":
-      return "Partial sync";
+      return labels.partial;
     case "incremental":
-      return "Incremental";
+      return labels.incremental;
     default:
-      return mode ?? "—";
+      return mode ?? EMPTY_VALUE;
   }
 }

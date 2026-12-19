@@ -6,6 +6,7 @@ import type { ErrorLogEntry } from "@/lib/admin/ingestion-runs";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { ErrorLogList } from "@/components/ui/error-log-list";
+import { useAdminCopy } from "@/lib/ui-copy/admin/context";
 
 import styles from "./error-log-details-drawer.module.css";
 
@@ -22,6 +23,7 @@ export function ErrorLogDetailsDrawer({
   logs,
   runId,
 }: ErrorLogDetailsDrawerProps) {
+  const copy = useAdminCopy().ingestion.errorLog;
   useEffect(() => {
     if (!open) {
       return;
@@ -52,7 +54,7 @@ export function ErrorLogDetailsDrawer({
     };
   }, [open, onOpenChange]);
 
-  const title = runId ? `Run ${runId} – Error logs` : "Error logs";
+  const title = runId ? copy.titleForRun(runId) : copy.title;
 
   return (
     <>
@@ -65,7 +67,7 @@ export function ErrorLogDetailsDrawer({
         className={`${styles.drawer} ${open ? styles.drawerVisible : ""}`}
         role="dialog"
         aria-modal="true"
-        aria-label="Error log details"
+        aria-label={copy.dialogLabel}
       >
         <div className={styles.panel}>
           <Card surface="surface-2" className={styles.inner}>
@@ -75,14 +77,14 @@ export function ErrorLogDetailsDrawer({
                   {title}
                 </h2>
                 <p className="text-xs text-[color:var(--ai-text-muted)]">
-                  {logs.length} log{logs.length === 1 ? "" : "s"}
+                  {copy.logCount(logs.length)}
                 </p>
               </div>
               <Button
                 variant="ghost"
                 size="icon"
                 onClick={() => onOpenChange(false)}
-                aria-label="Close error log details"
+                aria-label={copy.close}
               >
                 ✕
               </Button>

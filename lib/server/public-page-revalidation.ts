@@ -1,10 +1,11 @@
-export type PublicPageRevalidationTarget = { path: string };
+export type PublicPageRevalidationTarget = { path: string; pageId: string };
 
 export function resolvePublicPageRevalidationTarget(
   input: unknown,
   canonicalPageMap: Record<string, string>,
+  rootPageId: string,
 ): PublicPageRevalidationTarget | null {
-  if (input === "/studio") return { path: "/studio" };
+  if (input === "/studio") return { path: "/studio", pageId: rootPageId };
   if (
     typeof input !== "string" ||
     !/^\/[a-z0-9]+(?:-[a-z0-9]+)*$/i.test(input)
@@ -18,6 +19,6 @@ export function resolvePublicPageRevalidationTarget(
 
   const pageId = canonicalPageMap[slug];
   return typeof pageId === "string" && pageId.trim().length > 0
-    ? { path: `/${slug}` }
+    ? { path: `/${slug}`, pageId }
     : null;
 }

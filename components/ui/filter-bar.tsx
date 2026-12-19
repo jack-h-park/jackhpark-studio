@@ -22,11 +22,14 @@ export type FilterBarItem = {
 export type FilterBarProps = {
   items: FilterBarItem[];
   /**
-   * "toolbar": grid with a right-aligned actions cluster (compact reset).
-   * "stacked": the grid owns the layout and actions render as a grid row;
+   * Layout names follow the kit's `FilterBar` (shared guidelines D20).
+   * "inline": grid with a right-aligned actions cluster (compact reset).
+   * "stack": the grid owns the layout and actions render as a grid row;
    * an `onSubmit` handler makes the root a <form>.
    */
-  layout?: "toolbar" | "stacked";
+  layout?: "inline" | "stack";
+  /** As in the kit: names the controls as one group for assistive technology. */
+  label?: string;
   onSubmit?: FormEventHandler<HTMLFormElement>;
   onReset: () => void;
   canReset?: boolean;
@@ -47,7 +50,8 @@ export type FilterBarProps = {
 
 export function FilterBar({
   items,
-  layout = "toolbar",
+  layout = "inline",
+  label,
   onSubmit,
   onReset,
   canReset = true,
@@ -62,16 +66,19 @@ export function FilterBar({
   labelClassName,
   actionsClassName,
 }: FilterBarProps): JSX.Element {
-  const isToolbar = layout === "toolbar";
+  const isInline = layout === "inline";
+  const groupProps = label
+    ? { role: "group" as const, "aria-label": label }
+    : {};
 
   const resetButton = (
     <Button
       type="button"
       variant="ghost"
-      size={isToolbar ? "sm" : "default"}
+      size={isInline ? "sm" : "default"}
       onClick={onReset}
       disabled={!canReset}
-      className={isToolbar ? styles.resetButton : undefined}
+      className={isInline ? styles.resetButton : undefined}
     >
       {activeFilterCount != null && activeFilterCount > 0 ? (
         <span className={styles.activeFilterBadge}>{activeFilterCount}</span>
@@ -94,9 +101,9 @@ export function FilterBar({
     </div>
   ));
 
-  if (isToolbar) {
+  if (isInline) {
     return (
-      <div className={cn(styles.filtersToolbar, className)}>
+      <div {...groupProps} className={cn(styles.filtersToolbar, className)}>
         <div className={styles.filtersGridArea}>
           <div className={cn(styles.filtersGrid, gridClassName)}>
             {renderedItems}
@@ -130,11 +137,19 @@ export function FilterBar({
 
   if (onSubmit) {
     return (
-      <form className={cn(gridClassName, className)} onSubmit={onSubmit}>
+      <form
+        {...groupProps}
+        className={cn(gridClassName, className)}
+        onSubmit={onSubmit}
+      >
         {stackedContent}
       </form>
     );
   }
 
-  return <div className={cn(gridClassName, className)}>{stackedContent}</div>;
+  return (
+    <div {...groupProps} className={cn(gridClassName, className)}>
+      {stackedContent}
+    </div>
+  );
 }

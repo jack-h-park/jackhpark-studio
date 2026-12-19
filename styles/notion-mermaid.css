@@ -125,8 +125,11 @@
     var(--brand-purple) 12%,
     var(--ai-role-surface-1)
   );
-  outline: 2px solid var(--ai-role-interaction-focus);
-  outline-offset: 2px;
+}
+
+.notion-mermaid__expand:focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: var(--focus-ring-offset);
 }
 
 .notion-mermaid-source {

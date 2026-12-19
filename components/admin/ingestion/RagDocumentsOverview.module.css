@@ -31,11 +31,10 @@
 }
 
 .kpiTileTitle {
-  font-size: 0.6rem;
-  letter-spacing: 0.35em;
+  font-size: var(--t-eyebrow);
+  letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: var(--ai-text-muted);
-  opacity: 0.8;
+  color: var(--text-tertiary);
   margin: 0;
 }
 
@@ -54,8 +53,7 @@
 }
 
 .kpiValueMuted {
-  color: var(--ai-text-muted);
-  opacity: 0.85;
+  color: var(--text-tertiary);
 }
 
 .miniMetricGrid {
@@ -101,15 +99,13 @@
 .kpiMetricValueZero {
   font-size: 1rem;
   font-weight: 500;
-  color: var(--ai-text-muted);
-  opacity: 0.6;
+  color: var(--text-tertiary);
 }
 
 .kpiMetricValueSecondary {
   font-size: 1rem;
   font-weight: 500;
-  color: var(--ai-text-muted);
-  opacity: 0.7;
+  color: var(--text-tertiary);
 }
 
 .docTypeRow {
@@ -119,11 +115,10 @@
 }
 
 .docTypeLabel {
-  font-size: 0.6rem;
+  font-size: var(--t-eyebrow);
   text-transform: uppercase;
-  letter-spacing: 0.35em;
-  color: var(--ai-text-muted);
-  opacity: 0.8;
+  letter-spacing: 0.1em;
+  color: var(--text-tertiary);
 }
 
 .docTypeGrid {
@@ -165,8 +160,7 @@
 
 .docTypeChipZero {
   border-color: var(--ai-role-border-soft);
-  color: var(--ai-text-muted);
-  opacity: 0.5;
+  color: var(--text-tertiary);
   background-color: var(--ai-role-surface-1);
 }
 

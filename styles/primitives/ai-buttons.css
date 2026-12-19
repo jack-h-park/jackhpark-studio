@@ -27,7 +27,8 @@
 .ai-button-outline {
   background-color: transparent;
   color: var(--ai-accent);
-  border-color: color-mix(in srgb, var(--ai-accent) 55%, transparent);
+  /* Full accent: at 55% the edge fell to 2.5:1 on the dark page. */
+  border-color: var(--ai-accent);
   box-shadow: none;
 }
 

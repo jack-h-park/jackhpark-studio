@@ -140,8 +140,6 @@ void describe("the preview page inherits the admin surface", () => {
     );
     for (const shared of [
       "AdminPageShell",
-      "IngestionSubNav",
-      "AiPageChrome",
       "DataTable",
       "StatusPill",
       "DashboardStatTile",

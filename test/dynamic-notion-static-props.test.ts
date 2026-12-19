@@ -3,6 +3,7 @@ import test from "node:test";
 
 import type { SiteMap } from "@/lib/types";
 import { createDynamicNotionStaticProps } from "@/lib/server/dynamic-notion-static-props";
+import { PUBLIC_PAGE_ISR_REVALIDATE_SECONDS } from "@/lib/server/public-page-isr";
 
 const loadSiteMap = async () =>
   ({
@@ -46,7 +47,7 @@ void test("scanner paths return a permanent 404 without resolving content or the
   }
 });
 
-void test("an unresolved slug publishes a real 404 rather than error props with status 200", async () => {
+void test("an unresolved slug publishes a real 404, retried hourly, rather than error props with status 200", async () => {
   const render = createDynamicNotionStaticProps(
     "example.com",
     async () => ({
@@ -129,7 +130,7 @@ void test("supported slugs and Notion IDs retain normal ISR and manual force-ref
         await capture({ params: { pageId }, revalidateReason }),
         {
           props: { pageId, canonicalPageMap: { beluga: "page-id" } },
-          revalidate: 3600,
+          revalidate: PUBLIC_PAGE_ISR_REVALIDATE_SECONDS,
         },
       );
     }

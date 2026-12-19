@@ -2,6 +2,7 @@ import { FiPlayCircle } from "@react-icons/all-files/fi/FiPlayCircle";
 import { useRouter } from "next/router";
 import { type JSX, useCallback, useEffect, useMemo } from "react";
 
+import type { Tone } from "@/lib/tone";
 import { ManualExecutionStep } from "@/components/admin/ingestion/manual-execution-step";
 import { ManualRunLog } from "@/components/admin/ingestion/manual-run-log";
 import { ManualRunSummary } from "@/components/admin/ingestion/manual-run-summary";
@@ -9,38 +10,36 @@ import { ManualScopeStep } from "@/components/admin/ingestion/manual-scope-step"
 import { ManualSyncStrategyStep } from "@/components/admin/ingestion/manual-sync-strategy-step";
 import { Button } from "@/components/ui/button";
 import { CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import {
-  StatusPill,
-  type StatusPillVariant,
-} from "@/components/ui/status-pill";
+import { StatusPill } from "@/components/ui/status-pill";
 import { cn } from "@/components/ui/utils";
 import { useManualIngestion } from "@/hooks/useManualIngestion";
+import { useAdminCopy } from "@/lib/ui-copy/admin/context";
 
 import manualStyles from "./ManualIngestionPanel.module.css";
 
-const manualStatusVariantMap: Record<
+const manualStatusToneMap: Record<
   ReturnType<typeof useManualIngestion>["status"],
-  StatusPillVariant
+  Tone
 > = {
-  idle: "muted",
+  idle: "neutral",
   in_progress: "info",
   success: "success",
   completed_with_errors: "warning",
-  failed: "error",
-};
-
-const manualStatusLabels: Record<
-  ReturnType<typeof useManualIngestion>["status"],
-  string
-> = {
-  idle: "Idle",
-  in_progress: "In Progress",
-  success: "Succeeded",
-  completed_with_errors: "Completed with Errors",
-  failed: "Failed",
+  failed: "danger",
 };
 
 export function ManualIngestionPanel(): JSX.Element {
+  const copy = useAdminCopy().ingestion.manualIngestion;
+  const manualStatusLabels: Record<
+    ReturnType<typeof useManualIngestion>["status"],
+    string
+  > = {
+    idle: copy.status.idle,
+    in_progress: copy.status.inProgress,
+    success: copy.status.success,
+    completed_with_errors: copy.status.completedWithErrors,
+    failed: copy.status.failed,
+  };
   const router = useRouter();
   const ingestion = useManualIngestion();
 
@@ -80,8 +79,8 @@ export function ManualIngestionPanel(): JSX.Element {
   const handleRefreshDashboard = useCallback(() => {
     void router.replace(router.asPath);
   }, [router]);
-  const statusVariant = useMemo(
-    () => manualStatusVariantMap[ingestion.status],
+  const statusTone = useMemo(
+    () => manualStatusToneMap[ingestion.status],
     [ingestion.status],
   );
   const statusLabel = manualStatusLabels[ingestion.status];
@@ -100,18 +99,17 @@ export function ManualIngestionPanel(): JSX.Element {
               icon={<FiPlayCircle aria-hidden="true" />}
               data-rail="hero-title"
             >
-              Manual Ingestion
+              {copy.title}
             </CardTitle>
             <div className="flex flex-wrap items-center gap-3">
               <CardDescription className="flex-1">
-                Trigger manual ingestion for a Notion page or external URL and
-                track the progress here.
+                {copy.description}
               </CardDescription>
-              <StatusPill variant={statusVariant}>{statusLabel}</StatusPill>
+              <StatusPill tone={statusTone}>{statusLabel}</StatusPill>
             </div>
           </div>
           {ingestion.runId ? (
-            <span className="ai-meta-text">Run ID: {ingestion.runId}</span>
+            <span className="ai-meta-text">{copy.runId(ingestion.runId)}</span>
           ) : null}
         </CardHeader>
         <section className="space-y-4 border-none">
@@ -133,17 +131,14 @@ export function ManualIngestionPanel(): JSX.Element {
 
       {ingestion.hasCompleted && !ingestion.isRunning ? (
         <div className="ai-panel flex flex-wrap items-center justify-between gap-4 px-5 py-4">
-          <p className="ai-meta-text">
-            Ingestion run completed. Refresh the dashboard to see the latest
-            data.
-          </p>
+          <p className="ai-meta-text">{copy.completedNotice}</p>
           <Button
             type="button"
             variant="outline"
             size="sm"
             onClick={handleRefreshDashboard}
           >
-            Refresh Dashboard
+            {copy.refreshDashboard}
           </Button>
         </div>
       ) : null}

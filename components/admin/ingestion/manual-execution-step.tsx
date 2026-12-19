@@ -4,6 +4,7 @@ import type { ManualIngestionHookState } from "@/hooks/useManualIngestion";
 import { WorkflowStep } from "@/components/admin/workflow";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/components/ui/utils";
+import { useAdminCopy } from "@/lib/ui-copy/admin/context";
 
 import manualStyles from "./ManualIngestionPanel.module.css";
 
@@ -14,6 +15,7 @@ export type ManualExecutionStepProps = {
 export function ManualExecutionStep({
   ingestion,
 }: ManualExecutionStepProps): JSX.Element {
+  const copy = useAdminCopy().ingestion.workflow.execution;
   const totalPages = ingestion.overallProgress.total;
   const stagePercent = Math.max(0, Math.min(100, ingestion.progress));
   const activePageTitle = ingestion.overallProgress.title ?? null;
@@ -68,20 +70,15 @@ export function ManualExecutionStep({
     currentPagePercent !== null && hasCurrentPercentValue;
 
   return (
-    <WorkflowStep
-      title="Execution"
-      hint="Runs on the server and streams logs below."
-      seam="bottom"
-    >
+    <WorkflowStep title={copy.title} hint={copy.hint} seam="bottom">
       <div className={manualStyles.executionStrip}>
         <Button
           type="submit"
-          variant="gradient"
           disabled={ingestion.isRunning}
           className="min-w-[170px]"
           data-rail="execution-button"
         >
-          {ingestion.isRunning ? "Running" : "Run manually"}
+          {ingestion.isRunning ? copy.running : copy.run}
         </Button>
 
         <div
@@ -101,14 +98,14 @@ export function ManualExecutionStep({
                     aria-hidden="true"
                   >
                     <p className="text-sm font-normal ai-text-strong">
-                      Overall Progress
+                      {copy.overallProgress}
                     </p>
                     <span className={manualStyles.overallHelperText}>
-                      pages completed
+                      {copy.pagesCompleted}
                     </span>
                     {totalsMismatch ? (
                       <span className={manualStyles.overallTotalsHint}>
-                        · based on processed total
+                        {copy.basedOnProcessedTotal}
                       </span>
                     ) : null}
                   </div>
@@ -149,7 +146,7 @@ export function ManualExecutionStep({
             <div className={manualStyles.executionProgressRow}>
               <div className={manualStyles.currentHeaderRow}>
                 <p className="text-sm font-normal ai-text-strong">
-                  Current Page
+                  {copy.currentPage}
                 </p>
                 {stageSubtitle ? (
                   <span
@@ -200,9 +197,7 @@ export function ManualExecutionStep({
                   </span>
                 ) : null}
                 {ingestion.finalMessage ? (
-                  <span className="ai-meta-text">
-                    {ingestion.finalMessage}
-                  </span>
+                  <span className="ai-meta-text">{ingestion.finalMessage}</span>
                 ) : null}
               </div>
             </div>
