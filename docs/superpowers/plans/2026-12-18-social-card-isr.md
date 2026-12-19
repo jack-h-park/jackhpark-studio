@@ -9,8 +9,8 @@ refreshes the card, and old `/api/social-image` URLs 307 to the new route.
 **Architecture:** The card layout and Notion lookup move out of the Edge
 route into one server module. A `force-static` Node route handler with an
 empty `generateStaticParams` renders on first request, and Next stores the
-result in ISR with no time-based revalidation. Every failure throws, so
-nothing bad is stored. Redirect rules live in a small `.mjs` module that
+result in ISR with no time-based revalidation. A malformed id gets a stored
+404; any failure for a well-formed id throws, so it is never stored. Redirect rules live in a small `.mjs` module that
 `next.config.js` imports.
 
 **Tech Stack:** Next.js 15.5.28 (Pages Router plus App Router route
@@ -28,8 +28,10 @@ handlers), `next/og` `ImageResponse`, `notion-client`/`notion-utils`,
 - Route config, exactly: `runtime = "nodejs"`, `dynamic = "force-static"`,
   `dynamicParams = true`, `revalidate = false`, `preferredRegion = "iad1"`,
   `generateStaticParams()` returns `[]`.
-- Failures throw. A failure never returns a `Response` and never calls
-  `notFound()`; both are stored by Next (spike result).
+- A malformed id (not matching the pattern) calls `notFound()` before any
+  Notion read; the stored 404 is deliberate. A well-formed id that fails
+  always throws: it never returns a `Response` and never calls `notFound()`,
+  because Next stores both (spike result).
 - Card invalidation uses `res.revalidate(path)`, never `revalidatePath`.
 - Redirects are `permanent: false` (307), and `has` values are anchored with
   `^…$`.
@@ -74,7 +76,7 @@ handlers), `next/og` `ImageResponse`, `notion-client`/`notion-utils`,
 **Interfaces:**
 - Produces, from `lib/server/social-card.tsx`:
   - `class SocialCardError extends Error { readonly code: SocialCardErrorCode }`
-  - `type SocialCardErrorCode = "invalid_id" | "other_workspace" | "missing_block"`
+  - `type SocialCardErrorCode = "other_workspace" | "missing_block"`
   - `getNotionPageInfo({ pageId }: { pageId: string }): Promise<NotionPageInfo>`.
     It resolves on success and throws `SocialCardError` or the Notion error
     otherwise. It no longer returns `{ type: "error" }`.
@@ -182,21 +184,26 @@ handlers), `next/og` `ImageResponse`, `notion-client`/`notion-utils`,
     `revalidate === false`, `runtime === "nodejs"`,
     `preferredRegion === "iad1"`, and `generateStaticParams()` deep-equals
     `[]`.
-  - `malformed ids throw before any Notion read`: for each of
+  - `malformed ids are a 404 before any Notion read`: for each of
     `"28299029c0b481ce8999d425287d3db6"`,
     `"28299029-C0B4-81CE-8999-D425287D3DB6"`,
     `"x28299029-c0b4-81ce-8999-d425287d3db6"`, `"junk"`, `GET` rejects with
-    `code === "invalid_id"` and `fixture.reads` deep-equals `[]`.
-  - `Notion and lookup failures throw rather than return a response`: with
-    the fixture's `getPage` throwing, and separately with an empty block map,
-    `GET` rejects.
+    the `next/navigation` not-found error, and `fixture.reads` deep-equals
+    `[]`. Stub `next/navigation` in the fixture as
+    `notFound() { throw Object.assign(new Error("NEXT_HTTP_ERROR_FALLBACK;404"), { digest: "NEXT_HTTP_ERROR_FALLBACK;404" }) }`,
+    and assert on `digest`.
+  - `well-formed failing ids throw and never return a response`: with the
+    fixture's `getPage` throwing, with an empty block map, and with another
+    workspace, `GET` rejects with an error whose `digest` is not the
+    not-found digest.
 - [ ] **Step 2: Run; expect FAIL** (entry missing). Command as in Task 1, with
   `test/social-card-route.test.ts`.
 - [ ] **Step 3: Implement the handler.** Await `params`. If
-  `!isCanonicalSocialCardId(id)`, throw `new SocialCardError("invalid_id", …)`.
+  `!isCanonicalSocialCardId(id)`, call `notFound()` from `next/navigation`.
   Otherwise `return renderSocialCard(await getNotionPageInfo({ pageId: id }))`.
   Import `"server-only"` first, as the `app/api/internal/rag` handlers do. Add
-  one comment on why failures throw (returned failures are stored by Next).
+  one comment on the invariant: Next stores returned failures, so only the
+  never-valid malformed id may return a 404; everything else throws.
 - [ ] **Step 4: Run; expect PASS.** Also run `pnpm typecheck`.
 - [ ] **Step 5: Commit** (`Serve social cards from an ISR-cached route handler`).
 
@@ -210,8 +217,7 @@ handlers), `next/og` `ImageResponse`, `notion-client`/`notion-utils`,
 
 **Interfaces:**
 - Produces, from `lib/social-card-redirects.mjs` (JSDoc-typed):
-  - `ROOT_SOCIAL_CARD_ID = "28299029-c0b4-81ce-8999-d425287d3db6"`
-  - `socialImageRedirects()`, which returns, in this order, the three rules
+  - `socialImageRedirects()`, which returns, in this order, the two rules
     proven in the spike:
     1. source `/api/social-image`, `has` query `id` =
        `^(?<id>[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$`,
@@ -219,24 +225,19 @@ handlers), `next/og` `ImageResponse`, `notion-client`/`notion-utils`,
     2. same source, `has` query `id` =
        `^(?<a>[0-9a-f]{8})(?<b>[0-9a-f]{4})(?<c>[0-9a-f]{4})(?<d>[0-9a-f]{4})(?<e>[0-9a-f]{12})$`,
        destination `/social-card/:a-:b-:c-:d-:e`
-    3. same source, `missing` query `id`, destination
-       `/social-card/${ROOT_SOCIAL_CARD_ID}`
 
-    All three are `permanent: false`.
+    Both are `permanent: false`. There is no rule for a missing `id`.
 
 - [ ] **Step 1: Write the failing tests.** The helper `resolve(id?: string)`
   evaluates the rules the way Next does for these cases. Take the first rule
-  whose `has` regex matches the `id` value, or whose `missing` applies when
-  `id` is undefined. Fill the destination with
+  whose `has` regex matches the `id` value. Fill the destination with
   `replace(/:(\w+)/g, (_, k) => groups[k])`.
   - `redirect rules match only on a well-formed id`: a dashed id and a
     compact id both resolve to
-    `/social-card/28299029-c0b4-81ce-8999-d425287d3db6`, and `undefined`
-    resolves to the root card. `"junk"`, the uppercase compact id, and
-    `"x"` + compact id resolve to `null`. Every rule's `has`/`missing` key
-    is `"id"`, so other query keys never affect matching.
-  - `the root card id is the configured root page`:
-    `ROOT_SOCIAL_CARD_ID.replaceAll("-", "") === config.rootNotionPageId`.
+    `/social-card/28299029-c0b4-81ce-8999-d425287d3db6`. `undefined`,
+    `"junk"`, the uppercase compact id, and `"x"` + compact id resolve to
+    `null`. Every rule's `has` key is `"id"`, so other query keys never
+    affect matching.
   - `next.config redirects are the social image rules`:
     `await (await import("../next.config.js")).default.redirects()`
     deep-equals `socialImageRedirects()`.
@@ -362,11 +363,18 @@ handlers), `next/og` `ImageResponse`, `notion-client`/`notion-utils`,
   after checking the port is free, then `curl -sI`:
   - `/api/social-image?id=28299029c0b481ce8999d425287d3db6` gives 307 with
     `location: /social-card/28299029-c0b4-81ce-8999-d425287d3db6?id=…`
-  - `/api/social-image` gives 307 to the root card
-  - `/api/social-image?id=junk` gives 404
+  - `?id=<dashed id>` gives 307 to the same dashed path
+  - `/api/social-image` and `?id=junk` give 404
 
-  Do not request a real card locally: it would read live Notion. Stop the
-  server afterwards.
+  Run the card checks only with Notion pointed at a local fixture or stub,
+  never live Notion:
+  - a card is a 200 1200x630 PNG, then a HIT
+  - a malformed id is a 404, then a HIT
+  - a well-formed unknown id is a 500 twice, with the handler re-run
+  - `res.revalidate` through the admin route, if it can be exercised
+    without real credentials
+
+  Stop the server afterwards.
 - [ ] Record the production checks from the spec's "Verification" and
   "Spike results" in the PR body as post-merge items. Do not run them before
   merge, because previews are skipped.
