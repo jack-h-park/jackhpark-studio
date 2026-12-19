@@ -4,7 +4,7 @@
  * a missing result is unknown (hollow, labelled), never a muted success.
  */
 
-import { adminCopy } from "@/lib/ui-copy/admin";
+import type { AdminCopy } from "@/lib/ui-copy/admin";
 
 const HOUR_MS = 60 * 60 * 1000;
 const DAY_MS = 24 * HOUR_MS;
@@ -46,17 +46,21 @@ export function assessRunFreshness({
 }
 
 /** Compact age such as "45m", "26h" or "3d". */
-export function formatAge(ageMs: number): string {
+export function formatAge(ageMs: number, adminCopy: AdminCopy): string {
+  const copy = adminCopy.ingestion.freshness;
   if (ageMs < HOUR_MS) {
-    return `${Math.max(1, Math.floor(ageMs / 60_000))}m`;
+    return copy.ageMinutes(Math.max(1, Math.floor(ageMs / 60_000)));
   }
   if (ageMs < 2 * DAY_MS) {
-    return `${Math.floor(ageMs / HOUR_MS)}h`;
+    return copy.ageHours(Math.floor(ageMs / HOUR_MS));
   }
-  return `${Math.floor(ageMs / DAY_MS)}d`;
+  return copy.ageDays(Math.floor(ageMs / DAY_MS));
 }
 
-export function formatExpectedInterval(intervalMs: number): string {
+export function formatExpectedInterval(
+  intervalMs: number,
+  adminCopy: AdminCopy,
+): string {
   const copy = adminCopy.ingestion.freshness;
   if (intervalMs === DAY_MS) {
     return copy.daily;

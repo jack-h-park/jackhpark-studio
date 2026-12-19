@@ -5,6 +5,7 @@ import { type JSX, useCallback, useMemo } from "react";
 
 import type { RunRecord, RunStatus } from "@/lib/admin/ingestion-runs";
 import type { ModelProvider } from "@/lib/shared/model-provider";
+import type { AdminCopy } from "@/lib/ui-copy/admin";
 import { RunDetailRow } from "@/components/admin/ingestion/run-detail-row";
 import { Button } from "@/components/ui/button";
 import { ClientSideDate } from "@/components/ui/client-side-date";
@@ -22,19 +23,20 @@ import {
   runStatusToneMap,
 } from "@/lib/admin/ingestion-formatters";
 import { getEmbeddingSpaceIdFromMetadata } from "@/lib/admin/ingestion-metadata";
-import { getEmbeddingSpaceOption } from "@/lib/admin/recent-runs-filters";
-import { adminCopy } from "@/lib/ui-copy/admin";
+import {
+  getEmbeddingSpaceOption,
+  getStatusLabel,
+} from "@/lib/admin/recent-runs-filters";
+import { useAdminCopy } from "@/lib/ui-copy/admin/context";
 
 import recentStyles from "./RecentRunsPanel.module.css";
 
-const copy = adminCopy.ingestion.recentRuns.table;
-const embeddingCopy = adminCopy.ingestion.runEmbedding;
-const ingestionTypeCopy = adminCopy.ingestion.syncStrategy.ingestionType;
-
-const EMBEDDING_PROVIDER_BADGES: Record<ModelProvider, string> =
-  embeddingCopy.providers;
-
-function getCompactEmbeddingLabel(embeddingSpaceId: string | null | undefined) {
+function getCompactEmbeddingLabel(
+  embeddingSpaceId: string | null | undefined,
+  embeddingCopy: AdminCopy["ingestion"]["runEmbedding"],
+) {
+  const EMBEDDING_PROVIDER_BADGES: Record<ModelProvider, string> =
+    embeddingCopy.providers;
   const option = getEmbeddingSpaceOption(embeddingSpaceId);
   const providerLabel = option
     ? (EMBEDDING_PROVIDER_BADGES[option.provider] ?? option.provider)
@@ -93,6 +95,10 @@ export function RecentRunsTable({
   onPageChange,
   onResetFilters,
 }: RecentRunsTableProps): JSX.Element {
+  const adminCopy = useAdminCopy();
+  const copy = adminCopy.ingestion.recentRuns.table;
+  const embeddingCopy = adminCopy.ingestion.runEmbedding;
+  const ingestionTypeCopy = adminCopy.ingestion.syncStrategy.ingestionType;
   const totalPagesSafe = Math.max(totalPages, 1);
   const startIndex = totalCount === 0 ? 0 : (page - 1) * pageSize + 1;
   const endIndex = totalCount === 0 ? 0 : Math.min(page * pageSize, totalCount);
@@ -131,7 +137,7 @@ export function RecentRunsTable({
           const displayStatus = isFullySkipped ? "skipped" : run.status;
           const displayStatusLabel = isFullySkipped
             ? copy.noChanges
-            : run.status.replaceAll("_", " ");
+            : getStatusLabel(run.status, adminCopy);
           const statusTone =
             runStatusToneMap[
               (displayStatus ?? "unknown") as RunStatus | "unknown"
@@ -176,8 +182,10 @@ export function RecentRunsTable({
           const embeddingSpaceId = getEmbeddingSpaceIdFromMetadata(
             run.metadata,
           );
-          const { displayLabel, fullLabel } =
-            getCompactEmbeddingLabel(embeddingSpaceId);
+          const { displayLabel, fullLabel } = getCompactEmbeddingLabel(
+            embeddingSpaceId,
+            embeddingCopy,
+          );
           return (
             <span
               className={cn(
@@ -197,7 +205,7 @@ export function RecentRunsTable({
       },
       {
         header: copy.columns.duration,
-        render: (run) => formatDuration(run.duration_ms),
+        render: (run) => formatDuration(run.duration_ms, adminCopy),
         align: "right",
         variant: "numeric",
         size: "xs",
@@ -275,7 +283,7 @@ export function RecentRunsTable({
         header: copy.columns.dataAdded,
         render: (run) => {
           const value = run.characters_added ?? 0;
-          const detailText = formatCharacterCount(value);
+          const detailText = formatCharacterCount(value, adminCopy);
           const display = value > 0 ? detailText : "—";
           return (
             <span
@@ -300,7 +308,7 @@ export function RecentRunsTable({
         header: copy.columns.dataUpdated,
         render: (run) => {
           const value = run.characters_updated ?? 0;
-          const detailText = formatCharacterCount(value);
+          const detailText = formatCharacterCount(value, adminCopy);
           const display = value > 0 ? detailText : "—";
           return (
             <span
@@ -388,6 +396,10 @@ export function RecentRunsTable({
       },
     ];
   }, [
+    adminCopy,
+    copy,
+    embeddingCopy,
+    ingestionTypeCopy,
     deletingRunIds,
     onDeleteRun,
     expandedRunIds,

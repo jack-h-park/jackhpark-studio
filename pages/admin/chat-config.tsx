@@ -3,6 +3,10 @@ import Head from "next/head";
 
 import { ChatConfigPage as AdminChatConfigPage } from "@/components/admin/chat-config/ChatConfigPage";
 import {
+  type AdminLocaleProps,
+  readAdminLocale,
+} from "@/lib/admin/request-locale";
+import {
   DEFAULT_LLM_MODEL_ID,
   IS_DEFAULT_MODEL_EXPLICIT,
 } from "@/lib/core/llm-registry";
@@ -15,7 +19,7 @@ import {
 } from "@/lib/server/admin-chat-config";
 import { buildPresetModelResolutions } from "@/lib/server/model-resolution";
 import { adminTabTitle } from "@/lib/tab-title";
-import { adminCopy } from "@/lib/ui-copy/admin";
+import { useAdminCopy } from "@/lib/ui-copy/admin/context";
 import {
   type AdminChatConfig,
   type AdminChatRuntimeMeta,
@@ -25,16 +29,15 @@ export type PageProps = {
   adminConfig: AdminChatConfig;
   lastUpdatedAt: string | null;
   runtimeMeta: AdminChatRuntimeMeta;
-};
-
-const PAGE_NAME = adminCopy.chatConfig.page.name;
-const PAGE_TAB_TITLE = adminTabTitle(PAGE_NAME);
+} & AdminLocaleProps;
 
 export default function ChatConfigPage({
   adminConfig,
   lastUpdatedAt,
   runtimeMeta,
 }: PageProps) {
+  const PAGE_NAME = useAdminCopy().chatConfig.page.name;
+  const PAGE_TAB_TITLE = adminTabTitle(PAGE_NAME);
   return (
     <>
       <Head>
@@ -50,7 +53,10 @@ export default function ChatConfigPage({
   );
 }
 
-export const getServerSideProps: GetServerSideProps<PageProps> = async () => {
+export const getServerSideProps: GetServerSideProps<PageProps> = async (
+  context,
+) => {
+  const { adminLocale } = readAdminLocale(context.req);
   const [adminConfig, metadata] = await Promise.all([
     getAdminChatConfig({ forceRefresh: true }),
     getAdminChatConfigMetadata({ forceRefresh: true }),
@@ -69,6 +75,7 @@ export const getServerSideProps: GetServerSideProps<PageProps> = async () => {
       adminConfig,
       lastUpdatedAt: metadata.updatedAt,
       runtimeMeta,
+      adminLocale,
     },
   };
 };

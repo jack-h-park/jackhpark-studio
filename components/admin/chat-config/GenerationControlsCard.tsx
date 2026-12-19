@@ -11,21 +11,24 @@ import {
 import { Card } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Radiobutton } from "@/components/ui/radiobutton";
-import { adminCopy } from "@/lib/ui-copy/admin";
+import { type AdminCopy } from "@/lib/ui-copy/admin";
+import { useAdminCopy } from "@/lib/ui-copy/admin/context";
 
-const copy = adminCopy.chatConfig.generation;
-
-const REASONING_EFFORT_OPTIONS: Array<{
+function reasoningEffortOptions(
+  efforts: AdminCopy["chatConfig"]["generation"]["efforts"],
+): Array<{
   value: AdminReasoningEffort;
   label: string;
   description: string;
-}> = [
-  { value: "provider-default", ...copy.efforts.providerDefault },
-  { value: "none", ...copy.efforts.none },
-  { value: "low", ...copy.efforts.low },
-  { value: "medium", ...copy.efforts.medium },
-  { value: "high", ...copy.efforts.high },
-];
+}> {
+  return [
+    { value: "provider-default", ...efforts.providerDefault },
+    { value: "none", ...efforts.none },
+    { value: "low", ...efforts.low },
+    { value: "medium", ...efforts.medium },
+    { value: "high", ...efforts.high },
+  ];
+}
 
 export function GenerationControlsCard({
   generation,
@@ -36,6 +39,8 @@ export function GenerationControlsCard({
   isFormBusy: boolean;
   updateConfig: (updater: (prev: AdminChatConfig) => AdminChatConfig) => void;
 }) {
+  const copy = useAdminCopy().chatConfig.generation;
+  const REASONING_EFFORT_OPTIONS = reasoningEffortOptions(copy.efforts);
   return (
     <Card>
       <ChatConfigCardHeader

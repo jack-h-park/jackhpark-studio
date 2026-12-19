@@ -10,9 +10,7 @@ import { Card } from "@/components/ui/card";
 import { Field } from "@/components/ui/field";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { adminCopy } from "@/lib/ui-copy/admin";
-
-const copy = adminCopy.chatConfig.guardrails;
+import { useAdminCopy } from "@/lib/ui-copy/admin/context";
 
 function arrayToText(list: string[]) {
   return list.join("\n");
@@ -31,6 +29,7 @@ export type GuardrailCardProps = {
 };
 
 export function GuardrailCard({ config, updateConfig }: GuardrailCardProps) {
+  const copy = useAdminCopy().chatConfig.guardrails;
   const handleChitchatKeywordsChange = (nextValue: string) => {
     updateConfig((prev) => ({
       ...prev,

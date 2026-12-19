@@ -1,7 +1,7 @@
 // The one formatter set for Admin (shared guidelines § 7, D11, D12). Names
 // follow the kit's format.ts (EMPTY_VALUE, parseTimestamp) so the two converge.
 
-import { adminCopy } from "@/lib/ui-copy/admin";
+import type { AdminCopy } from "@/lib/ui-copy/admin";
 
 export const ADMIN_LOCALE = "en-US";
 
@@ -93,7 +93,10 @@ export function formatCount(value: number | null | undefined): string {
 }
 
 /** Wall time of a run. Zero is a real duration; missing or negative is not. */
-export function formatDuration(durationMs: number | null | undefined): string {
+export function formatDuration(
+  durationMs: number | null | undefined,
+  copy: AdminCopy,
+): string {
   if (
     durationMs === null ||
     durationMs === undefined ||
@@ -105,9 +108,9 @@ export function formatDuration(durationMs: number | null | undefined): string {
   const seconds = Math.floor(durationMs / 1000);
   const minutes = Math.floor(seconds / 60);
   if (minutes === 0) {
-    return `${seconds}s`;
+    return copy.ingestion.formats.durationSeconds(seconds);
   }
-  return `${minutes}m ${seconds % 60}s`;
+  return copy.ingestion.formats.durationMinutes(minutes, seconds % 60);
 }
 
 /**
@@ -116,6 +119,7 @@ export function formatDuration(durationMs: number | null | undefined): string {
  */
 export function formatCharacterSize(
   characters: number | null | undefined,
+  copy: AdminCopy,
 ): string {
   if (
     characters === null ||
@@ -125,14 +129,13 @@ export function formatCharacterSize(
   ) {
     return EMPTY_VALUE;
   }
-  return adminCopy.ingestion.formats.characters(
-    compactFormatter.format(characters),
-  );
+  return copy.ingestion.formats.characters(compactFormatter.format(characters));
 }
 
 /** The exact character count, for the detail line under a compact size. */
 export function formatCharacterCount(
   characters: number | null | undefined,
+  copy: AdminCopy,
 ): string {
   if (
     characters === null ||
@@ -141,7 +144,5 @@ export function formatCharacterCount(
   ) {
     return EMPTY_VALUE;
   }
-  return adminCopy.ingestion.formats.characters(
-    integerFormatter.format(characters),
-  );
+  return copy.ingestion.formats.characters(integerFormatter.format(characters));
 }

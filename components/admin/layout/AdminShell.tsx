@@ -1,17 +1,23 @@
 "use client";
 
-import type { ReactNode } from "react";
 import Link from "next/link";
+import { useRouter } from "next/router";
 import { signOut } from "next-auth/react";
+import { type ReactNode, useCallback, useState } from "react";
 
+import type { AdminCopy } from "@/lib/ui-copy/admin";
 import { ThemeControl } from "@/components/ThemeControl";
 import { useRouteLoading } from "@/hooks/use-route-loading";
-import { adminCopy } from "@/lib/ui-copy/admin";
+import { useAdminCopy, useAdminLocale } from "@/lib/ui-copy/admin/context";
+import {
+  ADMIN_LANGUAGE_NAMES,
+  ADMIN_LOCALES,
+  adminLangCookie,
+  type AdminLocale,
+} from "@/lib/ui-copy/admin/locale";
 import { cn } from "@/lib/utils";
 
 import styles from "./admin-shell.module.css";
-
-const copy = adminCopy.shell;
 
 export type AdminSectionId =
   | "ingestion"
@@ -23,29 +29,23 @@ export type AdminSectionId =
 export const ADMIN_SECTIONS: ReadonlyArray<{
   id: AdminSectionId;
   href: string;
-  label: string;
+  labelKey: keyof AdminCopy["shell"]["sections"];
 }> = [
-  {
-    id: "ingestion",
-    href: "/admin/ingestion",
-    label: copy.sections.ingestion,
-  },
-  {
-    id: "documents",
-    href: "/admin/documents",
-    label: copy.sections.documents,
-  },
+  { id: "ingestion", href: "/admin/ingestion", labelKey: "ingestion" },
+  { id: "documents", href: "/admin/documents", labelKey: "documents" },
   {
     id: "interview-bank",
     href: "/admin/interview-bank",
-    label: copy.sections.interviewBank,
+    labelKey: "interviewBank",
   },
-  {
-    id: "chat-config",
-    href: "/admin/chat-config",
-    label: copy.sections.chatConfig,
-  },
+  { id: "chat-config", href: "/admin/chat-config", labelKey: "chatConfig" },
 ];
+
+const LANGUAGE_OPTIONS = ADMIN_LOCALES.map((value) => ({
+  value,
+  label: ADMIN_LANGUAGE_NAMES[value],
+  lang: value,
+}));
 
 export const ADMIN_HOME_HREF = "/admin/ingestion";
 const MARK_SRC = "/favicon-32x32.png";
@@ -75,6 +75,29 @@ export function AdminShell({
   children,
 }: AdminShellProps) {
   const isLoading = useRouteLoading(180);
+  const copy = useAdminCopy().shell;
+  const locale = useAdminLocale();
+  const router = useRouter();
+  // The chosen language, shown checked while the page's data is re-read in
+  // it; cleared once the page renders in that language.
+  const [pendingLocale, setPendingLocale] = useState<AdminLocale | null>(null);
+  if (pendingLocale !== null && pendingLocale === locale) {
+    setPendingLocale(null);
+  }
+
+  // The cookie is the whole preference (D16). Re-running the page's
+  // getServerSideProps renders it, and its server-built text, in the new
+  // language without a full reload or a lost scroll position.
+  const changeLanguage = useCallback(
+    (next: AdminLocale) => {
+      setPendingLocale(next);
+      // The Cookie Store API is not in every browser Admin is used in.
+      // eslint-disable-next-line unicorn/no-document-cookie
+      document.cookie = adminLangCookie(next);
+      void router.replace(router.asPath, undefined, { scroll: false });
+    },
+    [router],
+  );
 
   return (
     <div data-theme="jp" data-admin-console="" className={styles.shell}>
@@ -115,7 +138,16 @@ export function AdminShell({
             </ol>
           </nav>
           <div className={styles.barActions}>
-            <ThemeControl className={styles.theme} />
+            <ThemeControl
+              className={styles.theme}
+              copy={copy.display}
+              language={{
+                label: copy.display.languageGroup,
+                value: pendingLocale ?? locale,
+                options: LANGUAGE_OPTIONS,
+                onChange: changeLanguage,
+              }}
+            />
             <button
               type="button"
               className={cn(styles.barButton, "focus-ring")}
@@ -143,7 +175,7 @@ export function AdminShell({
                     }
                     className={cn(styles.sectionLink, "focus-ring")}
                   >
-                    {item.label}
+                    {copy.sections[item.labelKey]}
                   </Link>
                 </li>
               );

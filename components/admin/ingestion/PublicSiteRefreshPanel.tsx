@@ -10,9 +10,7 @@ import {
   type RefreshStatus,
   usePublicSiteRefresh,
 } from "@/hooks/usePublicSiteRefresh";
-import { adminCopy } from "@/lib/ui-copy/admin";
-
-const copy = adminCopy.ingestion.publicSiteRefresh;
+import { useAdminCopy } from "@/lib/ui-copy/admin/context";
 
 const statusToneMap: Record<RefreshStatus, Tone> = {
   idle: "neutral",
@@ -21,9 +19,9 @@ const statusToneMap: Record<RefreshStatus, Tone> = {
   error: "danger",
 };
 
-const statusLabelMap: Record<RefreshStatus, string> = copy.status;
-
 export function PublicSiteRefreshPanel(): JSX.Element {
+  const copy = useAdminCopy().ingestion.publicSiteRefresh;
+  const statusLabelMap: Record<RefreshStatus, string> = copy.status;
   const refresh = usePublicSiteRefresh();
   const isPathEmpty = useMemo(
     () => refresh.path.trim().length === 0,

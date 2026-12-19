@@ -14,4 +14,16 @@ export const shellCopy = defineCopy({
     interviewBank: "Interview bank",
     chatConfig: "Chat config",
   },
+  /** The display settings popover: theme, then language (guidelines § 12). */
+  display: {
+    displaySettings: "Display settings",
+    buttonLabel: (theme: string) => `Display settings (theme: ${theme})`,
+    themeGroup: "Theme",
+    themes: {
+      system: "System",
+      light: "Light",
+      dark: "Dark",
+    },
+    languageGroup: "Language",
+  },
 });

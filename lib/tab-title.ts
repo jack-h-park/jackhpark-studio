@@ -2,11 +2,12 @@
 // one separator. On this site the app part is "Jack H. Park Studio" for public
 // pages and "Admin" for /admin/*; the site's home has no page part.
 
-import { adminCopy } from "@/lib/ui-copy/admin";
+import { adminCatalog } from "@/lib/ui-copy/admin";
 
 export const TAB_TITLE_SEPARATOR = " · ";
 export const PUBLIC_APP_NAME = "Jack H. Park Studio";
-export const ADMIN_APP_NAME = adminCopy.shell.appName;
+// "Admin" is the surface's name, so it stays as named in Korean too (§ 4).
+export const ADMIN_APP_NAME = adminCatalog.en.shell.appName;
 
 /** `<Page> · Jack H. Park Studio`, or the bare app name for the home page. */
 export function publicTabTitle(page?: string | null): string {

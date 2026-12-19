@@ -25,10 +25,8 @@ import {
   RANKER_OPTIONS,
   type RankerId,
 } from "@/lib/shared/models";
-import { adminCopy } from "@/lib/ui-copy/admin";
+import { useAdminCopy } from "@/lib/ui-copy/admin/context";
 
-const copy = adminCopy.chatConfig.allowlist;
-const backendCopy = adminCopy.chatConfig.localBackends;
 const EMBEDDING_MODEL_OPTIONS = listEmbeddingModelOptions();
 
 type AllowedAllowlistKey = "llmModels" | "embeddingModels" | "rankers";
@@ -59,6 +57,9 @@ export function AllowlistCard({
   toggleAllowlistValue,
   updateConfig,
 }: AllowlistCardProps) {
+  const adminCopy = useAdminCopy();
+  const copy = adminCopy.chatConfig.allowlist;
+  const backendCopy = adminCopy.chatConfig.localBackends;
   const normalizedAllowlistIds = allowlist.llmModels
     .map((id) => normalizeLlmModelId(id) ?? id)
     .filter((id): id is string => typeof id === "string" && id.length > 0);

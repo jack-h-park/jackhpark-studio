@@ -9,12 +9,9 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { TabPanel } from "@/components/ui/tabs";
 import { cn } from "@/components/ui/utils";
-import { adminCopy } from "@/lib/ui-copy/admin";
+import { useAdminCopy } from "@/lib/ui-copy/admin/context";
 
 import manualStyles from "./ManualIngestionPanel.module.css";
-
-const sourceCopy = adminCopy.ingestion.workflow.source;
-const copy = adminCopy.ingestion.workflow.scope;
 
 const manualNotionDescriptionId = "manual-notion-input-description";
 const manualUrlDescriptionId = "manual-url-input-description";
@@ -29,6 +26,9 @@ export type ManualScopeStepProps = {
 export function ManualScopeStep({
   ingestion,
 }: ManualScopeStepProps): JSX.Element {
+  const adminCopy = useAdminCopy();
+  const sourceCopy = adminCopy.ingestion.workflow.source;
+  const copy = adminCopy.ingestion.workflow.scope;
   const handleModeChange = (tabId: string) => {
     if (tabId === "notion_page" || tabId === "url") {
       ingestion.setMode(tabId);

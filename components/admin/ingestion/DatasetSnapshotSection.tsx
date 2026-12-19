@@ -7,6 +7,7 @@ import { type JSX, type ReactNode, useState } from "react";
 
 import type { DatasetSnapshotOverview } from "@/lib/admin/ingestion-types";
 import type { Tone } from "@/lib/tone";
+import type { AdminCopy } from "@/lib/ui-copy/admin";
 import { AdminUnavailableNote } from "@/components/admin/states/AdminLoadAlert";
 import {
   CardContent,
@@ -30,16 +31,16 @@ import {
   SNAPSHOT_HISTORY_LIMIT,
 } from "@/lib/admin/ingestion-formatters";
 import { formatEmbeddingSpaceLabel } from "@/lib/admin/recent-runs-filters";
-import { adminCopy } from "@/lib/ui-copy/admin";
+import { useAdminCopy } from "@/lib/ui-copy/admin/context";
 
 import styles from "./DatasetSnapshotSection.module.css";
 
-const copy = adminCopy.ingestion.datasetSnapshot;
-const recentCopy = copy.recentSnapshots;
-
-const formatEmbeddingDisplayLabel = (label?: string | null) => {
+const formatEmbeddingDisplayLabel = (
+  label: string | null | undefined,
+  copy: AdminCopy,
+) => {
   if (!label) {
-    return copy.unknownModel;
+    return copy.ingestion.datasetSnapshot.unknownModel;
   }
   const versionMatch = label.match(/\(.*\)$/);
   const version = versionMatch?.[0] ?? "";
@@ -60,21 +61,28 @@ const formatDeltaOrDash = (value: number | null | undefined) => {
   return formatted ?? "—";
 };
 
-const formatSignedCharacterDelta = (value: number | null | undefined) => {
+const formatSignedCharacterDelta = (
+  value: number | null | undefined,
+  copy: AdminCopy,
+) => {
   if (!value) {
     return "—";
   }
-  const formatted = formatCharacterSize(Math.abs(value));
+  const formatted = formatCharacterSize(Math.abs(value), copy);
   return `${value > 0 ? "+" : "-"}${formatted}`;
 };
 
 export type SnapshotEntry = DatasetSnapshotOverview["history"][number];
 
-const formatSnapshotRowSummary = (entry: SnapshotEntry) => {
+const formatSnapshotRowSummary = (entry: SnapshotEntry, copy: AdminCopy) => {
   const docs = numberFormatter.format(entry.totalDocuments);
   const chunks = numberFormatter.format(entry.totalChunks);
-  const size = formatCharacterSize(entry.totalCharacters);
-  return recentCopy.rowSummary(docs, chunks, size);
+  const size = formatCharacterSize(entry.totalCharacters, copy);
+  return copy.ingestion.datasetSnapshot.recentSnapshots.rowSummary(
+    docs,
+    chunks,
+    size,
+  );
 };
 
 const formatDeltaTitleValue = (value: number | null | undefined) => {
@@ -84,21 +92,31 @@ const formatDeltaTitleValue = (value: number | null | undefined) => {
   return value >= 0 ? `+${value}` : `${value}`;
 };
 
-const formatCharacterDeltaTitleValue = (value: number | null | undefined) => {
+const formatCharacterDeltaTitleValue = (
+  value: number | null | undefined,
+  copy: AdminCopy,
+) => {
   if (!value) {
-    return adminCopy.ingestion.formats.characters("0");
+    return copy.ingestion.formats.characters("0");
   }
-  return `${value > 0 ? "+" : "-"}${formatCharacterSize(Math.abs(value))}`;
+  return `${value > 0 ? "+" : "-"}${formatCharacterSize(Math.abs(value), copy)}`;
 };
 
-const formatSnapshotRowTitle = (entry: SnapshotEntry, embedding: string) => {
+const formatSnapshotRowTitle = (
+  entry: SnapshotEntry,
+  embedding: string,
+  copy: AdminCopy,
+) => {
   const docs = numberFormatter.format(entry.totalDocuments);
   const chunks = numberFormatter.format(entry.totalChunks);
-  const size = formatCharacterSize(entry.totalCharacters);
+  const size = formatCharacterSize(entry.totalCharacters, copy);
   const docDelta = formatDeltaTitleValue(entry.deltaDocuments);
   const chunkDelta = formatDeltaTitleValue(entry.deltaChunks);
-  const sizeDelta = formatCharacterDeltaTitleValue(entry.deltaCharacters ?? 0);
-  return recentCopy.rowTitle({
+  const sizeDelta = formatCharacterDeltaTitleValue(
+    entry.deltaCharacters ?? 0,
+    copy,
+  );
+  return copy.ingestion.datasetSnapshot.recentSnapshots.rowTitle({
     docs,
     docsDelta: docDelta,
     chunks,
@@ -151,6 +169,7 @@ function DatasetMetricTile({
 }
 
 function CopyButton({ text }: { text: string }): JSX.Element {
+  const copy = useAdminCopy().ingestion.datasetSnapshot;
   const [copied, setCopied] = useState(false);
 
   const handleCopy = async () => {
@@ -183,9 +202,12 @@ export function DatasetSnapshotSection({
   selectedSnapshotId,
   onSelectSnapshot,
 }: DatasetSnapshotSectionProps): JSX.Element {
+  const adminCopy = useAdminCopy();
+  const copy = adminCopy.ingestion.datasetSnapshot;
+  const recentCopy = copy.recentSnapshots;
   const { latest, history } = overview;
   const embeddingLabel = latest
-    ? formatEmbeddingSpaceLabel(latest.embeddingSpaceId)
+    ? formatEmbeddingSpaceLabel(latest.embeddingSpaceId, adminCopy)
     : copy.unknownModel;
   const previous = history.length > 1 ? history[1] : null;
   const percentChange =
@@ -225,11 +247,23 @@ export function DatasetSnapshotSection({
 
   const documentValue = formatKpiValue(latest.totalDocuments);
   const chunkValue = formatKpiValue(latest.totalChunks);
-  const characterPrimaryValue = formatCharacterSize(latest.totalCharacters);
-  const characterDetailLabel = formatCharacterCount(latest.totalCharacters);
-  const displayEmbeddingLabel = formatEmbeddingDisplayLabel(embeddingLabel);
+  const characterPrimaryValue = formatCharacterSize(
+    latest.totalCharacters,
+    adminCopy,
+  );
+  const characterDetailLabel = formatCharacterCount(
+    latest.totalCharacters,
+    adminCopy,
+  );
+  const displayEmbeddingLabel = formatEmbeddingDisplayLabel(
+    embeddingLabel,
+    adminCopy,
+  );
 
-  const rawCharDelta = formatSignedCharacterDelta(latest.deltaCharacters);
+  const rawCharDelta = formatSignedCharacterDelta(
+    latest.deltaCharacters,
+    adminCopy,
+  );
   const docDeltaText = combineDeltaAndPct(
     formatDeltaLabel(latest.deltaDocuments),
     previous
@@ -273,7 +307,10 @@ export function DatasetSnapshotSection({
     },
   ];
 
-  const ingestionModeLabel = formatIngestionModeLabel(latest.ingestionMode);
+  const ingestionModeLabel = formatIngestionModeLabel(
+    latest.ingestionMode,
+    adminCopy,
+  );
 
   const primaryMetaItems = [
     {
@@ -471,11 +508,19 @@ export function DatasetSnapshotSection({
           </header>
           <ul className="list-none p-0 m-0">
             {historyList.map((entry, index) => {
-              const snapshotSummary = formatSnapshotRowSummary(entry);
+              const snapshotSummary = formatSnapshotRowSummary(
+                entry,
+                adminCopy,
+              );
               const rowEmbeddingLabel = formatEmbeddingSpaceLabel(
                 entry.embeddingSpaceId,
+                adminCopy,
               );
-              const rowTitle = formatSnapshotRowTitle(entry, rowEmbeddingLabel);
+              const rowTitle = formatSnapshotRowTitle(
+                entry,
+                rowEmbeddingLabel,
+                adminCopy,
+              );
               const deltaParts: Array<{ text: string; positive: boolean }> = [];
               const docLabel = formatDeltaLabel(entry.deltaDocuments);
               if (docLabel) {

@@ -180,8 +180,17 @@ responses, not just the HTML page:
 | --- | --- | --- |
 | `/chat` HTML | 3600 seconds, 60-second SWR | `public-chat-shell-v1` |
 | `/_next/data/<buildId>/chat.json` | 3600 seconds, 60-second SWR | Same |
-| `/api/chat-config` | 60 seconds | Same |
-| `/api/chat-runtime` | 60 seconds | Same |
+| `/api/chat-config` | 3600 seconds, 60-second SWR | Same |
+| `/api/chat-runtime` | 3600 seconds, 60-second SWR | Same |
+
+The settings APIs share the shell's TTL constant rather than a shorter one. The
+availability probe requests `/api/chat-runtime` at an interval well under the
+TTL, so a shorter TTL made every probe a CDN MISS and a function invocation.
+Freshness after an admin save or a `/studio` refresh comes from invalidating
+this tag, not from the TTL. The cost is the same exposure the shell already
+accepts: if an invalidation fails, or a response rendered before a save is
+stored after its invalidation, old public settings can stay cached for up to
+one TTL. Server policy remains authoritative for chat requests.
 
 Query-bearing, authorization, and other private responses are not tagged.
 Notion page ISR, image optimization, conversation responses, and the separately

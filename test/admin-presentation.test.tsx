@@ -26,8 +26,10 @@ import {
   formatTimestamp,
   parseTimestamp,
 } from "@/lib/admin/format";
+import { adminCatalog } from "@/lib/ui-copy/admin";
 import AdminSignInPage from "@/pages/admin/sign-in";
 
+const en = adminCatalog.en;
 const repoRoot = path.resolve(import.meta.dirname, "..");
 const dom = new JSDOM("<!doctype html><html><body></body></html>");
 
@@ -108,7 +110,7 @@ void describe("Admin Console shell (item 19, D18)", () => {
     const links = [...sections.querySelectorAll("a")];
     assert.deepEqual(
       links.map((link) => text(link)),
-      ADMIN_SECTIONS.map((section) => section.label),
+      ADMIN_SECTIONS.map((section) => en.shell.sections[section.labelKey]),
     );
     const current = links.filter((link) => link.hasAttribute("aria-current"));
     assert.equal(current.length, 1);
@@ -259,13 +261,13 @@ void describe("Admin formatter set (item 20)", () => {
       formatTimestamp("not a date"),
       formatDay(null),
       formatClockTime(null),
-      formatDuration(null),
-      formatDuration(-1),
+      formatDuration(null, en),
+      formatDuration(-1, en),
       formatCount(null),
       formatCount(Number.NaN),
-      formatCharacterSize(null),
-      formatCharacterSize(0),
-      formatCharacterCount(undefined),
+      formatCharacterSize(null, en),
+      formatCharacterSize(0, en),
+      formatCharacterCount(undefined, en),
     ]) {
       assert.equal(value, EMPTY_VALUE);
     }
@@ -273,17 +275,17 @@ void describe("Admin formatter set (item 20)", () => {
   });
 
   void test("durations and counts are explicit about zero", () => {
-    assert.equal(formatDuration(0), "0s");
-    assert.equal(formatDuration(65_000), "1m 5s");
+    assert.equal(formatDuration(0, en), "0s");
+    assert.equal(formatDuration(65_000, en), "1m 5s");
     assert.equal(formatCount(12_345), "12,345");
   });
 
   void test("corpus size is labelled in characters, not bytes", () => {
-    assert.equal(formatCharacterSize(950), "950 chars");
-    assert.equal(formatCharacterSize(12_345), "12.3K chars");
-    assert.equal(formatCharacterSize(1_250_000), "1.3M chars");
-    assert.equal(formatCharacterCount(12_345), "12,345 chars");
-    assert.doesNotMatch(formatCharacterSize(5_000_000), /\b(K|M|G)?B\b/);
+    assert.equal(formatCharacterSize(950, en), "950 chars");
+    assert.equal(formatCharacterSize(12_345, en), "12.3K chars");
+    assert.equal(formatCharacterSize(1_250_000, en), "1.3M chars");
+    assert.equal(formatCharacterCount(12_345, en), "12,345 chars");
+    assert.doesNotMatch(formatCharacterSize(5_000_000, en), /\b(K|M|G)?B\b/);
   });
 
   void test("Admin code never calls toLocale*() without a locale or prints --", () => {

@@ -21,7 +21,9 @@ import {
   formatExpectedInterval,
   INGESTION_EXPECTED_INTERVAL_MS,
 } from "@/lib/admin/run-freshness";
+import { adminCatalog } from "@/lib/ui-copy/admin";
 
+const en = adminCatalog.en;
 const HOUR = 60 * 60 * 1000;
 const NOW = Date.parse("2026-12-03T12:00:00Z");
 
@@ -29,15 +31,18 @@ const NOW = Date.parse("2026-12-03T12:00:00Z");
 
 void test("describeReadError keeps the code and message for the details line", () => {
   assert.equal(
-    describeReadError({ code: "42P01", message: "relation does not exist" }),
+    describeReadError(
+      { code: "42P01", message: "relation does not exist" },
+      en,
+    ),
     "42P01: relation does not exist",
   );
-  assert.equal(describeReadError({ message: "timeout" }), "timeout");
-  assert.equal(describeReadError(null), "Unknown error");
+  assert.equal(describeReadError({ message: "timeout" }, en), "timeout");
+  assert.equal(describeReadError(null, en), "Unknown error");
 });
 
 void test("no failures is ok", () => {
-  assert.deepEqual(summarizeReadFailures([], 4, "ingestion data"), {
+  assert.deepEqual(summarizeReadFailures([], 4, "ingestion data", en), {
     kind: "ok",
   });
 });
@@ -45,11 +50,12 @@ void test("no failures is ok", () => {
 void test("some failed reads are a partial state that names what did not load", () => {
   const summary = summarizeReadFailures(
     [
-      toReadFailure("Run history", { message: "timeout" }),
-      toReadFailure("Lifecycle counts", { code: "500", message: "boom" }),
+      toReadFailure("Run history", { message: "timeout" }, en),
+      toReadFailure("Lifecycle counts", { code: "500", message: "boom" }, en),
     ],
     4,
     "ingestion data",
+    en,
   );
   assert.equal(summary.kind, "partial");
   assert.equal(summary.title, "Some ingestion data couldn't be loaded");
@@ -62,9 +68,9 @@ void test("some failed reads are a partial state that names what did not load", 
 
 void test("every read failing is an error state, not a partial one", () => {
   const failures = ["A", "B"].map((source) =>
-    toReadFailure(source, { message: "down" }),
+    toReadFailure(source, { message: "down" }, en),
   );
-  const summary = summarizeReadFailures(failures, 2, "ingestion data");
+  const summary = summarizeReadFailures(failures, 2, "ingestion data", en);
   assert.equal(summary.kind, "error");
   assert.equal(summary.title, "Couldn't load ingestion data");
 });
@@ -94,7 +100,7 @@ void test("a result older than the interval plus grace is stale", () => {
     nowMs: NOW,
   });
   assert.equal(stale.state, "stale");
-  assert.equal(formatAge(stale.ageMs ?? 0), "26h");
+  assert.equal(formatAge(stale.ageMs ?? 0, en), "26h");
 });
 
 void test("no result, or an unparseable one, is unknown", () => {
@@ -106,11 +112,14 @@ void test("no result, or an unparseable one, is unknown", () => {
 });
 
 void test("formatAge and formatExpectedInterval stay compact", () => {
-  assert.equal(formatAge(30 * 1000), "1m");
-  assert.equal(formatAge(45 * 60 * 1000), "45m");
-  assert.equal(formatAge(3 * 24 * HOUR), "3d");
-  assert.equal(formatExpectedInterval(INGESTION_EXPECTED_INTERVAL_MS), "daily");
-  assert.equal(formatExpectedInterval(6 * HOUR), "every 6h");
+  assert.equal(formatAge(30 * 1000, en), "1m");
+  assert.equal(formatAge(45 * 60 * 1000, en), "45m");
+  assert.equal(formatAge(3 * 24 * HOUR, en), "3d");
+  assert.equal(
+    formatExpectedInterval(INGESTION_EXPECTED_INTERVAL_MS, en),
+    "daily",
+  );
+  assert.equal(formatExpectedInterval(6 * HOUR, en), "every 6h");
 });
 
 void test("the expected interval matches the daily ingest cron", () => {
@@ -129,13 +138,19 @@ void test("the expected interval matches the daily ingest cron", () => {
 // --- Item 18: all-clear vs missing ----------------------------------------
 
 void test("zero faults read as an all-clear, missing data stays a dash", () => {
-  assert.deepEqual(formatFaultCount(0), { state: "all-clear", text: "None" });
-  assert.deepEqual(formatFaultCount(null), { state: "missing", text: "—" });
-  assert.deepEqual(formatFaultCount(undefined), {
+  assert.deepEqual(formatFaultCount(0, en), {
+    state: "all-clear",
+    text: "None",
+  });
+  assert.deepEqual(formatFaultCount(null, en), { state: "missing", text: "—" });
+  assert.deepEqual(formatFaultCount(undefined, en), {
     state: "missing",
     text: "—",
   });
-  assert.deepEqual(formatFaultCount(1234), { state: "fault", text: "1,234" });
+  assert.deepEqual(formatFaultCount(1234, en), {
+    state: "fault",
+    text: "1,234",
+  });
 });
 
 void test("formatKpiValue keeps a real zero instead of turning it into a dash", () => {
@@ -172,7 +187,7 @@ void test("listChangedConfigSections names changed sections in page order", () =
   current.telemetry = { ...current.telemetry, sampleRate: 0.5 };
   current.baseSystemPrompt = "Be brief.";
   current.guardrails = { ...current.guardrails, chitchatKeywords: [] };
-  assert.deepEqual(listChangedConfigSections(saved, current), [
+  assert.deepEqual(listChangedConfigSections(saved, current, en), [
     "Core behavior & base prompt",
     "Guardrail keywords & fallbacks",
     "Telemetry",
@@ -186,7 +201,7 @@ void test("an edit that was undone discards nothing", () => {
     numericLimits: { ...makeConfig().numericLimits },
   };
   assert.notEqual(saved, current);
-  assert.deepEqual(listChangedConfigSections(saved, current), []);
+  assert.deepEqual(listChangedConfigSections(saved, current, en), []);
 });
 
 void test("key order alone is not a change", () => {
@@ -197,14 +212,14 @@ void test("key order alone is not a change", () => {
     fallbackChitchat: "Hello",
     chitchatKeywords: ["hi"],
   };
-  assert.deepEqual(listChangedConfigSections(saved, current), []);
+  assert.deepEqual(listChangedConfigSections(saved, current, en), []);
 });
 
 void test("describeDiscardedSections joins names as a sentence", () => {
-  assert.equal(describeDiscardedSections(["Telemetry"]), "Telemetry");
+  assert.equal(describeDiscardedSections(["Telemetry"], en), "Telemetry");
   assert.equal(
-    describeDiscardedSections(["Caching", "Telemetry"]),
+    describeDiscardedSections(["Caching", "Telemetry"], en),
     "Caching and Telemetry",
   );
-  assert.equal(describeDiscardedSections(["A", "B", "C"]), "A, B and C");
+  assert.equal(describeDiscardedSections(["A", "B", "C"], en), "A, B and C");
 });

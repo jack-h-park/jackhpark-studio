@@ -13,11 +13,9 @@ import { CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { StatusPill } from "@/components/ui/status-pill";
 import { cn } from "@/components/ui/utils";
 import { useManualIngestion } from "@/hooks/useManualIngestion";
-import { adminCopy } from "@/lib/ui-copy/admin";
+import { useAdminCopy } from "@/lib/ui-copy/admin/context";
 
 import manualStyles from "./ManualIngestionPanel.module.css";
-
-const copy = adminCopy.ingestion.manualIngestion;
 
 const manualStatusToneMap: Record<
   ReturnType<typeof useManualIngestion>["status"],
@@ -30,18 +28,18 @@ const manualStatusToneMap: Record<
   failed: "danger",
 };
 
-const manualStatusLabels: Record<
-  ReturnType<typeof useManualIngestion>["status"],
-  string
-> = {
-  idle: copy.status.idle,
-  in_progress: copy.status.inProgress,
-  success: copy.status.success,
-  completed_with_errors: copy.status.completedWithErrors,
-  failed: copy.status.failed,
-};
-
 export function ManualIngestionPanel(): JSX.Element {
+  const copy = useAdminCopy().ingestion.manualIngestion;
+  const manualStatusLabels: Record<
+    ReturnType<typeof useManualIngestion>["status"],
+    string
+  > = {
+    idle: copy.status.idle,
+    in_progress: copy.status.inProgress,
+    success: copy.status.success,
+    completed_with_errors: copy.status.completedWithErrors,
+    failed: copy.status.failed,
+  };
   const router = useRouter();
   const ingestion = useManualIngestion();
 

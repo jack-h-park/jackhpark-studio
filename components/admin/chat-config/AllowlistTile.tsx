@@ -1,6 +1,6 @@
 import type { MouseEventHandler, ReactNode } from "react";
 
-import { adminCopy } from "@/lib/ui-copy/admin";
+import { useAdminCopy } from "@/lib/ui-copy/admin/context";
 import { cn } from "@/lib/utils";
 
 type AllowlistTileProps = {
@@ -30,6 +30,7 @@ export function AllowlistTile({
   disabled = false,
   className,
 }: AllowlistTileProps) {
+  const adminCopy = useAdminCopy();
   return (
     <button
       type="button"

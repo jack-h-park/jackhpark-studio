@@ -28,7 +28,7 @@ import {
   PERSONA_TYPE_OPTIONS,
   SOURCE_TYPE_OPTIONS,
 } from "@/lib/rag/metadata";
-import { adminCopy } from "@/lib/ui-copy/admin";
+import { useAdminCopy } from "@/lib/ui-copy/admin/context";
 import { cn } from "@/lib/utils";
 import styles from "@/pages/admin/documents.module.css";
 
@@ -36,9 +36,6 @@ type ActiveFilterDescriptor = {
   display: string;
   full: string;
 };
-
-const copy = adminCopy.documents.filters;
-const visibilityCopy = adminCopy.documents.visibility;
 
 const FILTER_TOKEN_LIMIT = 3;
 
@@ -77,6 +74,9 @@ export function DocumentsFilterPanel({
   onSubmit,
   onReset,
 }: DocumentsFilterPanelProps): JSX.Element {
+  const adminCopy = useAdminCopy();
+  const copy = adminCopy.documents.filters;
+  const visibilityCopy = adminCopy.documents.visibility;
   const trimmedQuery = query.trim();
 
   const activeFilters = useMemo(() => {
@@ -126,7 +126,16 @@ export function DocumentsFilterPanel({
     }
 
     return filtersList;
-  }, [docType, isPublic, personaType, sourceType, statusFilter, trimmedQuery]);
+  }, [
+    copy,
+    docType,
+    isPublic,
+    personaType,
+    sourceType,
+    statusFilter,
+    trimmedQuery,
+    visibilityCopy,
+  ]);
 
   const visibleFilters = activeFilters.slice(0, FILTER_TOKEN_LIMIT);
   const overflowFilters = activeFilters.slice(FILTER_TOKEN_LIMIT);
@@ -251,7 +260,10 @@ export function DocumentsFilterPanel({
         >
           {(["active", "missing", "archived", "soft_deleted"] as const).map(
             (value) => {
-              const option = { value, label: formatStatusLabel(value) };
+              const option = {
+                value,
+                label: formatStatusLabel(value, adminCopy),
+              };
               const isChecked = statusFilter.includes(option.value);
               return (
                 <button

@@ -11,9 +11,7 @@ import {
   formatFaultCount,
   formatKpiValue,
 } from "@/lib/admin/ingestion-formatters";
-import { adminCopy } from "@/lib/ui-copy/admin";
-
-const copy = adminCopy.ingestion.lifecycleSummary;
+import { useAdminCopy } from "@/lib/ui-copy/admin/context";
 
 type LifecycleSummaryProps = {
   /** Null when the read failed: the counts are unknown, never zero. */
@@ -25,6 +23,7 @@ export function LifecycleSummarySection({
   summary,
   recentWindowLabel,
 }: LifecycleSummaryProps): JSX.Element {
+  const copy = useAdminCopy().ingestion.lifecycleSummary;
   return (
     <section className="ai-card space-y-4 p-5">
       <CardHeader className="gap-1">
@@ -55,8 +54,10 @@ function LifecycleTiles({
   summary: LifecycleSummary;
   recentWindowLabel: string;
 }): JSX.Element {
-  const missing = formatFaultCount(summary.recentMissingCount);
-  const auth = formatFaultCount(summary.recentAuthErrorCount);
+  const adminCopy = useAdminCopy();
+  const copy = adminCopy.ingestion.lifecycleSummary;
+  const missing = formatFaultCount(summary.recentMissingCount, adminCopy);
+  const auth = formatFaultCount(summary.recentAuthErrorCount, adminCopy);
   const tiles = [
     {
       key: "missing",

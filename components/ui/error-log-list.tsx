@@ -1,15 +1,16 @@
 import type { ErrorLogEntry } from "@/lib/admin/ingestion-runs";
+import { useAdminCopy } from "@/lib/ui-copy/admin/context";
 
 type ErrorLogListProps = {
   logs: ErrorLogEntry[];
 };
 
+/** Admin's run error log (used only under /admin/ingestion). */
 export function ErrorLogList({ logs }: ErrorLogListProps) {
+  const copy = useAdminCopy().ingestion.errorLog;
   if (logs.length === 0) {
     return (
-      <p className="text-sm text-[color:var(--ai-text-muted)]">
-        No error logs recorded.
-      </p>
+      <p className="text-sm text-[color:var(--ai-text-muted)]">{copy.empty}</p>
     );
   }
 

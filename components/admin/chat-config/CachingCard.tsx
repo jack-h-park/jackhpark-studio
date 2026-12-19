@@ -8,9 +8,7 @@ import {
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { adminCopy } from "@/lib/ui-copy/admin";
-
-const copy = adminCopy.chatConfig.caching;
+import { useAdminCopy } from "@/lib/ui-copy/admin/context";
 
 export type CachingCardProps = {
   cache: AdminChatConfig["cache"];
@@ -23,6 +21,7 @@ export function CachingCard({
   isFormBusy,
   updateConfig,
 }: CachingCardProps) {
+  const copy = useAdminCopy().chatConfig.caching;
   const handleResponseCacheTtlChange = (nextValue: string) => {
     updateConfig((prev) => ({
       ...prev,

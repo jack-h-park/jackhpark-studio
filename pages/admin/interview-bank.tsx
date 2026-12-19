@@ -16,30 +16,30 @@ import { DashboardStatTile } from "@/components/ui/dashboard-stat-tile";
 import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
 import { StatusPill } from "@/components/ui/status-pill";
 import {
+  type AdminLocaleProps,
+  readAdminLocale,
+} from "@/lib/admin/request-locale";
+import {
   type InterviewBankPreviewEntry,
   previewInterviewBank,
 } from "@/lib/rag/sources/interview-bank";
 import { adminTabTitle } from "@/lib/tab-title";
-import { adminCopy } from "@/lib/ui-copy/admin";
+import { type AdminCopy } from "@/lib/ui-copy/admin";
+import { useAdminCopy } from "@/lib/ui-copy/admin/context";
 import { cn } from "@/lib/utils";
 
-const copy = adminCopy.interviewBank;
-const PAGE_NAME = copy.page;
-const PAGE_TAB_TITLE = adminTabTitle(PAGE_NAME);
-const PAGE_QUESTION = copy.subtitle;
-
 // The adapter's reason slugs, mapped onto their catalog entries.
-const REASON_COPY: Record<string, { label: string; hint: string }> = {
-  "status-not-publishable": copy.reasons.statusNotPublishable,
-  "not-opted-in": copy.reasons.notOptedIn,
-  "no-question": copy.reasons.noQuestion,
-  "no-answer-sections": copy.reasons.noAnswerSections,
-  "confidential-name": copy.reasons.confidentialName,
-};
-
-const REASON_LABEL: Record<string, string> = Object.fromEntries(
-  Object.entries(REASON_COPY).map(([reason, entry]) => [reason, entry.label]),
-);
+function reasonCopy(
+  copy: AdminCopy["interviewBank"],
+): Record<string, { label: string; hint: string }> {
+  return {
+    "status-not-publishable": copy.reasons.statusNotPublishable,
+    "not-opted-in": copy.reasons.notOptedIn,
+    "no-question": copy.reasons.noQuestion,
+    "no-answer-sections": copy.reasons.noAnswerSections,
+    "confidential-name": copy.reasons.confidentialName,
+  };
+}
 
 // Categories are slugs in the frontmatter ("ai-security-enterprise-risk-and-operations").
 // The longest is 42 characters, so the column is sized to hold it on one line.
@@ -51,11 +51,7 @@ function humanizeCategory(value: string | null): string {
     .replaceAll(/\b(ai|pm)\b/gi, (word) => word.toUpperCase());
 }
 
-const REASON_HINT: Record<string, string> = Object.fromEntries(
-  Object.entries(REASON_COPY).map(([reason, entry]) => [reason, entry.hint]),
-);
-
-type PageProps = {
+type PageProps = AdminLocaleProps & {
   entries: InterviewBankPreviewEntry[];
   total: number;
   eligible: number;
@@ -68,6 +64,21 @@ export default function InterviewBankPage({
   eligible,
   error,
 }: PageProps): JSX.Element {
+  const copy = useAdminCopy().interviewBank;
+  const PAGE_NAME = copy.page;
+  const PAGE_TAB_TITLE = adminTabTitle(PAGE_NAME);
+  const PAGE_QUESTION = copy.subtitle;
+  const { REASON_LABEL, REASON_HINT } = useMemo(() => {
+    const entries = Object.entries(reasonCopy(copy));
+    return {
+      REASON_LABEL: Object.fromEntries(
+        entries.map(([reason, entry]) => [reason, entry.label]),
+      ) as Record<string, string>,
+      REASON_HINT: Object.fromEntries(
+        entries.map(([reason, entry]) => [reason, entry.hint]),
+      ) as Record<string, string>,
+    };
+  }, [copy]);
   const [expanded, setExpanded] = useState<string | null>(null);
 
   const heldBack = total - eligible;
@@ -183,7 +194,7 @@ export default function InterviewBankPage({
         },
       },
     ],
-    [expanded],
+    [REASON_LABEL, copy, expanded],
   );
 
   return (
@@ -281,7 +292,10 @@ export default function InterviewBankPage({
   );
 }
 
-export const getServerSideProps: GetServerSideProps<PageProps> = async () => {
+export const getServerSideProps: GetServerSideProps<PageProps> = async (
+  context,
+) => {
+  const { adminLocale } = readAdminLocale(context.req);
   // Rendered on the server so the page arrives with its data. The bank is ~46 files fetched
   // from GitHub; doing that after paint left the table empty for seconds.
   let entries: InterviewBankPreviewEntry[] = [];
@@ -299,6 +313,6 @@ export const getServerSideProps: GetServerSideProps<PageProps> = async () => {
   }
 
   return {
-    props: { entries, total, eligible, error },
+    props: { entries, total, eligible, error, adminLocale },
   };
 };

@@ -16,15 +16,13 @@ import {
   type LlmModelId,
   type RankerId,
 } from "@/lib/shared/models";
-import { adminCopy } from "@/lib/ui-copy/admin";
+import { useAdminCopy } from "@/lib/ui-copy/admin/context";
 import {
   type AdminChatConfig,
   type AdminChatRuntimeMeta,
   type AdminNumericLimit,
   type SessionChatConfigPreset,
 } from "@/types/chat-config";
-
-const copy = adminCopy.chatConfig;
 
 export type SaveStatus = "idle" | "saving" | "success" | "error";
 type SaveConfigResponse = {
@@ -62,11 +60,6 @@ const clamp = (value: number, min: number, max: number) =>
 const clampWeight = (value: number) =>
   clamp(Number.isFinite(value) ? value : 0, RAG_WEIGHT_MIN, RAG_WEIGHT_MAX);
 
-export const numericLimitLabels: Record<
-  keyof AdminChatConfig["numericLimits"],
-  string
-> = copy.numericLimits.labels;
-
 export const presetDisplayNames: Record<PresetKey, string> = PRESET_LABELS;
 
 export const presetDisplayOrder: PresetKey[] = PRESET_DISPLAY_ORDER;
@@ -88,6 +81,8 @@ export function useAdminChatConfig({
   lastUpdatedAt,
   runtimeMeta,
 }: UseAdminChatConfigParams) {
+  const adminCopy = useAdminCopy();
+  const copy = adminCopy.chatConfig;
   const [config, setConfig] = useState<AdminChatConfig>(() => ({
     ...adminConfig,
   }));
@@ -115,6 +110,10 @@ export function useAdminChatConfig({
   );
 
   const numericLimitErrors = useMemo(() => {
+    const numericLimitLabels: Record<
+      keyof AdminChatConfig["numericLimits"],
+      string
+    > = copy.numericLimits.labels;
     const errors: string[] = [];
     for (const [key, limit] of Object.entries(config.numericLimits)) {
       const parsedKey = key as keyof AdminChatConfig["numericLimits"];
@@ -143,7 +142,7 @@ export function useAdminChatConfig({
       }
     }
     return errors;
-  }, [config.numericLimits]);
+  }, [config.numericLimits, copy]);
 
   const hasNumericErrors = numericLimitErrors.length > 0;
 
@@ -152,8 +151,10 @@ export function useAdminChatConfig({
   const hasUnsavedChanges = savedSnapshot !== config;
   const changedSections = useMemo(
     () =>
-      hasUnsavedChanges ? listChangedConfigSections(savedSnapshot, config) : [],
-    [hasUnsavedChanges, savedSnapshot, config],
+      hasUnsavedChanges
+        ? listChangedConfigSections(savedSnapshot, config, adminCopy)
+        : [],
+    [hasUnsavedChanges, savedSnapshot, config, adminCopy],
   );
 
   const handleSave = async () => {
