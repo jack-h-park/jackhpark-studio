@@ -8,7 +8,7 @@ const nextRequire = createRequire(require.resolve("next/package.json"));
 void test("installs the patched Next release for image and Server Actions advisories", () => {
   const nextPackage = require("next/package.json") as { version: string };
 
-  assert.equal(nextPackage.version, "15.5.28");
+  assert.equal(nextPackage.version, "15.5.29");
 });
 
 void test("Next resolves the retained Sharp image mitigation", () => {
