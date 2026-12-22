@@ -66,10 +66,21 @@ for (const [consumer, consumerRequire] of [
     // Six fragments previously generated 64 alternatives despite the limit.
     // Keep this input small: the test must not itself create a denial of service.
     const pattern = `root/${"**/../a/b/".repeat(6)}leaf`;
-    const result = new matcher.Minimatch(pattern, {
-      optimizationLevel: 2,
-      braceExpandMax: 8,
-    });
+    // minimatch 11.0.1-11.0.4 truncates to the budget; 11.0.5 and later
+    // refuse the pattern with a RangeError. Both keep the work bounded.
+    let result: Matcher;
+    try {
+      result = new matcher.Minimatch(pattern, {
+        optimizationLevel: 2,
+        braceExpandMax: 8,
+      });
+    } catch (err) {
+      assert.ok(
+        err instanceof RangeError && /too many patterns/.test(err.message),
+        `unexpected preprocessing failure: ${String(err)}`,
+      );
+      return;
+    }
     assert.ok(
       result.globParts.length <= 8,
       "glob preprocessing exceeded its expansion budget",
