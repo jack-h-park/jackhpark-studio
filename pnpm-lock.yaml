@@ -35,7 +35,7 @@ overrides:
   sharp@0: 0.35.5
   shell-quote: 1.11.0
   uuid@10: 11.1.1
-  ws@7: 7.5.11
+  ws@7: 7.5.14
   ws@8: 8.23.0
   zod@4: 4.6.6
 
@@ -4034,7 +4034,7 @@ packages:
       '@opentelemetry/exporter-trace-otlp-proto': '*'
       '@opentelemetry/sdk-trace-base': '*'
       openai: '*'
-      ws: 7.5.11
+      ws: 7.5.14
     peerDependenciesMeta:
       '@opentelemetry/api':
         optional: true
@@ -5694,8 +5694,8 @@ packages:
   wrappy@1.0.2:
     resolution: {integrity: sha512-l4Sp/DRseor9wL6EvV2+TuQn63dMkPjZ/sp9XkghTEbV9KlPS1xUsZ3u7/IQO4wxtcFB4bgpQPRcR3QCvezPcQ==}
 
-  ws@7.5.11:
-    resolution: {integrity: sha512-zS54Oen9bITtp7kp2XM3AydrCIq1D+HwJOuH+c+e4LfpL/lotP5osijd+UoMnxwAam1GN8R4KtLAyIrIcBNpiA==}
+  ws@7.5.14:
+    resolution: {integrity: sha512-u9Oi2nQ8SZnTUAf6spLLKF5TyqoG3Nbbrd4ai6Sjo4P24bycDewhQqtNMIg4bFpnpH/TD4qk4IuAVhT0HIIqug==}
     engines: {node: '>=8.3.0'}
     peerDependencies:
       bufferutil: ^4.0.1
@@ -11026,7 +11026,7 @@ snapshots:
       opener: 1.5.2
       picocolors: 1.1.1
       sirv: 2.0.4
-      ws: 7.5.11
+      ws: 7.5.14
     transitivePeerDependencies:
       - bufferutil
       - utf-8-validate
@@ -11144,7 +11144,7 @@ snapshots:
   wrappy@1.0.2:
     optional: true
 
-  ws@7.5.11: {}
+  ws@7.5.14: {}
 
   ws@8.23.0: {}
 
