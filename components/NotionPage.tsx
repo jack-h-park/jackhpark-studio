@@ -34,7 +34,6 @@ import { NotionPageRenderer } from "./NotionPageRenderer";
 import { Page404 } from "./Page404";
 import { PageAside } from "./PageAside";
 import { PageHead } from "./PageHead";
-import { SidePeek } from "./SidePeek";
 
 // --- Gallery preview eligibility -------------------------------------------
 // Limit image-preview modal to specific inline database (collection) IDs only.
@@ -119,6 +118,13 @@ const ChatFloatingWidget = dynamic(
     ),
   { ssr: false },
 );
+
+// The peek panel renders nothing until a visitor opens it, but its static
+// import made every server cold start evaluate framer-motion. It stays mounted
+// from the first client render so the open and close animations are unchanged.
+const SidePeek = dynamic(() => import("./SidePeek").then((m) => m.SidePeek), {
+  ssr: false,
+});
 
 // These body renderers mount under the client-only frame. Server preloading
 // them would evaluate their vendors even for an empty Notion frame.
