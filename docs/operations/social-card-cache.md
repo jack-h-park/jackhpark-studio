@@ -47,9 +47,17 @@ query, so `/social-card/<id>?id=…` is served from the same entry as
 
 ## Manual Refresh
 
-Cards do not follow the six-hour page ISR window. An edit to a page's title,
+Cards do not follow the page ISR windows. An edit to a page's title,
 cover, Social Image, Author or publish date reaches its card only through the
 Admin public page refresh or the next production deployment.
+
+Pages themselves regenerate passively every seven days under `/[pageId]` and
+every six hours on `/studio` (`lib/server/public-page-isr.ts`). Admin save and
+the manual refresh are on-demand and take effect at once. A page edited
+directly in Notion therefore needs a manual refresh to appear sooner than
+seven days, and a listing or gallery page needs a manual refresh after a new
+entry is published under it. A slug that resolved to no page is cached as a
+404 for one hour only.
 
 A refresh of one page path revalidates the page, then, for `/studio`, the
 shared navigation header and the public chat shell, and last the page's card
@@ -76,7 +84,8 @@ stage, so the card was not refreshed in that case.
 ## Accepted Trade-offs
 
 - A Notion edit without a manual refresh keeps the old card until the next
-  deployment, while the page itself updates within six hours.
+  deployment, while the page itself updates within seven days (six hours on
+  `/studio`).
 - The one-year `max-age` is unchanged from the previous route, so a browser or
   crawler that honours it can keep an old card after a refresh.
 - Each distinct malformed id stores one small 404 for the rest of the
