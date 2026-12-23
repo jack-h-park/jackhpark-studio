@@ -1,6 +1,7 @@
 import type { NextApiRequest, NextApiResponse } from "next";
 import { parsePageId } from "notion-utils";
 
+import { withIngestionDeadline } from "../../../lib/admin/ingestion-deadline";
 import {
   type ManualIngestionEvent,
   type ManualIngestionRequest,
@@ -170,12 +171,15 @@ function validateBody(body: ManualIngestionBody): ManualIngestionRequest {
 
 export const config = {
   runtime: "nodejs",
+  // Keep in step with lib/admin/ingestion-deadline.ts.
+  maxDuration: 800,
 };
 
 export default async function handler(
   req: NextApiRequest,
   res: NextApiResponse,
 ): Promise<void> {
+  const startedAt = Date.now();
   const admin = await requireAdminApiAccess(req, res);
   if (!admin) {
     return;
@@ -230,7 +234,7 @@ export default async function handler(
   req.on("close", close);
 
   try {
-    await runManualIngestion(request, send);
+    await runManualIngestion(withIngestionDeadline(request, startedAt), send);
     auditAdminMutation({
       ...admin,
       action: "start",

@@ -8,12 +8,20 @@ import type {
   NotionHeaderCacheErrorCode,
 } from "@/lib/server/notion-header-error";
 import { isAllowedAdminEmail } from "@/lib/admin/auth";
+import {
+  ADMIN_GATEWAY_ORIGIN,
+  ADMIN_GATEWAY_SECRET_HEADER,
+  resolveAdminGatewayActor,
+} from "@/lib/admin/gateway-auth";
 import { dbLogger } from "@/lib/logging/logger";
 import { authOptions } from "@/lib/server/auth";
+
+export type AdminAccessPath = "gateway" | "google";
 
 export type AdminAuthContext = {
   actorEmail: string;
   requestId: string;
+  via: AdminAccessPath;
 };
 
 export type AdminMutationResult = "success" | "failure";
@@ -43,11 +51,22 @@ function getHeaderValue(
   return typeof value === "string" ? value : null;
 }
 
+function getGatewayActor(req: NextApiRequest): string | null {
+  return resolveAdminGatewayActor(
+    getHeaderValue(req.headers, ADMIN_GATEWAY_SECRET_HEADER),
+  );
+}
+
 export async function requireAdminApiAccess(
   req: NextApiRequest,
   res: NextApiResponse,
 ): Promise<AdminAuthContext | null> {
   const requestId = getRequestId(req);
+  const gatewayActor = getGatewayActor(req);
+  if (gatewayActor) {
+    return { actorEmail: gatewayActor, requestId, via: "gateway" };
+  }
+
   try {
     const session = await getServerSession(req, res, authOptions);
     const actorEmail = session?.user?.email;
@@ -55,7 +74,7 @@ export async function requireAdminApiAccess(
       typeof actorEmail === "string" &&
       isAllowedAdminEmail(actorEmail, process.env.ADMIN_GOOGLE_EMAIL)
     ) {
-      return { actorEmail, requestId };
+      return { actorEmail, requestId, via: "google" };
     }
   } catch {
     // Treat unavailable or invalid OIDC sessions as unauthenticated.
@@ -68,6 +87,7 @@ export async function requireAdminApiAccess(
 export function auditAdminMutation(input: {
   actorEmail: string;
   requestId: string;
+  via: AdminAccessPath;
   action: string;
   target: string;
   result: AdminMutationResult;
@@ -81,6 +101,7 @@ export function auditAdminMutation(input: {
 }): void {
   dbLogger.info("admin:mutation", {
     actor: input.actorEmail,
+    via: input.via,
     action: input.action,
     target: input.target,
     result: input.result,
@@ -143,6 +164,19 @@ export function requireSameOriginMutation(
   }
 
   const origin = getHeaderValue(req.headers, "origin");
+
+  // Through the gateway the device is the credential and there is no cookie, so
+  // any page open on that device can send a request here, and sibling apps on
+  // the private domain count as same-site. Only the exact origin separates them,
+  // and a missing one proves nothing.
+  if (getGatewayActor(req)) {
+    if (origin !== ADMIN_GATEWAY_ORIGIN) {
+      res.status(403).json({ error: "Cross-origin mutation rejected." });
+      return false;
+    }
+    return true;
+  }
+
   if (!origin) {
     return true;
   }
