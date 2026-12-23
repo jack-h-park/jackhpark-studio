@@ -1,53 +1,61 @@
-import "dotenv/config";
+/**
+ * Checks who can open Admin, without using any credential.
+ *
+ *   default             the public address: everything is refused to a visitor
+ *   SMOKE_VIA_GATEWAY=1 the private gateway, run from the owner's device:
+ *                       pages and APIs open without signing in
+ */
+const viaGateway = process.env.SMOKE_VIA_GATEWAY === "1";
+const baseUrl =
+  process.env.SMOKE_BASE_URL ||
+  (viaGateway ? "https://admin.jackpark.me" : "http://localhost:3000");
 
-const baseUrl = process.env.SMOKE_BASE_URL || "http://localhost:3000";
+const PAGES = [
+  "/admin/ingestion",
+  "/admin/documents",
+  "/admin/interview-bank",
+  "/admin/chat-config",
+];
+const API = "/api/admin/ingestion-runs";
 
-const smokeUser =
-  process.env.SMOKE_ADMIN_USER || process.env.ADMIN_DASH_USER || "";
-const smokePass =
-  process.env.SMOKE_ADMIN_PASS || process.env.ADMIN_DASH_PASS || "";
+const FORGED = { "x-admin-gateway-secret": "forged".repeat(10) };
 
-function buildBasicAuthHeader() {
-  if (!smokeUser || !smokePass) return null;
-  const token = Buffer.from(`${smokeUser}:${smokePass}`).toString("base64");
-  return `Basic ${token}`;
-}
+const opens = (response) => response.status === 200;
+const redirectsToSignIn = (response) =>
+  response.status === 307 &&
+  (response.headers.get("location") ?? "").includes("/admin/sign-in");
+const isUnauthorized = (response) => response.status === 401;
 
-const routes = ["/admin/documents", "/admin/ingestion"];
+const checks = viaGateway
+  ? [...PAGES, API].map((path) => ({ path, expected: opens }))
+  : [
+      { path: "/admin/sign-in", expected: opens },
+      ...[undefined, FORGED].flatMap((headers) => [
+        ...PAGES.map((path) => ({
+          path,
+          headers,
+          expected: redirectsToSignIn,
+        })),
+        { path: API, headers, expected: isUnauthorized },
+      ]),
+    ];
 
-async function fetchRoute(path) {
-  const url = new URL(path, baseUrl).toString();
-  const authHeader = buildBasicAuthHeader();
-  const response = await fetch(url, {
-    headers: {
-      "User-Agent": "admin-pages-smoke",
-      ...(authHeader ? { Authorization: authHeader } : {}),
-    },
-  });
-  if (!response.ok) {
-    throw new Error(`${path} returned ${response.status}`);
-  }
-  return response.status;
-}
-
-async function run() {
-  const failures = [];
-  for (const route of routes) {
+const results = await Promise.all(
+  checks.map(async ({ path, headers, expected }) => {
+    const label = headers ? `${path} (forged gateway header)` : path;
     try {
-      await fetchRoute(route);
-      console.log(`[smoke] ok ${route}`);
+      const response = await fetch(new URL(path, baseUrl), {
+        headers: { "User-Agent": "admin-pages-smoke", ...headers },
+        redirect: "manual",
+      });
+      return { label, ok: expected(response), detail: response.status };
     } catch (error) {
-      failures.push({ route, error });
-      console.error(`[smoke] failed ${route}`, error);
+      return { label, ok: false, detail: String(error) };
     }
-  }
+  }),
+);
 
-  if (failures.length > 0) {
-    process.exitCode = 1;
-  }
+for (const { label, ok, detail } of results) {
+  console.log(`[smoke] ${ok ? "ok" : "FAILED"} ${label} ${detail}`);
 }
-
-run().catch((error) => {
-  console.error("[smoke] unexpected error", error);
-  process.exitCode = 1;
-});
+if (results.some(({ ok }) => !ok)) process.exitCode = 1;

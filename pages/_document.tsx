@@ -18,7 +18,10 @@ import {
   isAdminPath,
 } from "@/lib/ui-copy/admin/locale";
 
-type DocumentProps = DocumentInitialProps & { lang: AdminLocale };
+type DocumentProps = DocumentInitialProps & {
+  lang: AdminLocale;
+  onAdmin: boolean;
+};
 
 export default class MyDocument extends Document<DocumentProps> {
   /**
@@ -32,10 +35,11 @@ export default class MyDocument extends Document<DocumentProps> {
     ctx: DocumentContext,
   ): Promise<DocumentProps> {
     const initialProps = await Document.getInitialProps(ctx);
-    const lang = isAdminPath(ctx.pathname)
+    const onAdmin = isAdminPath(ctx.pathname);
+    const lang = onAdmin
       ? adminLocaleFromCookieHeader(ctx.req?.headers.cookie)
       : DEFAULT_ADMIN_LOCALE;
-    return { ...initialProps, lang };
+    return { ...initialProps, lang, onAdmin };
   }
 
   override render() {
@@ -68,7 +72,7 @@ export default class MyDocument extends Document<DocumentProps> {
 
             <link rel="manifest" href="/manifest.json" />
 
-            <GoogleAnalyticsBootstrap />
+            {!this.props.onAdmin && <GoogleAnalyticsBootstrap />}
           </Head>
 
           <body>

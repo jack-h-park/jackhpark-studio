@@ -35,14 +35,16 @@ export default function App({ Component, pageProps }: AppProps) {
     document.body.classList.add(`notion-polish-${notionPolishProfile}`);
   }, []);
 
-  useSiteAnalytics(router.events);
-
   // Admin pages return `adminLocale` from getServerSideProps; public pages
   // return none and are never rendered in it (shared guidelines § 4, D1).
   const onAdmin = isAdminPath(router.pathname);
   const adminLocale = onAdmin
     ? parseAdminLocale((pageProps as { adminLocale?: unknown }).adminLocale)
     : "en";
+
+  // Admin is an operating tool: its paths and hostname stay out of the public
+  // site's analytics.
+  useSiteAnalytics(router.events, true, !onAdmin);
 
   // `_document` sets <html lang> on the first response only; keep it in step
   // across client-side navigation into, out of and within Admin.

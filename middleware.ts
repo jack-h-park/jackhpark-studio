@@ -2,6 +2,10 @@ import { type NextRequest, NextResponse } from "next/server";
 import { getToken } from "next-auth/jwt";
 
 import { isAllowedAdminEmail } from "@/lib/admin/auth";
+import {
+  ADMIN_GATEWAY_SECRET_HEADER,
+  resolveAdminGatewayActor,
+} from "@/lib/admin/gateway-auth";
 
 export const config = {
   /*
@@ -17,6 +21,10 @@ export const config = {
 
 export async function middleware(req: NextRequest) {
   if (req.nextUrl.pathname === "/admin/sign-in") {
+    return NextResponse.next();
+  }
+
+  if (resolveAdminGatewayActor(req.headers.get(ADMIN_GATEWAY_SECRET_HEADER))) {
     return NextResponse.next();
   }
 

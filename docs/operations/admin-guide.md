@@ -14,7 +14,16 @@ The callback URI must exactly match the URI registered in Google Cloud Console. 
 
 Use the `Sign out` control in the shared admin navigation to end the Google session. After sign-out, browser navigation to an admin page returns to `/admin/sign-in`, and admin API requests return `401`.
 
-Successful and failed state-changing administrator requests are recorded through the unified database logger with the authenticated actor, action, logical target, result, and request ID. Request bodies, source URLs, cookies, and credentials are intentionally excluded.
+### Access through the private gateway
+
+Admin can also be served at `https://admin.jackpark.me`, a private gateway (configured outside this repository) that admits only the owner's own devices and forwards to this deployment. The gateway adds a shared secret in the `x-admin-gateway-secret` header; `middleware.ts` and `requireAdminApiAccess` accept a request that carries it, without a Google session.
+
+- `ADMIN_GATEWAY_SECRET` holds the secret. Unset, or shorter than 32 characters, turns this way in off. Google sign-in is unaffected either way and remains the way in when the gateway is down.
+- To rotate, set the new value and move the old one to `ADMIN_GATEWAY_SECRET_PREVIOUS`, redeploy, update the gateway, then remove the previous value and redeploy.
+- If the secret leaks, unset both variables and redeploy first, then rotate. Its holder would otherwise have full Admin access.
+- State-changing requests through the gateway must carry `Origin: https://admin.jackpark.me` exactly. There is no login cookie on this path, so a missing origin is refused.
+
+Successful and failed state-changing administrator requests are recorded through the unified database logger with the authenticated actor, the way in (`gateway` or `google`), action, logical target, result, and request ID. Request bodies, source URLs, cookies, and credentials are intentionally excluded.
 
 Do not commit Google credentials or `NEXTAUTH_SECRET`. Preview deployments should not be treated as production-ready administrator entry points until their access policy has been confirmed.
 
@@ -73,6 +82,8 @@ it, so this is for when you have just opted a card in and do not want to wait.
 Use this panel to trigger an ingest on demand, so new content reaches the vector database
 without waiting for the daily scheduled run. It pulls from the source through the same
 `runManualIngestion` path as every other trigger.
+
+A run stops starting new pages shortly before the 800-second function limit. The log then says how many pages were not reached, and the next run continues from there.
 
 #### Modes
 

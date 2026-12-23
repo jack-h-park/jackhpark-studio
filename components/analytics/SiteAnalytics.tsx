@@ -48,8 +48,11 @@ export const event = ({ action, category, label, value }: GTagEvent) => {
 export function useSiteAnalytics(
   events?: NextRouter["events"],
   loadGoogle = true,
+  enabled = true,
 ) {
   useEffect(() => {
+    if (!enabled) return;
+
     // Google Analytics
     const handleRouteChange = (url: string) => {
       if (GA_TRACKING_ID) {
@@ -82,11 +85,12 @@ export function useSiteAnalytics(
       events?.off("routeChangeComplete", onRouteChangeComplete);
       events?.off("routeChangeComplete", handleRouteChange);
     };
-  }, [events]);
+  }, [events, enabled]);
 
   useEffect(() => {
-    if (loadGoogle) return installGoogleAnalyticsLoader(GA_TRACKING_ID);
-  }, [loadGoogle]);
+    if (enabled && loadGoogle)
+      return installGoogleAnalyticsLoader(GA_TRACKING_ID);
+  }, [enabled, loadGoogle]);
 }
 
 export default function SiteAnalytics() {
