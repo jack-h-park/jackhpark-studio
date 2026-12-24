@@ -9,7 +9,9 @@ export default [
     // (git-excluded local worktrees) sit inside this directory but aren't
     // this project's source either -- without this, a vendored/minified
     // Obsidian plugin bundle alone produced ~45,800 lint "errors".
-    ignores: ["instrumentation.js", "public/decks/**", ".obsidian/**", ".claude/**"],
+    ignores: ["instrumentation.js", "public/decks/**", ".obsidian/**", ".claude/**",
+      // Unchanged copies of the shared Studio UX kit, compared byte for byte.
+      "components/studio-ui/**", "lib/studio-ui/**"],
   },
   ...config,
   {

@@ -9,6 +9,12 @@ export const shellCopyKo: Messages<typeof shellCopy> = {
   breadcrumbAriaLabel: "이동 경로",
   sectionsAriaLabel: "Admin 섹션",
   signOut: "로그아웃",
+  studioBar: {
+    appName: "jackhpark.com Admin",
+    externalTools: "외부 도구",
+    listFailed: "앱 목록을 불러오지 못했습니다.",
+    openLauncher: "Launcher 열기",
+  },
   loadingPage: "페이지 불러오는 중…",
   sections: {
     ingestion: "수집",

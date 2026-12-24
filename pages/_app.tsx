@@ -13,6 +13,7 @@ import { ChatPromotionSessionProvider } from "@/components/chat/context/ChatProm
 import { DarkModeProvider } from "@/components/DarkModeProvider";
 import { NavigationProgress } from "@/components/NavigationProgress";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { AdminGatewayProvider } from "@/lib/admin/gateway-context";
 import { notionPolishProfile } from "@/lib/config";
 import { geistMono, geistSans } from "@/lib/fonts";
 import { AdminLocaleProvider } from "@/lib/ui-copy/admin/context";
@@ -42,6 +43,10 @@ export default function App({ Component, pageProps }: AppProps) {
     ? parseAdminLocale((pageProps as { adminLocale?: unknown }).adminLocale)
     : "en";
 
+  const adminViaGateway =
+    onAdmin &&
+    (pageProps as { adminViaGateway?: unknown }).adminViaGateway === true;
+
   // Admin is an operating tool: its paths and hostname stay out of the public
   // site's analytics.
   useSiteAnalytics(router.events, true, !onAdmin);
@@ -67,7 +72,9 @@ export default function App({ Component, pageProps }: AppProps) {
         <TooltipProvider>
           <NavigationProgress />
           <AdminLocaleProvider locale={adminLocale}>
-            <Component {...pageProps} />
+            <AdminGatewayProvider viaGateway={adminViaGateway}>
+              <Component {...pageProps} />
+            </AdminGatewayProvider>
           </AdminLocaleProvider>
         </TooltipProvider>
       </ChatPromotionSessionProvider>

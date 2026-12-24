@@ -295,7 +295,7 @@ export default function InterviewBankPage({
 export const getServerSideProps: GetServerSideProps<PageProps> = async (
   context,
 ) => {
-  const { adminLocale } = readAdminLocale(context.req);
+  const { adminLocale, adminViaGateway } = readAdminLocale(context.req);
   // Rendered on the server so the page arrives with its data. The bank is ~46 files fetched
   // from GitHub; doing that after paint left the table empty for seconds.
   let entries: InterviewBankPreviewEntry[] = [];
@@ -313,6 +313,6 @@ export const getServerSideProps: GetServerSideProps<PageProps> = async (
   }
 
   return {
-    props: { entries, total, eligible, error, adminLocale },
+    props: { entries, total, eligible, error, adminLocale, adminViaGateway },
   };
 };

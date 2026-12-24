@@ -9,7 +9,12 @@ import { describe, it } from "node:test";
 const root = process.cwd();
 const SCANNED_DIRS = ["components", "pages", "styles", "app"];
 // The experience route is a self-contained dark world with its own cyan ring.
-const EXEMPT = new Set(["components/pm-intelligence-world"]);
+// styles/studio-ui holds unchanged copies of the shared kit, whose radios move
+// the ring to their label.
+const EXEMPT = new Set([
+  "components/pm-intelligence-world",
+  "styles/studio-ui",
+]);
 
 function walk(dir: string, out: string[] = []): string[] {
   for (const name of readdirSync(path.join(root, dir))) {

@@ -9,9 +9,18 @@ declare module "@mozilla/readability" {
 }
 
 declare module "jsdom" {
+  import type { Context } from "node:vm";
+
   export class JSDOM {
-    constructor(html: string, options?: { url?: string });
+    constructor(
+      html: string,
+      options?: { url?: string; runScripts?: "outside-only" },
+    );
     window: Window & Pick<typeof globalThis, "Event">;
+    cookieJar: {
+      getCookiesSync(url: string): Array<{ key: string; value: string }>;
+    };
+    getInternalVMContext(): Context;
   }
 }
 

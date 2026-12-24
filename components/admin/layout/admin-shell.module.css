@@ -20,6 +20,34 @@
   color: var(--text-primary);
 }
 
+/* What the shared app bar (styles/studio-ui/jhp-nav.css, an unchanged copy)
+   reads and this site does not define. Its container is the shell's column. */
+[data-theme="jp"].studio {
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --t-ui: 14px;
+  --lh-ui: 1.5;
+  --t-meta: 12px;
+  --focus-ring: 0 0 0 2px var(--bg-page), 0 0 0 4px var(--focus-ring-color);
+  --jhp-shell-width: var(--admin-shell-width);
+  --jhp-shell-gutter: 16px;
+}
+
+.listFailed {
+  margin: 0;
+  padding: 12px 16px;
+  color: var(--text-secondary);
+}
+
+.listFailed a {
+  color: var(--text-primary);
+  text-decoration: underline;
+}
+
 /* Panel titles from the shared Card primitive follow the panel size. */
 [data-theme="jp"].shell :global(.ai-card-title) {
   font-size: var(--t-h3);

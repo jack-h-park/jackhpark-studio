@@ -19,6 +19,7 @@ Use the `Sign out` control in the shared admin navigation to end the Google sess
 Admin can also be served at `https://dotcom.jackpark.me`, a private gateway (configured outside this repository) that admits only the owner's own devices and forwards to this deployment. The gateway adds a shared secret in the `x-admin-gateway-secret` header; `middleware.ts` and `requireAdminApiAccess` accept a request that carries it, without a Google session.
 
 - `ADMIN_GATEWAY_SECRET` holds the secret. Unset, or shorter than 32 characters, turns this way in off. Google sign-in is unaffected either way and remains the way in when the gateway is down.
+- Through the gateway, Admin shows the shared Studio app bar (unchanged kit copies in `components/studio-ui/`, `lib/studio-ui/` and `styles/studio-ui/`) in place of its own, with no Sign out, and shares its theme and language cookies with the other private apps. The app list is read from the gateway (`/service-directory.json`) at run time and must never be bundled: this repository and its JavaScript are public. If it cannot be read, the bar links to the Launcher.
 - To rotate, set the new value and move the old one to `ADMIN_GATEWAY_SECRET_PREVIOUS`, redeploy, update the gateway, then remove the previous value and redeploy.
 - If the secret leaks, unset both variables and redeploy first, then rotate. Its holder would otherwise have full Admin access.
 - State-changing requests through the gateway must carry `Origin: https://dotcom.jackpark.me` exactly. There is no login cookie on this path, so a missing origin is refused.

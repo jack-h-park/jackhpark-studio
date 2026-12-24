@@ -143,7 +143,11 @@ function IngestionDashboard({
 export const getServerSideProps: GetServerSideProps<PageProps> = async (
   context,
 ) => {
-  const { adminLocale, copy: adminCopy } = readAdminLocale(context.req);
+  const {
+    adminLocale,
+    adminViaGateway,
+    copy: adminCopy,
+  } = readAdminLocale(context.req);
   const copy = adminCopy.ingestion;
   /** The independent reads behind this page, named for the owner. */
   const READ_SOURCES = copy.page.readSources;
@@ -326,6 +330,7 @@ export const getServerSideProps: GetServerSideProps<PageProps> = async (
   return {
     props: {
       adminLocale,
+      adminViaGateway,
       datasetSnapshot,
       systemHealth,
       recentRuns: {
