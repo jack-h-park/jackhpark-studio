@@ -16,12 +16,12 @@ Use the `Sign out` control in the shared admin navigation to end the Google sess
 
 ### Access through the private gateway
 
-Admin can also be served at `https://admin.jackpark.me`, a private gateway (configured outside this repository) that admits only the owner's own devices and forwards to this deployment. The gateway adds a shared secret in the `x-admin-gateway-secret` header; `middleware.ts` and `requireAdminApiAccess` accept a request that carries it, without a Google session.
+Admin can also be served at `https://dotcom.jackpark.me`, a private gateway (configured outside this repository) that admits only the owner's own devices and forwards to this deployment. The gateway adds a shared secret in the `x-admin-gateway-secret` header; `middleware.ts` and `requireAdminApiAccess` accept a request that carries it, without a Google session.
 
 - `ADMIN_GATEWAY_SECRET` holds the secret. Unset, or shorter than 32 characters, turns this way in off. Google sign-in is unaffected either way and remains the way in when the gateway is down.
 - To rotate, set the new value and move the old one to `ADMIN_GATEWAY_SECRET_PREVIOUS`, redeploy, update the gateway, then remove the previous value and redeploy.
 - If the secret leaks, unset both variables and redeploy first, then rotate. Its holder would otherwise have full Admin access.
-- State-changing requests through the gateway must carry `Origin: https://admin.jackpark.me` exactly. There is no login cookie on this path, so a missing origin is refused.
+- State-changing requests through the gateway must carry `Origin: https://dotcom.jackpark.me` exactly. There is no login cookie on this path, so a missing origin is refused.
 
 Successful and failed state-changing administrator requests are recorded through the unified database logger with the authenticated actor, the way in (`gateway` or `google`), action, logical target, result, and request ID. Request bodies, source URLs, cookies, and credentials are intentionally excluded.
 

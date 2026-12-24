@@ -250,6 +250,10 @@ void test("the API check still admits a Google session, and nobody else", () =>
     assert.equal(state.status, 401);
   }));
 
+void test("the gateway address is the one the private gateway serves", () => {
+  assert.equal(ADMIN_GATEWAY_ORIGIN, "https://dotcom.jackpark.me");
+});
+
 void test("a gateway mutation must carry exactly the gateway origin", () =>
   withEnv(configured, () => {
     const gateway = { [ADMIN_GATEWAY_SECRET_HEADER]: SECRET };
@@ -261,6 +265,7 @@ void test("a gateway mutation must carry exactly the gateway origin", () =>
       {}, // The device is the credential, so a missing Origin proves nothing.
       { origin: "null" },
       { origin: "https://pm.jackpark.me" },
+      { origin: "https://admin.jackpark.me" },
       { origin: "https://www.jackhpark.com" },
       { origin: `${ADMIN_GATEWAY_ORIGIN}.example.com` },
       { origin: ADMIN_GATEWAY_ORIGIN, "sec-fetch-site": "cross-site" },
