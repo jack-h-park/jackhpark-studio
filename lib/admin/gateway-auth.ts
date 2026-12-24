@@ -10,7 +10,7 @@
  * Runtime-neutral on purpose: middleware runs on the edge and the API routes on
  * Node, and both must reach the same decision.
  */
-export const ADMIN_GATEWAY_ORIGIN = "https://admin.jackpark.me";
+export const ADMIN_GATEWAY_ORIGIN = "https://dotcom.jackpark.me";
 
 export const ADMIN_GATEWAY_SECRET_HEADER = "x-admin-gateway-secret";
 

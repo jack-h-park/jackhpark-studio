@@ -8,7 +8,7 @@
 const viaGateway = process.env.SMOKE_VIA_GATEWAY === "1";
 const baseUrl =
   process.env.SMOKE_BASE_URL ||
-  (viaGateway ? "https://admin.jackpark.me" : "http://localhost:3000");
+  (viaGateway ? "https://dotcom.jackpark.me" : "http://localhost:3000");
 
 const PAGES = [
   "/admin/ingestion",
