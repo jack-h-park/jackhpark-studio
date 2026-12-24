@@ -7,6 +7,13 @@ export const shellCopy = defineCopy({
   breadcrumbAriaLabel: "Breadcrumb",
   sectionsAriaLabel: "Admin sections",
   signOut: "Sign out",
+  studioBar: {
+    // The name the private apps' directory gives this app, used until it loads.
+    appName: "jackhpark.com Admin",
+    externalTools: "External tools",
+    listFailed: "The app list could not be loaded.",
+    openLauncher: "Open the Launcher",
+  },
   loadingPage: "Loading page",
   sections: {
     ingestion: "Ingestion",

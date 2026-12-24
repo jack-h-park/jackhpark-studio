@@ -31,9 +31,9 @@ English, the default, and Korean, the second language (D1, amended
 
 ## The language preference
 
-- Admin is on `jackhpark.com` and cannot read the `jhp_lang` cookie the
+- On `jackhpark.com` Admin cannot read the `jhp_lang` cookie the
   `*.jackpark.me` apps share, so it keeps its own `jhp_lang` cookie on this
-  host, with the same values (`en`, `ko`); an absent or unknown value means
+  host (through the private gateway it is on their domain and uses theirs), with the same values (`en`, `ko`); an absent or unknown value means
   English (D16). Its path is `/` because client-side navigation fetches page
   data from `/_next/data/…`; only Admin routes read it (`isAdminPath`).
 - Every Admin page's `getServerSideProps` returns `adminLocale`; `_app` puts it

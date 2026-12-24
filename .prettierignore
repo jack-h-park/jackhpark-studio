@@ -4,3 +4,7 @@ dist/
 node_modules/
 .next/
 .vercel/
+# Unchanged copies of the shared Studio UX kit
+components/studio-ui/
+lib/studio-ui/
+styles/studio-ui/

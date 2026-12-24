@@ -3,9 +3,9 @@
  * is the default and Korean the second language. The public pages and the
  * public chat stay English only, so nothing outside `/admin` reads this.
  *
- * Admin lives on jackhpark.com and cannot read the `jhp_lang` cookie the
- * jackpark.me apps share, so it keeps a cookie of its own with the same name
- * and values. The cookie's path is `/`, not `/admin`: Admin's client-side
+ * On jackhpark.com Admin cannot read the `jhp_lang` cookie the jackpark.me
+ * apps share, so it keeps a cookie of its own with the same name and values.
+ * Through the private gateway it is on their domain and uses the shared one. The cookie's path is `/`, not `/admin`: Admin's client-side
  * navigation fetches page data from `/_next/data/…`, which a cookie scoped to
  * `/admin` would never reach. Only Admin routes read it (`isAdminPath`).
  */
@@ -69,7 +69,7 @@ export function adminLocaleFromCookieHeader(
   return DEFAULT_ADMIN_LOCALE;
 }
 
-/** The `document.cookie` assignment the language radio writes. */
+/** The `document.cookie` assignment the public domain's language radio writes. */
 export function adminLangCookie(locale: AdminLocale): string {
   return `${ADMIN_LANG_COOKIE}=${locale}; path=${ADMIN_LANG_COOKIE_PATH}; max-age=${ADMIN_LANG_COOKIE_MAX_AGE}; samesite=lax`;
 }

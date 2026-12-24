@@ -16,7 +16,17 @@
  * The pure logic lives here so the React provider (DarkModeProvider) and the
  * pre-hydration no-flash script (pages/_document.tsx, THEME_NOFLASH_SCRIPT)
  * resolve identically. Keep the two in sync when editing.
+ *
+ * On a `*.jackpark.me` host (Admin through the private gateway) the choice is
+ * the `jhp_theme` cookie those apps share, so a change in one shows in all.
  */
+
+import {
+  parseTheme,
+  readCookie,
+  THEME_COOKIE,
+  writePreference as writeSharedPreference,
+} from "@/lib/studio-ui/preferences";
 
 export type ThemePreference = "system" | "light" | "dark";
 
@@ -31,6 +41,12 @@ export const THEME_PREFERENCE_KEY = "themePreference";
 export const LEGACY_THEME_KEYS = ["themeOverride", "darkMode"] as const;
 
 const DARK_CLASSES = ["dark-mode", "dark"] as const;
+
+const SHARED_HOST = /(^|\.)jackpark\.me$/;
+
+function usesSharedPreference(): boolean {
+  return SHARED_HOST.test(window.location.hostname);
+}
 
 export function isThemePreference(value: unknown): value is ThemePreference {
   return value === "system" || value === "light" || value === "dark";
@@ -49,6 +65,10 @@ export function readPreference(): ThemePreference {
     return "system";
   }
 
+  if (usesSharedPreference()) {
+    return parseTheme(readCookie(document.cookie, THEME_COOKIE));
+  }
+
   try {
     const raw = window.localStorage.getItem(THEME_PREFERENCE_KEY);
     return isThemePreference(raw) ? raw : "system";
@@ -60,6 +80,11 @@ export function readPreference(): ThemePreference {
 
 export function writePreference(preference: ThemePreference): void {
   if (typeof window === "undefined") {
+    return;
+  }
+
+  if (usesSharedPreference()) {
+    writeSharedPreference(THEME_COOKIE, preference);
     return;
   }
 
@@ -114,7 +139,11 @@ export const THEME_NOFLASH_SCRIPT = `
       for (var i = 0; i < LEGACY.length; i++) {
         window.localStorage.removeItem(LEGACY[i]);
       }
-      var raw = window.localStorage.getItem(KEY);
+      var shared = ${SHARED_HOST}.test(window.location.hostname);
+      var saved = document.cookie.match(/(?:^|; )${THEME_COOKIE}=([a-z]+)/);
+      var raw = shared
+        ? saved && saved[1]
+        : window.localStorage.getItem(KEY);
       if (raw === 'light' || raw === 'dark') {
         pref = raw;
       }

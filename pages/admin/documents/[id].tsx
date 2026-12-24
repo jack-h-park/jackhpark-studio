@@ -912,7 +912,7 @@ export default function AdminDocumentDetailPage({ document }: PageProps) {
 export const getServerSideProps: GetServerSideProps<PageProps> = async (
   context,
 ) => {
-  const { adminLocale } = readAdminLocale(context.req);
+  const { adminLocale, adminViaGateway } = readAdminLocale(context.req);
   const { id: rawId } = context.params ?? {};
   const docId =
     typeof rawId === "string"
@@ -948,6 +948,7 @@ export const getServerSideProps: GetServerSideProps<PageProps> = async (
     props: {
       document: normalized,
       adminLocale,
+      adminViaGateway,
     },
   };
 };

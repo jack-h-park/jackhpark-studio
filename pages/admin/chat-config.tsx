@@ -56,7 +56,7 @@ export default function ChatConfigPage({
 export const getServerSideProps: GetServerSideProps<PageProps> = async (
   context,
 ) => {
-  const { adminLocale } = readAdminLocale(context.req);
+  const { adminLocale, adminViaGateway } = readAdminLocale(context.req);
   const [adminConfig, metadata] = await Promise.all([
     getAdminChatConfig({ forceRefresh: true }),
     getAdminChatConfigMetadata({ forceRefresh: true }),
@@ -76,6 +76,7 @@ export const getServerSideProps: GetServerSideProps<PageProps> = async (
       lastUpdatedAt: metadata.updatedAt,
       runtimeMeta,
       adminLocale,
+      adminViaGateway,
     },
   };
 };

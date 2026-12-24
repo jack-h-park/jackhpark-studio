@@ -72,6 +72,6 @@ export default function AdminSignInPage() {
 export const getServerSideProps: GetServerSideProps<AdminLocaleProps> = async (
   context,
 ) => {
-  const { adminLocale } = readAdminLocale(context.req);
-  return { props: { adminLocale } };
+  const { adminLocale, adminViaGateway } = readAdminLocale(context.req);
+  return { props: { adminLocale, adminViaGateway } };
 };

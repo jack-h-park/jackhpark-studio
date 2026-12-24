@@ -336,7 +336,7 @@ export default function AdminDocumentsPage({
 export const getServerSideProps: GetServerSideProps<PageProps> = async (
   context,
 ) => {
-  const { adminLocale, copy } = readAdminLocale(context.req);
+  const { adminLocale, adminViaGateway, copy } = readAdminLocale(context.req);
   const supabase = getSupabaseAdminClient();
 
   const pageParam = Array.isArray(context.query.page)
@@ -439,6 +439,7 @@ export const getServerSideProps: GetServerSideProps<PageProps> = async (
       },
       loadError,
       adminLocale,
+      adminViaGateway,
     },
   };
 };
