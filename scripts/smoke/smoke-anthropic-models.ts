@@ -13,7 +13,7 @@ import { createChatModel } from "@/lib/server/api/llm-provider-factory";
  *
  * Run: node --import=tsx --env-file=.env.local scripts/smoke/smoke-anthropic-models.ts
  */
-const MODEL_IDS = ["claude-opus-4-8", "claude-sonnet-4-6", "claude-haiku-4-5"];
+const MODEL_IDS = ["claude-opus-4-8", "claude-sonnet-4-6", "claude-sonnet-5-6", "claude-haiku-5-5"];
 const PROMPT = "Reply with exactly the single word: ok";
 
 async function main() {
