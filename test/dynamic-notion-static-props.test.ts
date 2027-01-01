@@ -3,7 +3,10 @@ import test from "node:test";
 
 import type { SiteMap } from "@/lib/types";
 import { createDynamicNotionStaticProps } from "@/lib/server/dynamic-notion-static-props";
-import { PUBLIC_PAGE_ISR_REVALIDATE_SECONDS } from "@/lib/server/public-page-isr";
+import {
+  NOTION_PAGE_ISR_REVALIDATE_SECONDS,
+  UNKNOWN_NOTION_ROUTE_REVALIDATE_SECONDS,
+} from "@/lib/server/public-page-isr";
 
 const loadSiteMap = async () =>
   ({
@@ -61,7 +64,7 @@ void test("an unresolved slug publishes a real 404, retried hourly, rather than 
   );
   assert.deepEqual(await render({ params: { pageId: "unknown" } }), {
     notFound: true,
-    revalidate: 3600,
+    revalidate: UNKNOWN_NOTION_ROUTE_REVALIDATE_SECONDS,
   });
 });
 
@@ -130,7 +133,7 @@ void test("supported slugs and Notion IDs retain normal ISR and manual force-ref
         await capture({ params: { pageId }, revalidateReason }),
         {
           props: { pageId, canonicalPageMap: { beluga: "page-id" } },
-          revalidate: PUBLIC_PAGE_ISR_REVALIDATE_SECONDS,
+          revalidate: NOTION_PAGE_ISR_REVALIDATE_SECONDS,
         },
       );
     }

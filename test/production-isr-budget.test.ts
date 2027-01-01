@@ -4,7 +4,11 @@ import path from "node:path";
 import { describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
 
-import { PUBLIC_PAGE_ISR_REVALIDATE_SECONDS } from "@/lib/server/public-page-isr";
+import {
+  NOTION_PAGE_ISR_REVALIDATE_SECONDS,
+  PUBLIC_PAGE_ISR_REVALIDATE_SECONDS,
+  UNKNOWN_NOTION_ROUTE_REVALIDATE_SECONDS,
+} from "@/lib/server/public-page-isr";
 
 const repoRoot = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
@@ -12,7 +16,7 @@ const repoRoot = path.resolve(
 );
 
 void describe("production ISR budget", () => {
-  void it("regenerates public pages every six hours while the record-map and negative caches stay at one hour", async () => {
+  void it("regenerates Notion pages weekly and /studio every six hours while the record-map and negative caches stay at one hour", async () => {
     const [siteConfig, studioPage, dynamicPage, revalidationRoute] =
       await Promise.all([
         readFile(path.join(repoRoot, "site.config.ts"), "utf8"),
@@ -41,6 +45,8 @@ void describe("production ISR budget", () => {
         ),
       ]);
 
+    assert.equal(NOTION_PAGE_ISR_REVALIDATE_SECONDS, 604_800);
+    assert.equal(UNKNOWN_NOTION_ROUTE_REVALIDATE_SECONDS, 3600);
     assert.equal(PUBLIC_PAGE_ISR_REVALIDATE_SECONDS, 21_600);
     assert.match(
       studioPage,
@@ -48,9 +54,14 @@ void describe("production ISR budget", () => {
     );
     assert.match(
       dynamicPage,
-      /revalidate: PUBLIC_PAGE_ISR_REVALIDATE_SECONDS,/,
+      /revalidate: NOTION_PAGE_ISR_REVALIDATE_SECONDS,/,
     );
-    assert.match(dynamicPage, /return \{ notFound: true, revalidate: 3600 \}/);
+    assert.match(
+      dynamicPage,
+      /notFound: true,\s+revalidate: UNKNOWN_NOTION_ROUTE_REVALIDATE_SECONDS,/,
+    );
+    assert.doesNotMatch(dynamicPage, /PUBLIC_PAGE_ISR_REVALIDATE_SECONDS/);
+    assert.doesNotMatch(dynamicPage, /revalidate: \d/);
     assert.match(siteConfig, /notionPageCacheTTLSeconds:\s*3600/);
     assert.match(revalidationRoute, /requireAdminApiAccess/);
     assert.match(revalidationRoute, /requireSameOriginMutation/);

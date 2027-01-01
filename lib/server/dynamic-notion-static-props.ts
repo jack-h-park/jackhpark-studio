@@ -4,7 +4,10 @@ import type { getSiteMap } from "../get-site-map";
 import type { resolveNotionPage } from "../resolve-notion-page";
 import type { PageProps, Params } from "../types";
 import { isSupportedNotionRoute } from "../notion-route";
-import { PUBLIC_PAGE_ISR_REVALIDATE_SECONDS } from "./public-page-isr";
+import {
+  NOTION_PAGE_ISR_REVALIDATE_SECONDS,
+  UNKNOWN_NOTION_ROUTE_REVALIDATE_SECONDS,
+} from "./public-page-isr";
 
 export function createDynamicNotionStaticProps(
   domain: string,
@@ -19,9 +22,10 @@ export function createDynamicNotionStaticProps(
       forceRefresh: context.revalidateReason === "on-demand",
     });
     if (props.error?.code === "UNKNOWN_ROUTE") {
-      // Deliberately not tied to the success window: a page wrongly reported
-      // as unknown must recover within the hour.
-      return { notFound: true, revalidate: 3600 };
+      return {
+        notFound: true,
+        revalidate: UNKNOWN_NOTION_ROUTE_REVALIDATE_SECONDS,
+      };
     }
     // ACL/record-shape errors are not proof that a URL is unknown. Like a
     // thrown upstream failure, they must preserve the last healthy ISR page.
@@ -31,7 +35,7 @@ export function createDynamicNotionStaticProps(
     const siteMap = await loadSiteMap();
     return {
       props: { ...props, canonicalPageMap: siteMap?.canonicalPageMap || null },
-      revalidate: PUBLIC_PAGE_ISR_REVALIDATE_SECONDS,
+      revalidate: NOTION_PAGE_ISR_REVALIDATE_SECONDS,
     };
   };
 }

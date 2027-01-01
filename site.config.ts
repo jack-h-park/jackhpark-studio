@@ -39,7 +39,7 @@ export default siteConfig({
   // images remain available through the existing image path.
   isPreviewImageSupportEnabled: false,
 
-  // Deliberately shorter than the six-hour public page ISR window
+  // Deliberately shorter than the public page ISR windows
   // (lib/server/public-page-isr.ts): a regeneration reads Notion fresh instead
   // of reusing an old record map, while repeated renders within one hour
   // still do not rehydrate Notion collections more than once.
