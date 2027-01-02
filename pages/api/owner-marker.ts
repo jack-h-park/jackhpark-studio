@@ -62,7 +62,7 @@ export default function handler(req: NextApiRequest, res: NextApiResponse) {
           )
         : page(
             "The mark is removed",
-            "Visits from this browser are counted again.",
+            "New visits from this browser are counted again.",
             OWNER_MARKER_PATH,
             "Mark it again",
           ),

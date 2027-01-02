@@ -23,13 +23,17 @@ export function hasOwnerMarker(cookieHeader: string): boolean {
   return cookieHeader.split(";").some((part) => part.trim() === `${COOKIE}=1`);
 }
 
+/**
+ * The weekly totals sort by person, and one who ever sent the property stays the
+ * owner. A browser whose mark was removed therefore starts as a new visitor.
+ */
 export function syncOwnerProperty(
-  client: Pick<PostHog, "register" | "unregister">,
+  client: Pick<PostHog, "get_property" | "register" | "reset">,
   cookieHeader: string,
 ): void {
   if (hasOwnerMarker(cookieHeader)) {
     client.register({ [OWNER_PROPERTY]: true });
-  } else {
-    client.unregister(OWNER_PROPERTY);
+  } else if (client.get_property(OWNER_PROPERTY)) {
+    client.reset();
   }
 }

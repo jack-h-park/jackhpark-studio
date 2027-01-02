@@ -39,15 +39,16 @@ void describe("the owner marker cookie", () => {
   });
 });
 
-function client() {
+function client(registered: Record<string, unknown> = {}) {
   const calls: unknown[] = [];
   return {
     calls,
+    get_property: (property: string) => registered[property],
     register: (properties: Record<string, unknown>) => {
       calls.push(["register", properties]);
     },
-    unregister: (property: string) => {
-      calls.push(["unregister", property]);
+    reset: () => {
+      calls.push(["reset"]);
     },
   };
 }
@@ -58,9 +59,17 @@ void describe("the PostHog property", () => {
     syncOwnerProperty(marked, "jhp_owner=1");
     assert.deepEqual(marked.calls, [["register", { site_owner: true }]]);
 
-    const unmarked = client();
-    syncOwnerProperty(unmarked, "");
-    assert.deepEqual(unmarked.calls, [["unregister", "site_owner"]]);
+    const neverMarked = client();
+    syncOwnerProperty(neverMarked, "");
+    assert.deepEqual(neverMarked.calls, []);
+  });
+
+  // The weekly totals sort by person, and a person who ever sent the property
+  // stays `own`. Removing the mark therefore starts a new one.
+  void test("starts a new visitor when the mark is removed", () => {
+    const removed = client({ site_owner: true });
+    syncOwnerProperty(removed, "");
+    assert.deepEqual(removed.calls, [["reset"]]);
   });
 
   // Against the real library: the first page view is sent on the next tick, so
@@ -73,7 +82,13 @@ void describe("the PostHog property", () => {
       pretendToBeVisual: true,
     };
     const dom = new JSDOM("", options);
-    const names = ["window", "document", "navigator", "location"] as const;
+    const names = [
+      "window",
+      "document",
+      "navigator",
+      "location",
+      "localStorage",
+    ] as const;
     const previous = names.map((name) =>
       Object.getOwnPropertyDescriptor(globalThis, name),
     );
@@ -99,7 +114,7 @@ void describe("the PostHog property", () => {
     }) as typeof setInterval;
     try {
       const { posthog } = await import("posthog-js");
-      const sent: Array<{ event: string; owner: unknown }> = [];
+      const sent: Array<{ event: string; owner: unknown; id: unknown }> = [];
       posthog.init("phc_test", {
         // posthog-js takes jsdom for a bot and would drop the event.
         opt_out_useragent_filter: true,
@@ -113,18 +128,26 @@ void describe("the PostHog property", () => {
             sent.push({
               event: captured.event,
               owner: captured.properties.site_owner,
+              id: captured.properties.distinct_id,
             });
           }
           return null;
         },
       });
+      // A browser that was marked and has since had the mark removed.
+      posthog.register({ site_owner: true });
+      const before = posthog.get_distinct_id();
+      syncOwnerProperty(posthog, "");
+      assert.notEqual(posthog.get_distinct_id(), before);
       syncOwnerProperty(posthog, "jhp_owner=1");
       await new Promise((resolve) => setTimeout(resolve, 50));
 
+      const views = sent.filter((item) => item.event === "$pageview");
       assert.deepEqual(
-        sent.filter((item) => item.event === "$pageview"),
-        [{ event: "$pageview", owner: true }],
+        views.map((item) => item.owner),
+        [true],
       );
+      assert.notEqual(views[0]?.id, before);
     } finally {
       globalThis.setTimeout = realTimeout;
       globalThis.setInterval = realInterval;
