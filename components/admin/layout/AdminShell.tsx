@@ -10,6 +10,8 @@ import { AdminStudioBar } from "@/components/admin/layout/AdminStudioBar";
 import { ThemeControl } from "@/components/ThemeControl";
 import { useRouteLoading } from "@/hooks/use-route-loading";
 import { useAdminViaGateway } from "@/lib/admin/gateway-context";
+import { OWNER_MARKER_PATH } from "@/lib/analytics/owner-marker";
+import { host } from "@/lib/config";
 import { useAdminCopy, useAdminLocale } from "@/lib/ui-copy/admin/context";
 import {
   ADMIN_LANGUAGE_NAMES,
@@ -221,6 +223,18 @@ export function AdminShell({
       </nav>
 
       <main className={cn(styles.column, styles.main)}>{children}</main>
+
+      <div className={cn(styles.column, styles.afterMain)}>
+        {/* Absolute: through the gateway, Admin is not on the public site. */}
+        <a
+          href={`${host}${OWNER_MARKER_PATH}`}
+          target="_blank"
+          rel="noreferrer"
+          className={cn(styles.afterMainLink, "focus-ring")}
+        >
+          {copy.markOwnBrowser}
+        </a>
+      </div>
     </div>
   );
 }

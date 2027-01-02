@@ -40,7 +40,7 @@ The server-side client is instantiated once as a module-level singleton. If `TEL
 
 **Trigger:** `router.routeChangeComplete` in `pages/_app.tsx`.
 
-**Properties:** PostHog default autocapture only (`$current_url`, `$referrer`, `$host`, etc.). No custom properties are attached.
+**Properties:** PostHog default autocapture (`$current_url`, `$referrer`, `$host`, etc.). One custom property: `site_owner: true`, registered on every client event of a browser that carries the `jhp_owner` cookie, so the weekly visit totals can set the owner's visits aside. `GET /api/owner-marker` sets the cookie and `?action=remove` clears it, after which the browser starts as a new visitor; Admin links to it. See [`lib/analytics/owner-marker.ts`](../../../lib/analytics/owner-marker.ts).
 
 **Captured via:** `posthog.capture("$pageview")` — no wrapper function.
 

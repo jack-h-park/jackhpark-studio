@@ -9,6 +9,7 @@ export const shellCopyKo: Messages<typeof shellCopy> = {
   breadcrumbAriaLabel: "이동 경로",
   sectionsAriaLabel: "Admin 섹션",
   signOut: "로그아웃",
+  markOwnBrowser: "이 브라우저를 내 것으로 표시",
   studioBar: {
     appName: "jackhpark.com Admin",
     externalTools: "외부 도구",

@@ -7,6 +7,8 @@ export const shellCopy = defineCopy({
   breadcrumbAriaLabel: "Breadcrumb",
   sectionsAriaLabel: "Admin sections",
   signOut: "Sign out",
+  /** Leaves this browser's public-site visits out of the visitor totals. */
+  markOwnBrowser: "Mark this browser as mine",
   studioBar: {
     // The name the private apps' directory gives this app, used until it loads.
     appName: "jackhpark.com Admin",

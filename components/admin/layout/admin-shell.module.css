@@ -251,3 +251,15 @@
   padding-top: 24px;
   padding-bottom: 48px;
 }
+
+.afterMain {
+  padding-block: 8px 24px;
+  font-size: 14px;
+}
+
+.afterMainLink {
+  display: inline-block;
+  padding-block: 4px;
+  color: var(--text-secondary);
+  text-decoration: underline;
+}
