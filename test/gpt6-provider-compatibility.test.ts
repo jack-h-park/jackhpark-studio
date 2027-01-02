@@ -25,7 +25,7 @@ void test("GPT-6 OpenAI requests use max_completion_tokens and omit sampling", a
 void test("Claude Sonnet 5 omits its unsupported temperature parameter", async () => {
   process.env.ANTHROPIC_API_KEY = "test-anthropic-key";
 
-  const llm = await createChatModel("anthropic", "claude-sonnet-5", 0.2, 32);
+  const llm = await createChatModel("anthropic", "claude-sonnet-5-6", 0.2, 32);
   const params = invocationParams(llm);
 
   assert.equal(params.temperature, undefined);

@@ -107,6 +107,11 @@ export async function createChatModel(
         ...(supportsSampling ? { temperature } : {}),
         streaming: true,
         maxTokens,
+        // Haiku 5.5 thinks by default and Haiku 4.5 did not; maxTokens is sized
+        // for the answer alone.
+        ...(modelName.startsWith("claude-haiku-5")
+          ? { thinking: { type: "disabled" as const } }
+          : {}),
         // The Anthropic SDK already retries 429/5xx with exponential backoff and
         // honors Retry-After (default 2 attempts). Raise it so short bursts on a
         // low usage tier ride out the rate limit instead of surfacing as errors.
