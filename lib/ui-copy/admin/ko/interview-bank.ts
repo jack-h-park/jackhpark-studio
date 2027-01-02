@@ -101,5 +101,6 @@ export const interviewBankCopyKo: Messages<typeof interviewBankCopy> = {
     showText: "게시 텍스트 보기",
     hideText: "게시 텍스트 숨기기",
     empty: "뱅크에 질문이 없습니다.",
+    showMore: (count: number) => `${count}개 더 보기`,
   },
 };

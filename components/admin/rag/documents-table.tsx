@@ -12,6 +12,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { useMediaQuery } from "@/hooks/use-media-query";
 import { EMPTY_VALUE, formatCount, formatDay } from "@/lib/admin/format";
 import {
   buildDocumentDisplayInfo,
@@ -43,10 +44,13 @@ export function DocumentsTable({
   onPageChange,
 }: DocumentsTableProps): JSX.Element {
   const adminCopy = useAdminCopy();
+  // Eight columns need about 1,200px; narrower screens get the four that identify a row.
+  // The rest is on the document's own page.
+  const isWide = useMediaQuery("(min-width: 1280px)");
   const columns = useMemo<DataTableColumn<DocumentRow>[]>(() => {
     const copy = adminCopy.documents.table;
     const visibilityCopy = adminCopy.documents.visibility;
-    return [
+    const all: DataTableColumn<DocumentRow>[] = [
       {
         header: <span className="sr-only">{copy.columns.preview}</span>,
         render: (doc) => {
@@ -248,7 +252,34 @@ export function DocumentsTable({
         skeletonWidth: "25%",
       },
     ];
-  }, [adminCopy]);
+    if (isWide) return all;
+    const preview = all[0];
+    const title = all[1];
+    const status = all[4];
+    const lastIngested = all[6];
+    const chunks = all[7];
+    return [
+      {
+        ...title,
+        className: "text-[color:var(--ai-text-muted)]",
+        render: (doc) => (
+          <div className="flex items-start gap-2">
+            {preview.render(doc)}
+            <div className="min-w-0 flex-1">{title.render(doc)}</div>
+          </div>
+        ),
+      },
+      { ...status, width: "128px", className: undefined },
+      {
+        ...lastIngested,
+        width: "130px",
+        className: lastIngested.className?.replace("min-w-[140px] ", ""),
+      },
+      { ...chunks, width: "88px" },
+    ];
+  }, [adminCopy, isWide]);
+
+  const copy = adminCopy.documents.table;
 
   return (
     <DataTable
@@ -257,6 +288,47 @@ export function DocumentsTable({
       data={documents}
       rowKey={(doc) => doc.doc_id}
       stickyHeader
+      renderCard={(doc) => {
+        const info = buildDocumentDisplayInfo(doc);
+        const meta = [doc.metadata?.doc_type, doc.metadata?.persona_type]
+          .filter(Boolean)
+          .join(" · ");
+        return (
+          <div className="flex items-start gap-3">
+            <DocumentPreviewThumbnail doc={doc} info={info} />
+            <div className="flex min-w-0 flex-1 flex-col items-start gap-1 text-xs text-[color:var(--ai-text-muted)]">
+              <Link
+                href={`/admin/documents/${encodeURIComponent(doc.doc_id)}`}
+                className={cn(
+                  "text-sm font-semibold text-[color:var(--ai-text)] hover:underline",
+                  styles.titlePrimary,
+                )}
+              >
+                {doc.displayTitle}
+              </Link>
+              <div className="flex flex-wrap items-center gap-2">
+                {doc.status ? (
+                  <StatusPill tone={getDocumentStatusTone(doc.status)}>
+                    {formatStatusLabel(doc.status, adminCopy)}
+                  </StatusPill>
+                ) : null}
+                <span>{meta}</span>
+              </div>
+              <div className="flex flex-wrap gap-x-2">
+                <span>
+                  {copy.columns.lastIngested}{" "}
+                  {doc.last_ingested_at ? (
+                    <ClientSideDate value={doc.last_ingested_at} />
+                  ) : (
+                    EMPTY_VALUE
+                  )}
+                </span>
+                <span>{copy.chunksTitle(doc.chunk_count ?? 0)}</span>
+              </div>
+            </div>
+          </div>
+        );
+      }}
       rowClassName={cn(
         styles.rowInteractive,
         styles.rowHover,

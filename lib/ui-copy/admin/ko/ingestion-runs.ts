@@ -208,21 +208,17 @@ export const ingestionRunsCopyKo: Messages<typeof ingestionRunsCopy> = {
       columns: {
         started: "시작",
         outcome: "결과",
-        embedding: "임베딩",
+        changes: "변경",
         duration: "소요 시간",
-        chunks: "청크 (+ / ~)",
-        docs: "문서 (+ / ~ / −)",
-        dataAdded: "추가된 데이터",
-        dataUpdated: "업데이트된 데이터",
         actions: "작업",
       },
+      changes: {
+        none: "바뀐 문서 없음",
+        skipped: (count: string) => `${count}개 건너뜀`,
+        docs: (value: string) => `문서 ${value}`,
+        chunks: (value: string) => `청크 ${value}`,
+      },
       noChanges: "변경 없음",
-      chunksTitle: (added: string, updated: string) =>
-        `청크 — 추가: ${added}, 업데이트: ${updated}`,
-      docsTitle: (added: string, updated: string, skipped: string | null) =>
-        `문서 — 추가: ${added}, 업데이트: ${updated}${
-          skipped !== null ? `, 건너뜀: ${skipped}` : ""
-        }`,
       actions: {
         delete: "삭제",
         deleting: "삭제 중…",
@@ -257,6 +253,7 @@ export const ingestionRunsCopyKo: Messages<typeof ingestionRunsCopy> = {
     rootPageId: "루트 페이지 ID",
     pageLink: "페이지 링크",
     finished: "종료",
+    embedding: "임베딩",
     chunks: "청크",
     documents: "문서",
     data: "데이터",

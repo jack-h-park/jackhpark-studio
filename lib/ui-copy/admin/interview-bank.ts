@@ -100,5 +100,6 @@ export const interviewBankCopy = defineCopy({
     showText: "Show the published text",
     hideText: "Hide the published text",
     empty: "No questions found in the bank.",
+    showMore: (count: number) => `Show ${count} more`,
   },
 });

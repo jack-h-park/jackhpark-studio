@@ -57,6 +57,11 @@ export type DataTableProps<T> = {
   rowDetailsClassName?: string;
   rowDetailsCellClassName?: string;
   paginationClassName?: string;
+  /**
+   * One row as a list item. When given, it replaces the table below `md`, where columns
+   * cannot share a phone's width; row details render under the item.
+   */
+  renderCard?: (item: T, rowIndex: number) => React.ReactNode;
 };
 
 export function DataTable<T>({
@@ -75,6 +80,7 @@ export function DataTable<T>({
   rowDetailsClassName,
   rowDetailsCellClassName,
   paginationClassName,
+  renderCard,
 }: DataTableProps<T>) {
   const hasData = data.length > 0;
   const variantClassMap: Record<
@@ -104,7 +110,35 @@ export function DataTable<T>({
           {errorMessage}
         </div>
       ) : null}
-      <div className="overflow-x-auto">
+      {renderCard ? (
+        <ul className="m-0 list-none p-0 md:hidden">
+          {!hasData ? (
+            <li className="p-[1.2rem] text-center text-[0.8rem] text-[var(--ai-text-muted)]">
+              {isLoading ? (
+                <span className="block h-3 w-full animate-pulse rounded bg-[color:var(--ai-role-surface-1)]" />
+              ) : (
+                (emptyMessage ?? "No records to display yet.")
+              )}
+            </li>
+          ) : (
+            data.map((item, rowIndex) => {
+              const details = renderRowDetails?.(item, rowIndex);
+              return (
+                <li
+                  key={rowKey?.(item, rowIndex) ?? rowIndex}
+                  className="border-b border-[color:var(--ai-border-subtle)] px-2 py-3 last:border-b-0"
+                >
+                  {renderCard(item, rowIndex)}
+                  {details != null ? (
+                    <div className="mt-2">{details}</div>
+                  ) : null}
+                </li>
+              );
+            })
+          )}
+        </ul>
+      ) : null}
+      <div className={cn("overflow-x-auto", renderCard && "max-md:hidden")}>
         <table className="w-full table-fixed border-collapse">
           <colgroup>
             {columns.map((_column, colIndex) => (
