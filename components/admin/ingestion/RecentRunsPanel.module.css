@@ -48,33 +48,6 @@
   min-width: 0;
 }
 
-.cellTruncate {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.cellCompact {
-  letter-spacing: 0.02em;
-  font-size: 0.75rem;
-  line-height: 1.25;
-  color: var(--ai-text-muted);
-}
-
-.metricSummary {
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
-.cellStatsSummary {
-  display: block;
-}
-
-.cellNums {
-  font-variant-numeric: tabular-nums;
-}
-
 .tableXScroll {
   overflow-x: auto;
   overflow-y: hidden;
@@ -95,11 +68,16 @@
 }
 
 .tableYScroll {
-  max-height: min(54vh, 590px);
   overflow-y: auto;
   overflow-x: hidden;
   box-sizing: border-box;
   width: 100%;
+}
+
+@media (min-width: 768px) {
+  .tableYScroll {
+    max-height: min(54vh, 590px);
+  }
 }
 
 .tableYScroll .ai-table {
@@ -133,7 +111,7 @@
   }
 }
 
-.tableShell :global(.ai-table__row[data-row-even='true']) {
+.tableShell :global(.ai-table__row[data-row-even="true"]) {
   background-color: color-mix(
     in srgb,
     var(--ai-role-surface-0) 95%,
@@ -141,11 +119,12 @@
   );
 }
 
-.tableShell :global(.ai-table__row[data-row-even='false']) {
+.tableShell :global(.ai-table__row[data-row-even="false"]) {
   background-color: var(--ai-role-surface-1);
 }
 
-.tableShell :global(.ai-table__row[data-row-details='true'][data-row-even='true']) {
+.tableShell
+  :global(.ai-table__row[data-row-details="true"][data-row-even="true"]) {
   background-color: color-mix(
     in srgb,
     var(--ai-role-surface-0) 95%,
@@ -153,7 +132,8 @@
   );
 }
 
-.tableShell :global(.ai-table__row[data-row-details='true'][data-row-even='false']) {
+.tableShell
+  :global(.ai-table__row[data-row-details="true"][data-row-even="false"]) {
   background-color: var(--ai-role-surface-1);
 }
 
@@ -178,7 +158,7 @@
     border-bottom-color: var(--ai-role-divider-base);
   }
 
-  .tableShell :global(.ai-table__row[data-row-even='false']) {
+  .tableShell :global(.ai-table__row[data-row-even="false"]) {
     background-color: color-mix(
       in srgb,
       var(--ai-role-surface-1) 92%,
@@ -197,36 +177,6 @@
   padding: 0;
 }
 
-.startedColumn {
-  white-space: normal;
-}
-
-.embeddingColumn {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.chunksCell,
-.docsCell {
-  min-width: 0;
-}
-
-.numericDataCell {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.actionsStable {
-  min-width: 220px;
-}
-
-.outcomeColumn {
-  min-width: 240px;
-}
-
 .outcomeCell {
   display: flex;
   flex-direction: column;
@@ -236,36 +186,6 @@
 .numericColumn {
   font-variant-numeric: tabular-nums;
   letter-spacing: 0.02em;
-}
-
-.actionsColumn {
-  width: 1%;
-}
-
-.actionsCell {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: var(--ai-space-2);
-  flex-wrap: nowrap;
-  min-height: 38px;
-}
-
-.actionsPrimary {
-  display: flex;
-  align-items: center;
-  gap: 0.45rem;
-  flex-wrap: nowrap;
-}
-
-.actionsPrimary > * {
-  flex-shrink: 0;
-}
-
-.pageAction {
-  justify-content: center;
-  gap: 0.25rem;
-  text-transform: none;
 }
 
 .detailToggle {

@@ -1,11 +1,16 @@
 import type { JSX } from "react";
 
 import type { RunRecord } from "@/lib/admin/ingestion-runs";
+import { Button } from "@/components/ui/button";
 import { ClientSideDate } from "@/components/ui/client-side-date";
 import { cn } from "@/components/ui/utils";
 import { formatCharacterCount } from "@/lib/admin/format";
 import { numberFormatter } from "@/lib/admin/ingestion-formatters";
-import { getStringMetadata } from "@/lib/admin/ingestion-metadata";
+import {
+  getEmbeddingSpaceIdFromMetadata,
+  getStringMetadata,
+} from "@/lib/admin/ingestion-metadata";
+import { getEmbeddingSpaceOption } from "@/lib/admin/recent-runs-filters";
 import { useAdminCopy } from "@/lib/ui-copy/admin/context";
 
 import recentStyles from "./RecentRunsPanel.module.css";
@@ -44,11 +49,19 @@ function renderDetailStatField(label: string, stats: DetailStatLine[]) {
 export type RunDetailRowProps = {
   run: RunRecord;
   pageUrl: string | null;
+  isDeleting: boolean;
+  onDelete: () => void;
 };
 
-export function RunDetailRow({ run, pageUrl }: RunDetailRowProps): JSX.Element {
+export function RunDetailRow({
+  run,
+  pageUrl,
+  isDeleting,
+  onDelete,
+}: RunDetailRowProps): JSX.Element {
   const adminCopy = useAdminCopy();
   const copy = adminCopy.ingestion.runDetail;
+  const tableActions = adminCopy.ingestion.recentRuns.table.actions;
   const formatCharacters = (value: number) =>
     formatCharacterCount(value, adminCopy);
   const pageId = getStringMetadata(run.metadata, "pageId");
@@ -86,6 +99,18 @@ export function RunDetailRow({ run, pageUrl }: RunDetailRowProps): JSX.Element {
           )}
         >
           {rootPageId}
+        </span>
+      </div>,
+    );
+  }
+
+  const embeddingSpaceId = getEmbeddingSpaceIdFromMetadata(run.metadata);
+  if (embeddingSpaceId) {
+    detailSections.push(
+      <div className={recentStyles.detailField} key="embedding">
+        <span className={recentStyles.detailsLabel}>{copy.embedding}</span>
+        <span className={recentStyles.detailsValue}>
+          {getEmbeddingSpaceOption(embeddingSpaceId)?.label ?? embeddingSpaceId}
         </span>
       </div>,
     );
@@ -166,6 +191,17 @@ export function RunDetailRow({ run, pageUrl }: RunDetailRowProps): JSX.Element {
     <div className={recentStyles.detailsPanel}>
       {detailSections}
       {detailNotes}
+      <div className={recentStyles.detailNotes}>
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={onDelete}
+          disabled={isDeleting}
+          className={recentStyles.deleteButton}
+        >
+          {isDeleting ? tableActions.deleting : tableActions.delete}
+        </Button>
+      </div>
     </div>
   );
 }

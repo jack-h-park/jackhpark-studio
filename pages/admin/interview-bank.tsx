@@ -1,7 +1,7 @@
 import type { GetServerSideProps } from "next";
 import { FiChevronDown } from "@react-icons/all-files/fi/FiChevronDown";
 import Head from "next/head";
-import { type JSX, useMemo, useState } from "react";
+import { type JSX, useCallback, useMemo, useState } from "react";
 
 import { AdminPageShell } from "@/components/admin/layout/AdminPageShell";
 import { InlineAlert } from "@/components/ui/alert";
@@ -15,6 +15,7 @@ import {
 import { DashboardStatTile } from "@/components/ui/dashboard-stat-tile";
 import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
 import { StatusPill } from "@/components/ui/status-pill";
+import { useMediaQuery } from "@/hooks/use-media-query";
 import {
   type AdminLocaleProps,
   readAdminLocale,
@@ -51,6 +52,9 @@ function humanizeCategory(value: string | null): string {
     .replaceAll(/\b(ai|pm)\b/gi, (word) => word.toUpperCase());
 }
 
+// The bank is long enough that rendering all of it makes a phone page 30,000px tall.
+const FIRST_ROWS = 20;
+
 type PageProps = AdminLocaleProps & {
   entries: InterviewBankPreviewEntry[];
   total: number;
@@ -80,6 +84,10 @@ export default function InterviewBankPage({
     };
   }, [copy]);
   const [expanded, setExpanded] = useState<string | null>(null);
+  const [showAll, setShowAll] = useState(false);
+  // Seven columns need about 1,200px. Narrower screens move the review date and the
+  // character count into the row's details.
+  const isWide = useMediaQuery("(min-width: 1280px)");
 
   const heldBack = total - eligible;
   const withheld = useMemo(
@@ -95,37 +103,109 @@ export default function InterviewBankPage({
     return [...counts.entries()].toSorted((a, b) => b[1] - a[1]);
   }, [entries]);
 
-  const columns = useMemo<DataTableColumn<InterviewBankPreviewEntry>[]>(
-    () => [
-      {
-        header: copy.table.columns.published,
-        align: "left",
-        width: "132px",
-        render: (entry) =>
-          entry.eligible ? (
-            <StatusPill tone="success">{copy.table.yes}</StatusPill>
-          ) : (
-            <StatusPill tone="neutral">{copy.table.no}</StatusPill>
-          ),
-      },
-      {
-        header: copy.table.columns.question,
-        render: (entry) => entry.question ?? entry.slug,
-      },
-      {
-        header: copy.table.columns.category,
-        align: "left",
-        variant: "muted",
-        width: "270px",
-        render: (entry) => humanizeCategory(entry.category),
-      },
-      {
-        header: copy.table.columns.status,
-        align: "left",
-        variant: "muted",
-        width: "140px",
-        render: (entry) => entry.status ?? "—",
-      },
+  const renderPublished = useCallback(
+    (entry: InterviewBankPreviewEntry) =>
+      entry.eligible ? (
+        <StatusPill tone="success">{copy.table.yes}</StatusPill>
+      ) : (
+        <StatusPill tone="neutral">{copy.table.no}</StatusPill>
+      ),
+    [copy],
+  );
+
+  // "Why not" and a character count are mutually exclusive — a published question has
+  // a size and no reason, a held-back one has a reason and no size — so as two columns
+  // each sat half empty and the table filled with em dashes.
+  const renderDetail = useCallback(
+    (entry: InterviewBankPreviewEntry) => {
+      if (entry.eligible) {
+        return copy.table.characters(
+          (entry.characters ?? 0).toLocaleString("en-US"),
+        );
+      }
+      const label = REASON_LABEL[entry.reason ?? ""] ?? entry.reason;
+      if (entry.reason !== "confidential-name") return label;
+      // The one exclusion that is a defect rather than a state, so it says which words.
+      return (
+        <StatusPill tone="danger">
+          {copy.table.confidentialMatches(
+            label ?? "",
+            entry.confidentialMatches,
+          )}
+        </StatusPill>
+      );
+    },
+    [REASON_LABEL, copy],
+  );
+
+  // The expand affordance is an icon button on the right, as in the runs table —
+  // text in this position reads as another data column and pulls away from its row.
+  const renderToggle = useCallback(
+    (entry: InterviewBankPreviewEntry) => {
+      // Wide rows already show everything except the text, so only published ones open.
+      if (isWide && !entry.eligible) return null;
+      const isExpanded = expanded === entry.slug;
+      return (
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          onClick={() => setExpanded(isExpanded ? null : entry.slug)}
+          aria-expanded={isExpanded}
+          aria-label={isExpanded ? copy.table.hideText : copy.table.showText}
+        >
+          <FiChevronDown
+            aria-hidden="true"
+            className={cn(
+              "h-4 w-4 transition-transform duration-150",
+              isExpanded && "rotate-180",
+            )}
+          />
+        </Button>
+      );
+    },
+    [copy, expanded, isWide],
+  );
+
+  const columns = useMemo<DataTableColumn<InterviewBankPreviewEntry>[]>(() => {
+    const published: DataTableColumn<InterviewBankPreviewEntry> = {
+      header: copy.table.columns.published,
+      align: "left",
+      width: isWide ? "132px" : "112px",
+      render: renderPublished,
+    };
+    const question: DataTableColumn<InterviewBankPreviewEntry> = {
+      header: copy.table.columns.question,
+      render: (entry) => entry.question ?? entry.slug,
+    };
+    const category: DataTableColumn<InterviewBankPreviewEntry> = {
+      header: copy.table.columns.category,
+      align: "left",
+      variant: "muted",
+      width: isWide ? "270px" : "180px",
+      render: (entry) => humanizeCategory(entry.category),
+    };
+    const status: DataTableColumn<InterviewBankPreviewEntry> = {
+      header: copy.table.columns.status,
+      align: "left",
+      variant: "muted",
+      width: "140px",
+      render: (entry) => entry.status ?? "—",
+    };
+    const toggle: DataTableColumn<InterviewBankPreviewEntry> = {
+      header: (
+        <span className="sr-only">{copy.table.columns.publishedText}</span>
+      ),
+      align: "right",
+      width: "72px",
+      render: renderToggle,
+    };
+    if (!isWide) return [question, category, status, published, toggle];
+    return [
+      published,
+      question,
+      category,
+      status,
       {
         header: copy.table.columns.reviewed,
         align: "left",
@@ -134,68 +214,17 @@ export default function InterviewBankPage({
         render: (entry) => entry.lastReviewed ?? "—",
       },
       {
-        // "Why not" and a character count are mutually exclusive — a published question has
-        // a size and no reason, a held-back one has a reason and no size — so as two columns
-        // each sat half empty and the table filled with em dashes.
         header: copy.table.columns.detail,
         align: "left",
         variant: "muted",
         width: "180px",
-        render: (entry) => {
-          if (entry.eligible) {
-            return copy.table.characters(
-              (entry.characters ?? 0).toLocaleString("en-US"),
-            );
-          }
-          const label = REASON_LABEL[entry.reason ?? ""] ?? entry.reason;
-          if (entry.reason !== "confidential-name") return label;
-          // The one exclusion that is a defect rather than a state, so it says which words.
-          return (
-            <StatusPill tone="danger">
-              {copy.table.confidentialMatches(
-                label ?? "",
-                entry.confidentialMatches,
-              )}
-            </StatusPill>
-          );
-        },
+        render: renderDetail,
       },
-      {
-        // The expand affordance is an icon button on the right, as in the runs table —
-        // text in this position reads as another data column and pulls away from its row.
-        header: (
-          <span className="sr-only">{copy.table.columns.publishedText}</span>
-        ),
-        align: "right",
-        width: "72px",
-        render: (entry) => {
-          if (!entry.eligible) return null;
-          const isExpanded = expanded === entry.slug;
-          return (
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              onClick={() => setExpanded(isExpanded ? null : entry.slug)}
-              aria-expanded={isExpanded}
-              aria-label={
-                isExpanded ? copy.table.hideText : copy.table.showText
-              }
-            >
-              <FiChevronDown
-                aria-hidden="true"
-                className={cn(
-                  "h-4 w-4 transition-transform duration-150",
-                  isExpanded && "rotate-180",
-                )}
-              />
-            </Button>
-          );
-        },
-      },
-    ],
-    [REASON_LABEL, copy, expanded],
-  );
+      toggle,
+    ];
+  }, [copy, isWide, renderDetail, renderPublished, renderToggle]);
+
+  const shown = showAll ? entries : entries.slice(0, FIRST_ROWS);
 
   return (
     <>
@@ -273,19 +302,59 @@ export default function InterviewBankPage({
         <CardContent>
           <DataTable
             columns={columns}
-            data={entries}
+            data={shown}
             rowKey={(entry) => entry.slug}
             emptyMessage={copy.table.empty}
-            renderRowDetails={(entry) =>
-              expanded === entry.slug && entry.text ? (
-                // Verbatim, not rendered: the point is to read what is embedded, and
-                // markdown rendering would hide whitespace and stray headings.
-                <pre className="max-h-[28rem] overflow-auto whitespace-pre-wrap break-words text-sm leading-relaxed">
-                  {entry.text}
-                </pre>
-              ) : null
-            }
+            renderCard={(entry) => (
+              <div className="flex items-start gap-2">
+                <div className="flex min-w-0 flex-1 flex-col items-start gap-1 text-xs text-[color:var(--ai-text-muted)]">
+                  <span className="text-sm font-semibold text-[color:var(--ai-text)]">
+                    {entry.question ?? entry.slug}
+                  </span>
+                  <span className="flex flex-wrap items-center gap-2">
+                    {entry.status ? (
+                      <StatusPill tone="neutral">{entry.status}</StatusPill>
+                    ) : null}
+                    <span>
+                      {copy.table.columns.published}: {renderPublished(entry)}
+                    </span>
+                  </span>
+                  <span>{humanizeCategory(entry.category)}</span>
+                </div>
+                {renderToggle(entry)}
+              </div>
+            )}
+            renderRowDetails={(entry) => {
+              if (expanded !== entry.slug) return null;
+              return (
+                <div className="flex flex-col gap-2 text-sm">
+                  {isWide ? null : (
+                    <p className="m-0 text-xs text-[color:var(--ai-text-muted)]">
+                      {copy.table.columns.reviewed}: {entry.lastReviewed ?? "—"}{" "}
+                      · {renderDetail(entry)}
+                    </p>
+                  )}
+                  {entry.text ? (
+                    // Verbatim, not rendered: the point is to read what is embedded, and
+                    // markdown rendering would hide whitespace and stray headings.
+                    <pre className="max-h-[28rem] overflow-auto whitespace-pre-wrap break-words text-sm leading-relaxed">
+                      {entry.text}
+                    </pre>
+                  ) : null}
+                </div>
+              );
+            }}
           />
+          {shown.length < entries.length ? (
+            <Button
+              type="button"
+              variant="outline"
+              className="mt-3 w-full"
+              onClick={() => setShowAll(true)}
+            >
+              {copy.table.showMore(entries.length - shown.length)}
+            </Button>
+          ) : null}
         </CardContent>
       </AdminPageShell>
     </>

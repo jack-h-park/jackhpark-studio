@@ -209,21 +209,17 @@ export const ingestionRunsCopy = defineCopy({
       columns: {
         started: "Started",
         outcome: "Outcome",
-        embedding: "Embedding",
+        changes: "Changes",
         duration: "Duration",
-        chunks: "Chunks (+ / ~)",
-        docs: "Docs (+ / ~ / −)",
-        dataAdded: "Data added",
-        dataUpdated: "Data updated",
         actions: "Actions",
       },
+      changes: {
+        none: "No documents changed",
+        skipped: (count: string) => `${count} skipped`,
+        docs: (value: string) => `Docs ${value}`,
+        chunks: (value: string) => `Chunks ${value}`,
+      },
       noChanges: "No changes",
-      chunksTitle: (added: string, updated: string) =>
-        `Chunks — Added: ${added}, Updated: ${updated}`,
-      docsTitle: (added: string, updated: string, skipped: string | null) =>
-        `Docs — Added: ${added}, Updated: ${updated}${
-          skipped !== null ? `, Skipped: ${skipped}` : ""
-        }`,
       actions: {
         delete: "Delete",
         deleting: "Deleting…",
@@ -259,6 +255,7 @@ export const ingestionRunsCopy = defineCopy({
     rootPageId: "Root page ID",
     pageLink: "Page link",
     finished: "Finished",
+    embedding: "Embedding",
     chunks: "Chunks",
     documents: "Documents",
     data: "Data",
