@@ -6,6 +6,7 @@ import { posthog } from "posthog-js";
 import { useEffect } from "react";
 
 import { installGoogleAnalyticsLoader } from "@/lib/analytics/google-loader";
+import { syncOwnerProperty } from "@/lib/analytics/owner-marker";
 import { fathomConfig, fathomId, posthogConfig, posthogId } from "@/lib/config";
 
 // extend window with gtag
@@ -76,6 +77,8 @@ export function useSiteAnalytics(
 
     if (posthogId) {
       posthog.init(posthogId, posthogConfig);
+      // Before the first page view, which posthog-js sends on the next tick.
+      syncOwnerProperty(posthog, document.cookie);
     }
 
     events?.on("routeChangeComplete", onRouteChangeComplete);
